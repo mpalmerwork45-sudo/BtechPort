@@ -213,7 +213,9 @@ if(BUILD_TESTING)
   add_test(NAME chi-native-service-contract COMMAND btp-chi-services-tests)
   target_link_libraries(btp-chi-scripts-tests PRIVATE btp_core)
   add_test(NAME chi-script-compiler COMMAND btp-chi-scripts-tests)
-  file(MAKE_DIRECTORY "${PROJECT_SOURCE_DIR}/work/lrm")
+  # The native save and screen checks use these paths relative to the
+  # checkout. A fresh build has no earlier audit output to create them.
+  file(MAKE_DIRECTORY "${PROJECT_SOURCE_DIR}/work/lrm" "${PROJECT_SOURCE_DIR}/work/m4-audit")
   add_executable(btp-updated-combat-tests tests/test_updated_combat.c)
   target_link_libraries(btp-updated-combat-tests PRIVATE btp_pixels)
   add_test(NAME updated-combat-policy COMMAND btp-updated-combat-tests "${PROJECT_SOURCE_DIR}/Original DOS")

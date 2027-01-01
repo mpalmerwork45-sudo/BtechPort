@@ -22,6 +22,12 @@ def environment(base=None):
         WINEDLLOVERRIDES='mscoree,mshtml=',WINEDEBUG='-all')
     if WINE==LOCAL_WINE:
         env['WINEDLLPATH']=str(ROOT/'local-deps/windows/root/usr/lib/x86_64-linux-gnu/wine')
+        # The unpacked Wine build needs the MinGW zlib beside its system
+        # DLLs. A new prefix has no system32 link. Resolve it for this
+        # process only, leaving installed Wine and the game package alone.
+        libs=ROOT/'local-deps/windows/root/usr/x86_64-w64-mingw32/lib'
+        if (libs/'zlib1.dll').is_file():
+            env['WINEPATH']=';'.join(filter(None, (arguments([libs])[0], env.get('WINEPATH'))))
     return env
 
 
