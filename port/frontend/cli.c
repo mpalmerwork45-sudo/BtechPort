@@ -222,11 +222,8 @@ void btp_initial_state_seeded(const BtpOptions *o,BtpState *s,const BtpResources
     s->project=(uint8_t)(r->project!=NULL);
     btp_bridge_initialize(s,r);
     btp_npc_init(s,&r->map);
-    /* Fresh Updated campaigns opt in. Loading a save below replaces this
-       state, preserving the saved policy (including old saves' Legacy). */
-    BtpGameplay profile=btp_gameplay_profile(r);
-    s->menu.steps=profile.steps;s->menu.speed=profile.speed;s->menu.outtakes=profile.outtakes;
-    if (profile.enhanced) (void)btp_set_combat_profile(s,r,1);
+    /* These two diagnostic snapshots bypass btp_start_content. */
+    if (o->shop_talk_checkpoint || o->conversation_checkpoint) btp_apply_gameplay_defaults(s,r);
     if (o->play_map && r->project && r->project->chi_spatial) (void)btp_chi_preview(s,r,o->play_map,o->play_x,o->play_y);
     else if (o->play_map) (void)btp_events_preview(s,r,o->play_map,o->play_x,o->play_y);
     else btp_events_start_seeded(s,r,seed);

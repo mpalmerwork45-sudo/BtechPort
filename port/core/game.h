@@ -229,6 +229,7 @@ typedef struct {
 enum { BTP_STATE_BYTES = 20480 };
 
 void btp_start(BtpState *state);
+void btp_apply_gameplay_defaults(BtpState *state,const BtpResources *resources);
 void btp_start_content(BtpState *state,const BtpResources *resources);
 void btp_game_over(BtpState *state);
 unsigned btp_citadel_origin(const BtpState *state,unsigned axis);

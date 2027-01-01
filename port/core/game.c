@@ -69,9 +69,18 @@ void btp_game_over(BtpState *s)
     s->mode=BTP_GAME_OVER;s->menu.notice=0;s->menu.from_intro=s->menu.from_story=0;
     s->campaign.ui=0;s->menu.broker_class=0;s->entry_selected=0;
 }
+void btp_apply_gameplay_defaults(BtpState *s,const BtpResources *r)
+{
+    /* Apply only to fresh state, before any campaign event or save load.
+       A decoded save always supplies the player's settings. */
+    BtpGameplay p=btp_gameplay_profile(r);
+    s->menu.steps=p.steps;s->menu.speed=p.speed;s->menu.outtakes=p.outtakes;
+    if (p.enhanced) (void)btp_set_combat_profile(s,r,1);
+}
 void btp_start_content(BtpState *s,const BtpResources *r)
 {
     btp_start(s);btp_content_coordinates(s,r);
+    btp_apply_gameplay_defaults(s,r);
     s->credits=btp_chi_mission(r,BTP_MIS_START_CREDITS);s->allowance_cap=(uint16_t)btp_chi_mission(r,BTP_MIS_START_ALLOWANCE_CAP);
     s->story_flags[51]=(uint8_t)s->allowance_cap;s->story_flags[52]=(uint8_t)(s->allowance_cap>>8);
     s->npc.allowance_pending=(uint8_t)btp_economy_below_cap(s);
