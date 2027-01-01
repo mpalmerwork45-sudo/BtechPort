@@ -1,12 +1,14 @@
 """Exercise the shipping recipe, retained editable copy and actual player frames."""
 
 import copy
+import hashlib
 import json
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -24,6 +26,7 @@ from chi_import import output_path
 from editor_model import EditorError, ProjectDocument
 from landmark_art import DISH, TANK
 from release_guard import directory
+import save_migration
 
 VALIDATOR = binary("btp-project")
 RUNNER = binary("btp-author-playtest")
@@ -91,6 +94,66 @@ class BellRun(unittest.TestCase):
         with self.assertRaises(EditorError):
             launcher_project(self.root / "unbuilt", self.root / "missing-validator")
         self.assertFalse((self.root / "unbuilt/campaigns/bell-run").exists())
+
+    @unittest.skipIf(dependencies(SETTINGS), "Supply the local CHI data and prepared caches for gameplay")
+    def test_migrate_between_editable_projects_without_rewriting_progress(self):
+        # Run an ordinary opening, then use the actual launcher source format
+        # for both sides of a presentation-only revision.
+        root = self.root / "migration"
+        revised = ProjectDocument(launcher_project(root, VALIDATOR), VALIDATOR)
+        source, target = root / "original.btp", root / "copy.btp"
+        player = binary("btech-headless")
+        settings = dict(SETTINGS, player=str(player))
+        replay = root / "walk.actions"
+        replay.write_text("accept\nup\nup\n")
+        command = [player, "--project", self.output / "game", "--replay", replay, "--save", source]
+        for key, value in SETTINGS.items():
+            command.extend(["--" + key, value])
+        before = json.loads(subprocess.check_output(command))
+        original = source.read_bytes()
+        self.assertEqual(original[164], 56)
+        self.assertGreater(before["tick"], 0)
+        revised.adventure["objectives"][0]["title"] = "Carry the bell"
+        with self.assertRaisesRegex(EditorError, "Save project edits"):
+            save_migration.migrate(self.doc, revised, source, target, settings)
+        revised.save()
+        self.assertFalse(target.exists())
+        report = save_migration.migrate(self.doc, revised, source, target, settings)
+        self.assertEqual(report["tick"], before["tick"])
+        self.assertEqual(report["source_sha256"], hashlib.sha256(original).hexdigest())
+        self.assertEqual(source.read_bytes(), original)
+        self.assertNotEqual(target.read_bytes()[80:112], original[80:112])
+        self.assertEqual(target.read_bytes()[160:], original[160:])
+        self.assertFalse((revised.root / "project.json").exists())
+        destination = root / "refused.btp"
+        with self.assertRaisesRegex(EditorError, "old project"):
+            save_migration.migrate(revised, self.doc, source, destination, settings)
+        revised.adventure["events"][1]["text"] = "Second revision."
+        revised.save()
+        other = ProjectDocument(revised.root, VALIDATOR)
+        other.adventure["events"][1]["text"] = "External edit."
+        check = save_migration.check_save
+
+        def edit_during_read(doc, *args):
+            result = check(doc, *args)
+            if doc is self.doc:
+                other.save()
+            return result
+
+        with patch.object(save_migration, "check_save", edit_during_read):
+            with self.assertRaisesRegex(EditorError, "changed outside"):
+                save_migration.migrate(self.doc, revised, source, destination, settings)
+        self.assertFalse(destination.exists())
+        self.assertEqual(source.read_bytes(), original)
+
+    def test_migration_cannot_silently_drop_a_new_active_objective(self):
+        revised = ProjectDocument(self.output / "game", VALIDATOR)
+        objective = dict(revised.adventure["objectives"][0], id="bell:extra", initial="active")
+        revised.adventure["objectives"].append(objective)
+        with self.assertRaisesRegex(EditorError, "start inactive"):
+            save_migration.compatible(self.doc, revised)
+        objective["initial"] = "inactive"
+        save_migration.compatible(self.doc, revised)
 
     def test_protected_output(self):
         for name in ("Original DOS", "UnBattletech"):

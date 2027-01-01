@@ -1,7 +1,8 @@
 """Explicit migration of compatible project revisions; never edit an old save."""
-import copy,hashlib,json,os,re,struct,subprocess,tempfile,zlib
+import copy,hashlib,json,re,struct,subprocess,tempfile,zlib
 from pathlib import Path
-from editor_model import EditorError,ProjectDocument,references,needs_original
+from chi_import import output_path,publish
+from editor_model import EditorError,ProjectDocument,references,needs_original,run_validator
 
 def native_dialogue_append(old,new):
     """One explicit native compatibility update, never a gameplay remap.
@@ -42,6 +43,11 @@ def compatible(old,new):
     for key in ('weapons','ammunition','equipment','mechs'):
         prefix(old.content.get(key,[]),new.content.get(key,[]),key,('name','presentation') if key=='mechs' else ('name',))
     a,b=copy.deepcopy(old.adventure),copy.deepcopy(new.adventure)
+    # Unused objective slots in an old payload are zero (inactive). An
+    # appended active assignment would silently disappear after migration.
+    for objective in b.get('objectives',[])[len(a.get('objectives',[])):]:
+        if objective.get('initial','inactive')!='inactive':
+            raise EditorError('Appended objectives must start inactive to preserve saved progress.')
     for key,fields in (('people',('name','image')),('events',('text','labels','image','portrait')),('flags',()),('objectives',('title','text'))):
         prefix(a.pop(key,[]),b.pop(key,[]),key,fields)
     for tile in a.get('tiles',[]):
@@ -65,14 +71,19 @@ def compatible(old,new):
             'Map topology, encounters, rules and script source unchanged.',
             'Presentation changes and appended definitions accepted.']
 
-def project_digest(doc):
-    result=subprocess.run([str(doc.validator),'validate',str(doc.root)],capture_output=True,text=True,timeout=30)
-    match=re.search(r'SHA-256 ([0-9a-f]{64})',result.stdout)
-    if result.returncode or not match:raise EditorError(result.stderr or 'Validator did not return a content digest.')
+def stage_project(doc,folder):
+    # SOURCE.json is an editor format. Give the validator and the player
+    # the same compiled bytes, even when the source changes during a check.
+    if doc.dirty:raise EditorError('Save project edits before migrating a save.')
+    doc.unchanged_on_disk()
+    folder.mkdir()
+    doc.stage(folder)
+    match=re.search(r'SHA-256 ([0-9a-f]{64})',run_validator(doc.validator,folder))
+    if not match:raise EditorError('Validator did not return a content digest.')
     return bytes.fromhex(match[1])
 
-def check_save(doc,settings,path):
-    command=[str(Path(settings['player']).resolve()),'--headless','--project',str(doc.root),'--load',str(path)]
+def check_save(doc,folder,settings,path):
+    command=[str(Path(settings['player']).resolve()),'--headless','--project',str(folder),'--load',str(path)]
     if needs_original(doc.manifest):
         for key in ('data','dialogue-data','combat-data','world-data'):
             if not settings.get(key):raise EditorError('Configure original resources in Player setup for this game.')
@@ -82,27 +93,41 @@ def check_save(doc,settings,path):
     return json.loads(result.stdout)
 
 def migrate(old,new,source,target,settings):
-    source,target=Path(source),Path(target)
+    source,target=Path(source),output_path(target)
     if target.exists() or target.is_symlink():raise EditorError('Choose a new save filename; migration never overwrites saves.')
-    checks=compatible(old,new);before=check_save(old,settings,source)
-    data=bytearray(source.read_bytes())
-    if len(data)<160 or data[:4]!=b'BTG1':raise EditorError('Expected a project save (BTG1).')
-    if data[80:112]!=project_digest(old):raise EditorError('The supplied old project does not match this save.')
-    version=new.manifest['content_version'].encode('ascii')
-    data[48:80]=version.ljust(32,b'\0');data[80:112]=project_digest(new)
-    struct.pack_into('<I',data,8,zlib.crc32(data[16:]))
-    # Both real-player decoders must accept it before the exclusive output
-    # appears. Payload bytes remain identical, including damage and progress.
+    if source.is_symlink() or not source.is_file():raise EditorError('Choose a regular saved-game file.')
+    # Use the catalogue's 64 KiB ceiling and read once. A quicksave can be
+    # replaced while the player is validating it. Never repair a bad CRC or
+    # report the hash of a different generation of that slot.
+    with source.open('rb') as file:original=file.read(65537)
+    if not 184<=len(original)<=65536 or original[:4]!=b'BTG1':raise EditorError('Expected a project save (BTG1).')
     with tempfile.TemporaryDirectory(prefix='btp-migrate-') as tmp:
-        candidate=Path(tmp)/'candidate.btp';candidate.write_bytes(data)
-        after=check_save(new,settings,candidate)
+        root=Path(tmp)
+        old_digest=stage_project(old,root/'old')
+        if original[80:112]!=old_digest:raise EditorError('The supplied old project does not match this save.')
+        new_digest=stage_project(new,root/'new')
+        checks=compatible(old,new)
+        seed=root/'source.btp';seed.write_bytes(original)
+        before=check_save(old,root/'old',settings,seed)
+        data=bytearray(original)
+        data[48:80]=new.manifest['content_version'].encode('ascii').ljust(32,b'\0')
+        data[80:112]=new_digest
+        struct.pack_into('<I',data,8,zlib.crc32(data[16:]))
+        candidate=root/'candidate.btp';candidate.write_bytes(data)
+        after=check_save(new,root/'new',settings,candidate)
+        if any(before[k]!=after[k] for k in ('state_digest','tick','credits')):
+            raise EditorError('Migration changed progress unexpectedly.')
+        old.unchanged_on_disk()
+        new.unchanged_on_disk()
     report=dict(source=str(source.resolve()),destination=str(target.resolve()),
-                source_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
+                source_sha256=hashlib.sha256(original).hexdigest(),
                 target_sha256=hashlib.sha256(data).hexdigest(),checks=checks,
                 tick=after['tick'],credits=after['credits'])
-    if before['tick']!=after['tick'] or before['credits']!=after['credits']:raise EditorError('Migration changed progress unexpectedly.')
+    # Publish only a complete copy, never replacing a slot created mid-check.
     target.parent.mkdir(parents=True,exist_ok=True)
-    with target.open('xb') as out:out.write(data)
+    with tempfile.TemporaryDirectory(prefix='.btp-save-',dir=target.parent) as tmp:
+        candidate=Path(tmp)/'checked.btp';candidate.write_bytes(data)
+        publish(candidate,target)
     return report
 
 def dialog(editor):

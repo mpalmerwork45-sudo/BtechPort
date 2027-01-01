@@ -30,6 +30,8 @@ def update(project,source,output,validator,save=None,player=None):
             record.write_bytes(encoded(value))
         report=dict(status='updated',project=str(output),checks=checks)
         if save:
+            # Capture the completed revision, including the updated import receipt.
+            new=ProjectDocument(stage,validator)
             result=migrate(old,new,Path(save),stage/'recovered-save.btp',dict(player=str(player or Path(validator).with_name('btech-headless'))))
             report.update(save=str(output/'recovered-save.btp'),tick=result['tick'],credits=result['credits'])
         old.unchanged_on_disk();publish(stage,output)
