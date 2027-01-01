@@ -105,7 +105,9 @@ class EventGraph:
         for label,method in [('Edit',self.edit),('Description',self.describe),('Connect',self.link),('Dialogue',self.branch),('Arrange',self.arrange),('Fit',self.fit)]:
             ttk.Button(bar,text=label,width=0,command=lambda f=method:guard(self,f)).pack(side='left',padx=3)
         more=ttk.Menubutton(bar,text='More');menu=tk.Menu(more,tearoff=False)
-        for label,method in [('Narrative',self.narrative),('Objectives',self.objectives),('Regions / mission state',self.owner.missions),('Playtest / checkpoints',self.debug)]:menu.add_command(label=label,command=lambda f=method:guard(self,f))
+        if hasattr(self.window,'workspace') and not hasattr(self.document,'base') and not self.document.adventure.get('chi_native'):
+            menu.add_command(label='Narrative',command=lambda:guard(self,self.narrative))
+        for label,method in [('Objectives',self.objectives),('Regions / mission state',self.owner.missions),('Playtest / checkpoints',self.debug)]:menu.add_command(label=label,command=lambda f=method:guard(self,f))
         more.configure(menu=menu);more.pack(side='left',padx=3)
         controls=ttk.Frame(self.window,padding=(8,0,8,5));controls.pack(fill='x')
         self.view_mode=tk.StringVar(value='Nearby events' if hasattr(self.window,'workspace') else 'All events')

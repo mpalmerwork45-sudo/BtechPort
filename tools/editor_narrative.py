@@ -351,7 +351,10 @@ class Narrative:
             if needs_original(candidate.manifest):
                 prepare_original(settings)
             resources = {key: settings[key] for key in ('data', 'dialogue-data', 'combat-data', 'world-data') if settings.get(key)}
-            return run_routes(candidate, plan, output, binary('btp-author-playtest'), resources,
+            runner = candidate.validator.with_name('btp-author-playtest' + candidate.validator.suffix)
+            if not runner.is_file():
+                runner = binary('btp-author-playtest')
+            return run_routes(candidate, plan, output, runner, resources,
                               case_ids=ids, compare=compare, cancelled=cancelled.is_set)
 
         def done(report):

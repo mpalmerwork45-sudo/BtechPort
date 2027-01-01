@@ -133,7 +133,7 @@ def run(env, work):
             assert rebuilt.adventure == doc.adventure
             assert revision(snapshot(app._editor_scope)) == baseline
             assert not workspace.problems, workspace.problems
-            print('PASS narrative search and links, branch edit, both routes, event and tile failure navigation, Undo and rebuild.', flush=True)
+            print('PASS narrative search and links, branch edit, route comparisons, finding navigation, checkpoint Play, Undo and rebuild.', flush=True)
         finally:
             workspace.play_session.shutdown()
             workspace.tasks.shutdown()
