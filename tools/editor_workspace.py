@@ -236,6 +236,7 @@ class Workspace:
         elif kind=='changes':state.update(folder=str(owner.folder) if owner.folder else None,page=owner.pages.index(owner.pages.select()))
         elif kind=='suites':state.update(suite=owner.current,case=owner.current_case,page=owner.pages.index(owner.pages.select()),
             step=list(owner.steps.selection()),step_kind=owner.step_kind.get())
+        elif kind=='narrative':state.update(selected=owner.selected,query=owner.search.get())
         elif kind=='chi-bld':state.update(program=owner.program.get(),selected=owner.selected)
         elif kind in ('chi-services','chi-missions'):state.update(selected=owner.selected)
         elif kind=='pixels':
@@ -284,6 +285,10 @@ class Workspace:
             owner.step_kind.set(state.get('step_kind','walk entrance'))
             owner.steps.selection_set([s for s in state.get('step',[]) if owner.steps.exists(s)])
             owner.pages.select(state.get('page',0))
+        elif kind=='narrative':
+            selected=tuple(state.get('selected') or ())
+            if selected in owner.context.records:owner.select_object(*selected)
+            owner.search.set(state.get('query',''))
         elif kind=='pixels':
             if hasattr(owner,'view'):
                 owner.view.set(state.get('view',owner.view.get()));owner.direction=state.get('direction',owner.direction);owner.phase=state.get('phase',0);owner.refresh_frames()
@@ -369,6 +374,10 @@ class Workspace:
             from editor_visual_inspection import open_visual
             return open_visual(self.active_scope().owner)
         self.action('Visual inspection',visual_inspection,groups['Project'])
+        def narrative():
+            from editor_narrative import open_narrative
+            return open_narrative(self.active_scope().owner)
+        self.action('Narrative',narrative,groups['Project'])
         from editor_suites import open_suites
         self.action('Test suites and coverage',lambda:open_suites(self.active_scope().owner),groups['Play'])
         from editor_changes import open_changes
@@ -437,7 +446,7 @@ class Workspace:
             return bool(document and ((document.undo_stack if name=='Undo' else document.redo_stack) or any(d.pending() for d in scope.live())))
         if name in ('Export game','Assets and dependencies','Migrate an old save','Apply authoring command file','Export authoring summary','Campaign sources and build','Campaign rules'):return bool(self.app.document)
         if name in ('Content catalogue','Changes and protection','Local authoring session'):return bool(document)
-        if name in ('Check mission','Test suites and coverage','Checkpoints and trace'):return bool(document and document.adventure and not document.adventure.get('chi_native'))
+        if name in ('Check mission','Test suites and coverage','Checkpoints and trace','Narrative'):return bool(document and document.adventure and not document.adventure.get('chi_native'))
         if name in ('New definition','Duplicate definition','Delete definition','Ammunition','Find usages'):
             return bool(document) and not hasattr(getattr(scope.owner,'library_context',None),'export_document')
         if name in ('Building designer','Wall designer','Road designer','Pattern Library','Construction Library'):return bool(self.app.document and self.app.document.adventure)
@@ -838,6 +847,9 @@ class Workspace:
                     elif kind=='sources':
                         from editor_sources import open_sources
                         view=open_sources(owner).window
+                    elif kind=='narrative':
+                        from editor_narrative import open_narrative
+                        view=open_narrative(owner).window
                     elif kind=='jigsaw':
                         from world_editor import JigsawEditor
                         maps=self.map_view();maps.edit_landscape();world=maps.world_editor

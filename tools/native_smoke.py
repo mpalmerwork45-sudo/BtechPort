@@ -1327,6 +1327,7 @@ def main():
     parser.add_argument('--editor-review-selection-only',action='store_true',help='Check explained scenario selection, retained inputs and native selected/full checks')
     parser.add_argument('--editor-district-only',action='store_true',help='Review district recipes, run generated routes and undo a scoped correction')
     parser.add_argument('--editor-visual-report-only',action='store_true',help='Inspect checkpoint pictures and navigate their visual findings')
+    parser.add_argument('--editor-narrative-only',action='store_true',help='Edit a narrative branch, replay its paths, and navigate failures')
     parser.add_argument('--editor-suites-only',action='store_true',help='Check suite authoring, recovery, native runs and coverage navigation')
     parser.add_argument('--editor-chi-import-only',action='store_true',help='Check CHI import wizard, native dialogue edits, isolated Play and cancellation')
     parser.add_argument('--editor-chi-spatial-only',action='store_true',help='Check native CHI maps, world/jigsaw, artwork and shared Save/Play')
@@ -1518,6 +1519,10 @@ def main():
                 return
             if args.editor_visual_report_only:
                 from editor_visual_report_smoke import run
+                run(env,work)
+                return
+            if args.editor_narrative_only:
+                from editor_narrative_smoke import run
                 run(env,work)
                 return
             if args.editor_suites_only:

@@ -105,7 +105,7 @@ class EventGraph:
         for label,method in [('Edit',self.edit),('Description',self.describe),('Connect',self.link),('Dialogue',self.branch),('Arrange',self.arrange),('Fit',self.fit)]:
             ttk.Button(bar,text=label,width=0,command=lambda f=method:guard(self,f)).pack(side='left',padx=3)
         more=ttk.Menubutton(bar,text='More');menu=tk.Menu(more,tearoff=False)
-        for label,method in [('Objectives',self.objectives),('Regions / mission state',self.owner.missions),('Playtest / checkpoints',self.debug)]:menu.add_command(label=label,command=lambda f=method:guard(self,f))
+        for label,method in [('Narrative',self.narrative),('Objectives',self.objectives),('Regions / mission state',self.owner.missions),('Playtest / checkpoints',self.debug)]:menu.add_command(label=label,command=lambda f=method:guard(self,f))
         more.configure(menu=menu);more.pack(side='left',padx=3)
         controls=ttk.Frame(self.window,padding=(8,0,8,5));controls.pack(fill='x')
         self.view_mode=tk.StringVar(value='Nearby events' if hasattr(self.window,'workspace') else 'All events')
@@ -259,6 +259,9 @@ class EventGraph:
         f.submit(apply);return f
 
     def objectives(self):return open_view(self.owner,'objectives',lambda:ObjectiveEditor(self.owner))
+    def narrative(self):
+        from editor_narrative import open_narrative
+        return open_narrative(self.owner.parent, self.selected)
     def debug(self):
         from playtest_workbench import PlaytestWindow
         return open_view(self.owner,'playtest',lambda:PlaytestWindow(self.owner))
