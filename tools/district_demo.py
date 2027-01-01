@@ -12,8 +12,9 @@ from authoring_scenarios import pin_checkpoint, run
 from authoring_service import revision
 from campaign_limits import upgrade_adventure
 from campaign_source import build, convert
+from district_frontage import propose
 from district_recipe import EXAMPLE
-from district_review import prepare, repair, replay
+from district_review import prepare, replay
 from editor_model import ProjectDocument, encoded
 from large_world_demo import ROOT, VALIDATOR, RUNNER, template, tile_id
 from world_editing import assign_city, create_world
@@ -120,17 +121,18 @@ def verify(output, chi=False, settings=None, windows=False):
     problem = _require(run(doc, scenario, output / 'blocked', RUNNER, settings), 'failed')
     report = read_json(Path(problem['report']))
     diagnostic = report['diagnostics'][0]
+    if diagnostic.get('code') != 'route.unreachable' or not diagnostic.get('object_id'):
+        raise RuntimeError(f"Expected a blocked entrance walk. See {problem['report']} and stderr.txt. {diagnostic}")
     identity = diagnostic['object_id']
-    # Resolve the intended position by the ID in the player diagnostic.
-    # Never translate a compiled sector number back to a map list index.
-    target = next(j['site'] for j in original['jobs'] if j['site']['id'] == identity)
+    # Resolve the failed door from the native diagnostic. Do not give the
+    # search the correct coordinate from the working example.
     info = query(doc, 'context', 'entrances', identity)
     area = query(doc, 'region', identity=original['id'])
     if not any(item['id'] == identity for item in area['features']['items']):
         raise RuntimeError('Failed door missing from district query.')
     (output / 'region.json').write_bytes(encoded(area))
     (output / 'fact.json').write_bytes(encoded(query(doc, 'context', 'variables', original['facts'][0]['id'])))
-    correction = _require(repair(doc, report, target['at'], fix, settings=settings), 'ready')
+    correction = _require(propose(doc, problem['report'], fix, RUNNER, settings), 'ready')
     record = review.read(fix)
     if correction['operations'] != 1 or record['request']['scope'] != [info['scope']]:
         raise RuntimeError('Correction exceeded the door owner.')
@@ -160,6 +162,7 @@ def verify(output, chi=False, settings=None, windows=False):
               for name in ('contracts', 'gates')}
     result = dict(status='passed', base_revision=before, result_revision=revision(doc), fingerprint=game['fingerprint'],
                   operations=proposal['operations'], failure=diagnostic, repair=record['request']['operations'][0],
+                  attempts=correction['search']['attempts'],
                   protected=rules(doc)[0]['id'], identical_files=sorted(map(str, files(output / 'game'))),
                   review_checks=checks['case_results'], routes=routes)
     (output / 'report.json').write_bytes(encoded(result))
@@ -173,7 +176,11 @@ def main():
     parser.add_argument('--independent', action='store_true', help='Use only the portable test assets.')
     parser.add_argument('--base-only', action='store_true', help='Prepare just the starting source world.')
     parser.add_argument('--windows', action='store_true', help='Compare both route results and saves under Wine.')
+    parser.add_argument('--sanitize', action='store_true', help='Use the instrumented Linux author player.')
     args = parser.parse_args()
+    if args.sanitize:
+        global RUNNER
+        RUNNER = ROOT / 'build/sanitize/btp-author-playtest'
     from app_runtime import prepare_original
     from chi_fidelity import create_folder
     output = create_folder(args.output, args.data)

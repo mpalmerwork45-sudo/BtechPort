@@ -53,6 +53,20 @@ class Context(unittest.TestCase):
             with self.assertRaises(AuthoringError):
                 query(self.doc, 'region', identity='survey:gate', rect=rect)
 
+    def test_odd_door_anchor_and_cross_collection_ids(self):
+        a = copy.deepcopy(self.doc.adventure)
+        port = next(m for m in a['maps'] if m['id'] == 'survey:port')
+        port['entrances'][0]['at'] = [9, 20]
+        # Detached layout shares a name with a planet, not its coordinate space.
+        a['maps'].append(dict(copy.deepcopy(port), id='survey:aster', entrances=[]))
+        self.doc.replace_adventure(a)
+        crop = query(self.doc, 'region', 'worlds', 'survey:aster', rect=[65, 26, 1, 1])
+        door = next(item for item in crop['features']['items'] if item['id']=='survey:shuttle')
+        self.assertEqual(door['owner_collection'], 'maps')
+        self.assertEqual(door['rect'], [65, 26, 1, 1])
+        corner = query(self.doc, 'region', 'worlds', 'survey:aster', rect=[0, 0, 4, 4])
+        self.assertFalse(corner['features']['items'])
+
     def test_door_owner_source_and_reference_pages(self):
         value = query(self.doc, 'context', 'entrances', 'survey:shuttle', limit=1)
         self.assertEqual(value['scope'], 'adventure.maps/survey:port')

@@ -1,4 +1,6 @@
 """Exercise district creation and a one-door repair through the real Tk workspace."""
+import json
+import subprocess
 import tempfile
 import time
 import tkinter as tk
@@ -17,6 +19,24 @@ from editor_tasks import snapshot
 from editor_workspace import Workspace
 from large_world_demo import ROOT, RUNNER, VALIDATOR
 from suite_authoring import suites
+
+
+def compare_players(env, game, folder):
+    """Feed the generated route through SDL events and compare its complete replay."""
+    common = ['--project', str(game), '--save-file', str(folder / 'smoke.btp')]
+    actions, record = folder / 'replay.actions', folder / 'sdl.actions'
+
+    def execute(tool, replay, frame, *options):
+        result = subprocess.run([str(ROOT / 'build' / tool), *common, '--replay', str(replay),
+                                 '--frame', str(folder / frame), *options], env=dict(env, SDL_AUDIODRIVER='dummy'),
+                                cwd=ROOT, capture_output=True, text=True, timeout=45, check=True)
+        return json.loads(result.stdout)
+
+    native = execute('btech-port', actions, 'sdl.ppm', '--smoke-replay', '--smoke-fast', '--record', str(record))
+    headless = execute('btech-headless', record, 'headless.ppm')
+    assert record.read_text().splitlines() == actions.read_text().splitlines() + ['idle']*5
+    assert native == headless and (folder / 'sdl.ppm').read_bytes() == (folder / 'headless.ppm').read_bytes()
+    assert native['credits'] == read_json(folder / 'report.json')['result']['state']['credits']
 
 
 def run(env, work):
@@ -119,10 +139,13 @@ def run(env, work):
             reopened = ProjectDocument(doc.root, VALIDATOR)
             assert revision(reopened) == clean
             for case in suites(reopened)[0]['cases']:
-                assert play(reopened, case['scenario'], folder / case['id'], RUNNER)['status'] == 'passed'
+                route = folder / case['id']
+                assert play(reopened, case['scenario'], route, RUNNER)['status'] == 'passed'
+                compare_players(env, route / 'game', route)
             (work / 'district-gui.json').write_bytes(encoded(dict(status='passed', revision=clean,
                 checks=['review source events and maps', 'run both generated cases', 'undo creation',
-                        'repair and undo just one door', 'redo, save, reopen and play both cases'])))
+                        'repair and undo just one door', 'redo, save, reopen and play both cases',
+                        'same SDL inputs, final states and pixels as headless replays'])))
             print('PASS district review, scenarios, door repair, Undo, Redo, Save and reopen.', flush=True)
         finally:
             workspace.play_session.shutdown()

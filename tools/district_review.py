@@ -57,9 +57,8 @@ def prepare(doc, recipe, folder, **kwargs):
                    map=recipe['map'], layout=recipe['layout'], instances=instances)
 
 
-def _repair(doc, report, at):
+def failed_door(doc, report):
     """Only a failed walk to the current door may suggest a marker move."""
-    check(at, LOCAL, '$.at')
     if not isinstance(report, dict) or report.get('project_id') != doc.manifest['package_id']:
         raise AuthoringError('project.mismatch', 'Use a failed scenario from this project.')
     if report.get('revision') != revision(doc):
@@ -79,17 +78,26 @@ def _repair(doc, report, at):
     info = context(doc, 'entrances', identity, 0, 30)
     door = info['object']
     location = dict(map=door['map'], at=door['at'], coordinate_space='movement')
-    if nav.get('destination') != location or problem.get('location') != location or door['at'] == at:
-        raise AuthoringError('district.destination', 'Verify the failed door and choose a different position.',
+    if nav.get('destination') != location or problem.get('location') != location:
+        raise AuthoringError('district.destination', 'The failed destination does not match this door.',
                              object_id=identity)
+    return info
+
+
+def move_request(doc, info, at):
+    check(at, LOCAL, '$.at')
+    identity, door = info['id'], info['object']
+    if door['at'] == at:
+        raise AuthoringError('district.destination', 'Choose a different door position.', object_id=identity)
     kind = 'npc' if 'person' in door else 'entrance'
     operation = dict(op='marker.move', map=door['map'], kind=kind, id=identity, at=at)
-    return request(doc, 'Move unreachable door ' + identity, [info['scope']], [operation]), info
+    return request(doc, 'Move unreachable door ' + identity, [info['scope']], [operation])
 
 
 def repair(doc, report, at, folder, **kwargs):
     folder = output_path(folder, doc.root)
-    batch, info = _repair(doc, report, at)
+    info = failed_door(doc, report)
+    batch = move_request(doc, info, at)
     record = review.prepare(doc, batch, folder, **kwargs)
     (folder / 'failure.json').write_bytes(encoded(report))
     (folder / 'context.json').write_bytes(encoded(info))
@@ -114,7 +122,7 @@ def _replay_step(doc, folder, kind, cancelled):
     else:
         value = read_json(folder / 'failure.json')
         expected = plan['failure_sha256']
-        batch, _ = _repair(doc, value, plan['at'])
+        batch = move_request(doc, failed_door(doc, value), plan['at'])
     if digest(value) != expected or digest(batch) != plan['commands_sha256'] or batch != read_json(folder / 'commands.json'):
         raise AuthoringError('district.changed', 'Retained inputs or the recipe expansion changed. Prepare a fresh plan.')
     apply_batch(doc, batch, expected_result=plan['result_revision'], cancelled=cancelled)

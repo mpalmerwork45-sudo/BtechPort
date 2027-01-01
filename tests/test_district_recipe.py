@@ -43,6 +43,7 @@ class District(unittest.TestCase):
         report = verify(root)
         self.assertEqual(report['failure']['object_id'], 'spur:box')
         self.assertEqual(report['repair']['at'], [24, 24])
+        self.assertEqual([probe['status'] for probe in report['attempts']], ['unreachable']*3 + ['passed'])
         self.assertEqual(report['routes']['contracts']['resumed'], ['paid-1', 'paid-2'])
         self.assertEqual(report['routes']['contracts']['credits'], 2050)
         self.assertEqual(report['routes']['gates']['credits'], 500)
@@ -208,6 +209,29 @@ class District(unittest.TestCase):
         with self.assertRaises(EditorError):
             district.prepare(self.doc, self.recipe, ROOT / 'Original DOS')
         self.assertFalse((self.doc.root / 'overwrite').exists())
+
+    def test_frontage_search_skips_protection_and_rejects_another_route(self):
+        self.recipe['jobs'][0]['site']['at'] = BAD_DOOR
+        apply_batch(self.doc, compile_recipe(self.doc, self.recipe))
+        edit_rule(self.doc, dict(id='steps', kind='map_region', map='spur:east', rect=[12, 12, 1, 1],
+                                 label='Keep these steps clear'))
+        self.doc.save()
+        baseline = revision(self.doc)
+        scenario = scenarios(self.recipe)['cases'][0]['scenario']
+        result = run(self.doc, scenario, self.path / 'route', RUNNER)
+        args = ('recipe', 'repair', self.doc.root, '--report', result['report'], '--find-frontage')
+        found = self.cli(*args, '--output', 'automatic')
+        self.assertEqual(found['status'], 'ready')
+        self.assertIn(dict(at=[24, 24], status='protected'), found['search']['attempts'])
+        self.assertNotEqual(found['at'], [24, 24])
+        self.assertEqual(found['search']['attempts'][-1]['status'], 'passed')
+        self.assertEqual(revision(self.doc), baseline)
+        self.assertEqual(review.check_candidate(self.path / 'automatic', VALIDATOR, runner=RUNNER,
+                         suite=self.path / 'automatic' / found['suite'])['status'], 'passed')
+        (self.path / 'route/scenario.json').write_bytes(encoded(dict(scenario, seed=17)))
+        failure = self.cli(*args, '--output', 'tampered', success=False)
+        self.assertEqual(failure['diagnostics'][0]['code'], 'district.scenario')
+        self.assertFalse((self.path / 'tampered').exists())
 
     def test_repair_accepts_only_current_matching_failed_door(self):
         self.recipe['jobs'][0]['site']['at'] = BAD_DOOR

@@ -88,7 +88,9 @@ def _references(value, tile_keys, field=''):
             for key in set(value) & tile_keys.keys():
                 yield field, tile_keys[key]
         else:
-            yield field, value.removeprefix('package:')
+            yield field, value
+            if value.startswith('package:'):
+                yield field, value[8:]
 
 
 def context(doc, collection, identity, offset, limit):
@@ -136,20 +138,24 @@ def _features(doc):
     a = doc.adventure
     for scene in a['maps']:
         key = scene['id']
-        yield 'maps', key, key, [0, 0, *city_rect(scene)[2:]], {}
+        yield 'maps', key, ('maps', key), [0, 0, *city_rect(scene)[2:]], {}
         for door in scene['entrances']:
             x, y = door['at']
-            yield 'entrances', door['id'], key, [x // 2, y // 2, 1, 1], dict(
+            # Match btp_scene_stand and the native doorway anchor on odd x.
+            yield 'entrances', door['id'], ('maps', key), [(x+1) // 2, y // 2, 1, 1], dict(
                 at=door['at'], event=door['event'], name=door['name'])
+    def space(item):
+        return ('maps', item['map']) if 'map' in item else ('worlds', item['world'])
+
     for field in ('regions', 'terrain_changes'):
         for item in a.get(field, []):
-            yield field, item['id'], item.get('map') or item['world'], item['rect'], dict(name=item['name'])
+            yield field, item['id'], space(item), item['rect'], dict(name=item['name'])
     for rule in rules(doc):
         if 'rect' in rule:
-            yield 'protection', rule['id'], rule.get('map') or rule['world'], rule['rect'], dict(label=rule['label'])
+            yield 'protection', rule['id'], space(rule), rule['rect'], dict(label=rule['label'])
     for actor in a.get('world_actors', []):
         for index, (x, y) in enumerate(actor['stops']):
-            yield 'world_actors', actor['id'], actor['world'], [x, y, 1, 1], dict(stop=index)
+            yield 'world_actors', actor['id'], space(actor), [x, y, 1, 1], dict(stop=index)
     battles = {b['id']: b for b in a.get('encounters', [])}
     for item in [*battles.values(), *a.get('combat_groups', [])]:
         if 'encounter' in item:
@@ -161,12 +167,12 @@ def _features(doc):
             members = [dict(at=item['party_at'], kind='party'), *item['enemies']]
         for member in members:
             x, y = member['at']
-            yield group, item['id'], owner, [x // 2, y // 2, 1, 1], dict(
+            yield group, item['id'], ('maps', owner), [x // 2, y // 2, 1, 1], dict(
                 at=member['at'], role=member['kind'], definition=member.get('definition'))
     for item in [dict(a['start'], id='start'), *a.get('travel_links', [])]:
         x, y = item['at']
         group = 'start' if item['id'] == 'start' else 'travel_links'
-        yield group, item['id'], item['map'], [x // 2, y // 2, 1, 1], dict(at=item['at'])
+        yield group, item['id'], space(item), [x // 2, y // 2, 1, 1], dict(at=item['at'])
 
 
 def region(doc, collection, identity, rect, offset, limit):
@@ -182,12 +188,13 @@ def region(doc, collection, identity, rect, offset, limit):
     scenes = {scene['id']: scene for scene in a['maps']}
     parents = {key: w['id'] for w in all_worlds(a) for key in w['cities']}
 
-    def placement(key):
-        if key in parents:
-            return parents[key], scenes[key]['origin']
-        return key, [0, 0]
+    def placement(kind, key):
+        # A detached layout and a planet can share an ID across collections.
+        if kind == 'maps' and key in parents:
+            return ('worlds', parents[key]), scenes[key]['origin']
+        return (kind, key), [0, 0]
 
-    world, (ox, oy) = placement(identity)
+    world, (ox, oy) = placement(collection, identity)
     if collection == 'maps':
         scene = find(a['maps'], identity)[1]
         bounds = [0, 0, *city_rect(scene)[2:]]
@@ -217,13 +224,13 @@ def region(doc, collection, identity, rect, offset, limit):
     visible = {v for line in rows for v in line}
     visible.update(v for line in terrain.get('ground', []) for v in line)
     features = []
-    for group, key, owner, area, fields in _features(doc):
-        parent, (px, py) = placement(owner)
+    for group, key, (kind, owner), area, fields in _features(doc):
+        parent, (px, py) = placement(kind, owner)
         if parent != world:
             continue
         translated = [area[0] + px - ox, area[1] + py - oy, *area[2:]]
         if overlap(rect, translated):
-            features.append(dict(collection=group, id=key, owner=owner, rect=translated, **fields))
+            features.append(dict(collection=group, id=key, owner=owner, owner_collection=kind, rect=translated, **fields))
     features.sort(key=lambda f: (f['collection'], f['id'], f['rect']))
     return dict(id=identity, coordinate_space='map_tile' if collection == 'maps' else 'world_tile',
                 extent=box, rect=rect, rows=rows, tiles=[t for t in a['tiles'] if t['id'] in visible],

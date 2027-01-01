@@ -147,7 +147,11 @@ def parser():
                 s.add_argument('--file',type=Path,required=True)
             else:
                 s.add_argument('--report',type=Path,required=True)
-                s.add_argument('--at',type=int,nargs=2,metavar=('X','Y'),required=True)
+                mode=s.add_mutually_exclusive_group(required=True)
+                mode.add_argument('--at',type=int,nargs=2,metavar=('X','Y'))
+                mode.add_argument('--find-frontage',action='store_true',help='Play the failed walk against nearby door positions.')
+                s.add_argument('--runner',type=Path,default=ROOT/'build'/('btp-author-playtest.exe' if os.name=='nt' else 'btp-author-playtest'))
+                for key in ('dialogue-data','combat-data','world-data'):s.add_argument('--'+key,type=Path)
     s=actions.add_parser('build');s.add_argument('--file',type=Path,required=True);s.add_argument('--output',type=Path,required=True)
     s.add_argument('--check',action='store_true',help='Diagnose/repair a deliberate defect and run the bounded campaign suite.')
     s.add_argument('--play',action='store_true',help='Check first, then launch the generated native game.')
@@ -213,6 +217,11 @@ def dispatch(args):
                 if args.expected_revision!=revision(doc):
                     raise AuthoringError('revision.conflict','The world changed. Inspect the current revision before planning.')
                 return district.prepare(doc,read_json(args.file),args.output,settings=settings,cancelled=cancelled)
+            if args.find_frontage:
+                from district_frontage import propose
+                settings.update({key:str(getattr(args,key.replace('-','_'))) for key in ('dialogue-data','combat-data','world-data')
+                                 if getattr(args,key.replace('-','_'))})
+                return propose(doc,args.report,args.output,args.runner,settings,cancelled)
             return district.repair(doc,read_json(args.report),args.at,args.output,settings=settings,cancelled=cancelled)
         from campaign_demo import run
         settings={k:str(getattr(args,k.replace('-','_'))) for k in ('data','dialogue-data','combat-data','world-data')}
