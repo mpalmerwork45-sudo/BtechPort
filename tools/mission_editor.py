@@ -3,6 +3,7 @@ import copy
 import tkinter as tk
 from tkinter import ttk
 from adventure_editing import new_id
+import living_world_editor as living
 from editor_model import EditorError
 from editor_session import guard
 from editor_recovery import recoverable_forms
@@ -23,8 +24,12 @@ class MissionEditor:
         ttk.Button(self.window,text='Objectives and journal',command=lambda:owner.event_graph().objectives()).pack(side='bottom',anchor='w',padx=12,pady=8)
         self.tabs=ttk.Notebook(self.window);self.tabs.pack(fill='both',expand=True)
         self.listings={}
-        for collection,title in (('regions','Regions'),('variables','Variables / counters'),('combat_groups','Combat groups / escorts'),('combat_hooks','Combat hooks / timers')):
-            page=ttk.Frame(self.tabs,padding=10);self.tabs.add(page,text=title)
+        pages=(('regions','Regions'),('variables','Variables'),('combat_groups','Groups'),('combat_hooks','Hooks'))
+        self.living_tabs=ttk.Notebook(self.tabs)
+        for collection,title in (*pages,*living.PAGES):
+            if collection==living.PAGES[0][0]:self.tabs.add(self.living_tabs,text='Living world')
+            parent=self.tabs if (collection,title) in pages else self.living_tabs
+            page=ttk.Frame(parent,padding=10);parent.add(page,text=title)
             table=ttk.Frame(page)
             listing=ttk.Treeview(table,columns=('name','detail'),show='headings',selectmode='browse')
             listing.heading('name',text='Name');listing.heading('detail',text='Definition')
@@ -40,23 +45,35 @@ class MissionEditor:
                 ('Edit',lambda c=collection:self.edit(c)),
                 ('Delete / usages',lambda c=collection:self.delete(c))):
                 ttk.Button(bar,text=label,command=lambda f=callback:guard(self,f)).pack(side='left',padx=3)
+            if collection in ('world_actors','terrain_changes','travel_links'):
+                ttk.Button(bar,text='Show on map',command=lambda c=collection:guard(self,lambda:self.show_map(c))).pack(side='left',padx=3)
             if collection=='regions':
                 ttk.Button(bar,text='Show on map',command=lambda:guard(self,self.show_map)).pack(side='left',padx=3)
                 ttk.Button(bar,text='Draw region',command=lambda:self.draw_region()).pack(side='left',padx=3)
         self.refresh()
 
+    def select_page(self,collection):
+        if collection in dict(living.PAGES):
+            self.tabs.select(self.living_tabs)
+            self.living_tabs.select(list(dict(living.PAGES)).index(collection))
+        else:self.tabs.select(list(self.listings).index(collection))
+
     def refresh(self):
+        enabled=self.document.adventure.get('schema_version',1)>=4
+        if not enabled and self.tabs.select()==str(self.living_tabs):self.tabs.select(0)
+        self.tabs.tab(self.living_tabs,state='normal' if enabled else 'disabled')
         for collection,listing in self.listings.items():
             selected=listing.selection();listing.delete(*listing.get_children())
             for value in self.document.adventure.get(collection,[]):
                 from combat_mission_editor import description
-                detail=(description(collection,value) if collection.startswith('combat_') else f"{value['map']}  {value['rect']}  {value['repeat']}" if collection=='regions' else
+                detail=(description(collection,value) if collection.startswith('combat_') else living.description(collection,value) if collection!='variables' else
                         f"{value['type']}  initially {value['initial']}"+(f" / max {value['maximum']}" if value['type']=='counter' else ''))
                 listing.insert('','end',iid=value['id'],values=(value.get('name',value['id']),detail))
             for identity in selected:
                 if listing.exists(identity):listing.selection_set(identity)
 
-    def edit(self,collection,new=False,rect=None,map_id=None,identity=None):
+    def edit(self,collection,new=False,rect=None,map_id=None,identity=None,world=None,tile=None):
+        if collection in dict(living.PAGES):return living.edit(self,collection,new,identity,rect,world,tile)
         if collection.startswith('combat_'):
             from combat_mission_editor import edit
             return edit(self,collection,new,identity)
@@ -70,8 +87,8 @@ class MissionEditor:
         f=Form(self,'Mission region' if collection=='regions' else 'Mission variable')
         f.field('id',record['id']);f.field('name',record['name'])
         if collection=='regions':
-            f.field('map',record.get('map',map_id or self.owner.scene()['id']),[m['id'] for m in a['maps']])
-            for key,value in zip(('x','y','width','height'),record.get('rect',rect or [0,0,1,1])):f.field(key,value)
+            living.area_fields(f,a,record,rect,map_id or self.owner.scene()['id'],world)
+            if a.get('schema_version',1)>=4:living.region_fields(f,a,record)
             f.field('repeat',record.get('repeat','always'),['once','always'])
             for key in ('enter','leave'):f.field(key,record.get(key,'none'),['none']+[e['id'] for e in a['events']])
         else:
@@ -81,7 +98,9 @@ class MissionEditor:
             if old and values['id']!=old['id']:raise EditorError('Existing IDs stay stable. Create a new definition to use a different ID.')
             result={k:values[k] for k in ('id','name')}
             if collection=='regions':
-                result.update(map=values['map'],rect=[int(values[k]) for k in ('x','y','width','height')],repeat=values['repeat'])
+                result.update(living.area(values),repeat=values['repeat'])
+                if values.get('kind','Standard')!='Standard':result['kind']=values['kind']
+                if values.get('change','none')!='none':result.update(change=values['change'],active=int(values['active']))
                 result.update({k:values[k] for k in ('enter','leave') if values[k]!='none'})
             else:
                 result.update(type=values['type'],initial=int(values['initial']))
@@ -101,10 +120,17 @@ class MissionEditor:
             from editor_dependencies import dialog
             return dialog(self,selected[0],delete=True)
 
-    def show_map(self):
-        selected=self.listings['regions'].selection()
+    def show_map(self,collection='regions'):
+        selected=self.listings[collection].selection()
         if not selected:return
-        region=next(r for r in self.document.adventure['regions'] if r['id']==selected[0])
+        region=next(r for r in self.document.adventure[collection] if r['id']==selected[0])
+        if 'world' in region:
+            self.owner.edit_landscape()
+            at=region['stops'][0] if 'stops' in region else region['rect'][:2]
+            self.owner.world_editor.show_location(region['world'],at,region['name'],'world_tile')
+            return
+        if collection=='travel_links':
+            x,y=region['at'];region=dict(region,rect=[x//2,y//2,1,1])
         maps=self.owner;maps.map_choice.current(next(i for i,m in enumerate(maps.adventure['maps']) if m['id']==region['map']));maps.change_map()
         x,y,w,h=region['rect'];maps.selection_rect=(x,y,x+w-1,y+h-1)
         maps.tabs.select(maps.map_tab);maps.window.lift();maps.draw()

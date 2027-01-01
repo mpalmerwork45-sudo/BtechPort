@@ -33,6 +33,10 @@ def event_description(event,data=None):
     if op=='end':return 'Return to exploration, or resume the current combat hook.'
     if op=='flag':return f"Set {event.get('flag','flag')} to {event.get('value',0)}."
     if op=='if':return f"Check whether {event.get('flag','flag')} equals {event.get('value',0)}."
+    if op=='wait':return f"Advance the clock by {event.get('minutes',0)} minutes."
+    if op=='travel':return 'Travel via '+event.get('link','')+'.'
+    if op=='terrain':return ('Apply ' if event.get('value') else 'Restore ')+event.get('change','')+'.'
+    if op=='actor':return ('Enable ' if event.get('value') else 'Disable ')+event.get('actor','')+'.'
     if op=='battle':return 'Fight '+event.get('encounter','the encounter')+'.'
     if op=='transfer':return f"Travel to {event.get('map','map')} at {event.get('at',[])}."
     if op=='reward':return f"Pay {event.get('credits',0):,} credits."

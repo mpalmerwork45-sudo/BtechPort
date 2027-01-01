@@ -26,6 +26,14 @@ class WorldEditor:
         bar=ttk.Frame(self.window,padding=8);bar.pack(fill='x')
         for title,cb in [('Create world',self.new_world),('Place city',self.city_form),('Edit city',self.edit_city),('Remove city',self.remove_city),('Undo',owner.undo),('Redo',owner.redo),('Save',owner.save),('Validate',owner.validate)]:
             ttk.Button(bar,text=title,width=0,style='Toolbar.TButton',command=lambda f=cb:self.guard(f)).pack(side='left',padx=3)
+        self.living_button=ttk.Menubutton(bar,text='Living world')
+        menu=tk.Menu(self.living_button,tearoff=False)
+        for label,collection in [('New region from selection','regions'),('Change terrain in selection','terrain_changes'),('Actor at selection','world_actors'),('Travel link','travel_links'),('Timed event','world_events')]:
+            menu.add_command(label=label,command=lambda c=collection:self.guard(lambda:self.living_form(c)))
+        menu.add_separator()
+        menu.add_command(label='Manage definitions',command=lambda:self.guard(lambda:self.owner.missions().select_page('terrain_changes')))
+        self.living_button.configure(menu=menu)
+        self.living_button.pack(side='left',padx=3)
         controls=ttk.Frame(self.window,padding=(8,0,8,8));controls.pack(fill='x')
         self.planet=ttk.Combobox(controls,state='readonly',width=22);self.planet.pack(side='left',padx=(0,8));self.planet.bind('<<ComboboxSelected>>',lambda _:self.change_planet())
         self.layer=tk.StringVar(value='Composed')
@@ -219,6 +227,15 @@ class WorldEditor:
                      and city['origin'][1]<=point[1]<city['origin'][1]+len(city['rows'])),None)
     def patterns(self):
         view=self.owner.patterns();view.target=self;view.info.set('World patterns: select up to 64 × 64 tiles, then Save selection. Paste adds terrain patches.');return view
+    def living_form(self,collection):
+        rect=None
+        if collection in ('regions','terrain_changes','world_actors'):
+            if not self.selection_rect:raise EditorError('Choose Select and drag a rectangle on this planet first.')
+            x,y,xx,yy=self.selection_rect
+            rect=[x,y,xx-x+1,yy-y+1]
+        editor=self.owner.missions()
+        editor.select_page(collection)
+        return editor.edit(collection,new=True,rect=rect,world=self.world_id,tile=self.tile_id.get())
     def protect_selection(self):
         from editor_changes import open_changes
         if not self.selection_rect:raise EditorError('Choose Select and drag a rectangle to protect first.')
@@ -279,6 +296,7 @@ class WorldEditor:
         self.canvas.yview_moveto(max(0,(y*z-self.canvas.winfo_height()/2)/(h*z)))
         self.info.set(message);self.draw();self.canvas.focus_set()
     def refresh(self):
+        self.living_button.state(['!disabled'] if self.adventure.get('schema_version',1)>=4 else ['disabled'])
         self.tile_choice.configure(values=[t['id'] for t in self.document.adventure['tiles']])
         worlds=all_worlds(self.document.adventure);self.planet.configure(values=[w['name'] for w in worlds])
         if worlds:
@@ -570,6 +588,9 @@ class WorldEditor:
                     x=(ox+door['at'][0]/2)*z
                     y=(oy+door['at'][1]/2)*z
                     self.canvas.create_oval(x-3,y-3,x+3,y+3,fill='#80ddee',outline='#142029',tags='entrance')
+        if guides and composed and a.get('schema_version',1)>=4:
+            from living_world_editor import draw
+            draw(self,world['id'],towns,z)
         from authoring_protection import rules
         for rule in rules(self.document):
             if rule['kind']=='world_region' and rule['world']==self.world_id:
@@ -686,7 +707,7 @@ class RuntimeWorldPreview:
         x,y=result['at']
         rows=result['rows']
         world=get_world(draft.adventure,result['world'])
-        self.info.set(f"{world['name']} · tile {x}, {y} · compiled draft")
+        self.info.set(f"{world['name']} · tile {x}, {y} · compiled draft" + (" · minute 0 before events" if 'minute' in result else ""))
         tiles={tile['id']:tile for tile in draft.adventure['tiles']}
         side=16
         self.canvas.delete('all')

@@ -9,7 +9,7 @@ from editor_session import guard
 
 def description(collection,value):
     if collection=='combat_groups':
-        return f"{value['affiliation']} / {'reserve' if value['reserve'] else 'initial'} / {len(value['units'])} units / {value['encounter']}"
+        return f"{value['affiliation']} / {'reserve' if value['reserve'] else 'initial'} / {len(value['units'])} units / {value['encounter']}" + (f" / stock {value['stock']}" if "stock" in value else "")
     timer=f" / round {value['round']}"+(f" then every {value['every']}" if value.get('every') else '') if 'round' in value else ''
     return f"{value['when']}{timer} / {value['encounter']}"
 
@@ -31,6 +31,8 @@ def edit(editor,collection,new=False,identity=None):
     f.field('id',record['id']);f.field('encounter',record['encounter'],[e['id'] for e in a['encounters']])
     if groups:
         f.field('name',record['name']);f.field('affiliation',record['affiliation'],['hostile','friendly','neutral'])
+        if a.get('schema_version',1)>=4:
+            f.field('stock',str(record.get('stock','')),label='Total reserve units (blank for unlimited)')
         f.field('reserve',str(record['reserve']),['0','1'],label='Reserve (1 waits for Reinforce; 0 starts deployed)')
         ttk.Label(f.body,text='Actor positions and waypoints use half-tiles (8 pixels). Friendly actors return fire; neutral actors only travel.\n'
                   'Routes stop at each waypoint before continuing next round. Combat groups never join the owned party.',wraplength=540).grid(row=f.row,column=0,columnspan=2,sticky='w',padx=8,pady=8);f.row+=1
@@ -83,7 +85,11 @@ def edit(editor,collection,new=False,identity=None):
     def apply(v):
         if original and v['id']!=original['id']:raise EditorError('Existing IDs stay stable; create a new definition to change its identity.')
         result=dict(id=v['id'],encounter=v['encounter'])
-        if groups:result.update(name=v['name'],affiliation=v['affiliation'],reserve=int(v['reserve']),units=copy.deepcopy(record['units']))
+        if groups:
+            result.update(name=v['name'],affiliation=v['affiliation'],reserve=int(v['reserve']),units=copy.deepcopy(record['units']))
+            if v.get('stock','').strip():
+                if not v['stock'].strip().isascii() or not v['stock'].strip().isdigit():raise EditorError('Stock must be a whole number.')
+                result['stock']=int(v['stock'])
         else:
             result.update(when=v['when'],repeat=v['repeat'],event=v['event'])
             if v['when'] in ('round_start','round_end'):result.update(round=int(v['round']),every=int(v['every']))

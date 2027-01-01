@@ -505,7 +505,7 @@ class AdventureEditor:
             x0,y0,x1,y1=self.selection_rect
             self.canvas.create_rectangle(x0*size,y0*size,(x1+1)*size,(y1+1)*size,outline="#8ee4e8",width=3)
         for region in self.adventure.get('regions',[]):
-            if region['map']!=scene['id']:continue
+            if region.get('map')!=scene['id']:continue
             x,y,w,h=region['rect']
             self.canvas.create_rectangle(x*size,y*size,(x+w)*size,(y+h)*size,outline='#ffc177',width=2,dash=(5,3),tags='mission-region')
             self.canvas.create_text(x*size+4,y*size+4,anchor='nw',text=region['name'],fill='#ffc177',tags='mission-region')
@@ -1052,6 +1052,8 @@ class AdventureEditor:
             control.grid(row=row,column=1,sticky="ew",pady=4);row+=1;return control
         from chi_bridge import OPS as BRIDGE_OPS
         available=list(OPS)+list(BRIDGE_OPS) if self.document.manifest.get('chi_bridge') else list(OPS)
+        living=self.adventure.get('schema_version',1)>=4
+        if not living:available=[op for op in available if op not in ('wait','travel','terrain','actor')]
         field("id",e["id"]);op=field("op",e["op"],available)
         def change(_):self.render_event_form(event_template(self.document,self.event_vars["op"].get(),self.event_id))
         op.bind("<<ComboboxSelected>>",lambda event:self.guard(lambda:change(event)))
@@ -1067,7 +1069,7 @@ class AdventureEditor:
             field("image",e.get("image","none"),(["none"] if e["op"]!="picture" else [])+[im["id"] for im in self.document.art["images"] if e["op"]=="picture" or (im["width"]<=88 and im["height"]<=88)])
         for key in ("next","failure","unchanged","then","else","cancel","win","loss","flee"):
             if key in e:field(key,e[key],events)
-        for key,collection in [("flag","flags"),("person","people"),("map","maps"),("shop","shops"),("encounter","encounters"),("variable","variables"),("objective","objectives"),("group","combat_groups")]:
+        for key,collection in [("flag","flags"),("person","people"),("map","maps"),("shop","shops"),("encounter","encounters"),("variable","variables"),("objective","objectives"),("group","combat_groups"),("actor","world_actors"),("change","terrain_changes"),("link","travel_links")]:
             if key in e:field(key,e[key],[v if isinstance(v,str) else v["id"] for v in self.adventure.get(collection,[])])
         if e['op']=='variable':
             field('action',e['action'],['set','add','subtract']);field('once',e['once'],['0','1'])
@@ -1087,8 +1089,8 @@ class AdventureEditor:
             for i in range(8):
                 condition=e['conditions'][i] if i<len(e['conditions']) else dict(kind='flag',id='',compare='eq',value=1)
                 prefix=f'condition_{i+1}_'
-                kind=field(prefix+'kind',condition['kind'],['flag','variable','objective','region','group_alive','group_destroyed','group_deployed','group_arrived','combat_round','party_skill','has_kit','credits'])
-                refs={'flag':'flags','variable':'variables','objective':'objectives','region':'regions',**{k:'combat_groups' for k in ('group_alive','group_destroyed','group_deployed','group_arrived')}}
+                kind=field(prefix+'kind',condition['kind'],['flag','variable','objective','region','group_alive','group_destroyed','group_deployed','group_arrived','combat_round','party_skill','has_kit','credits']+(['minutes','changed','enabled','stop','stock'] if living else []))
+                refs={'changed':'terrain_changes','enabled':'world_actors','stop':'world_actors','stock':'combat_groups','flag':'flags','variable':'variables','objective':'objectives','region':'regions',**{k:'combat_groups' for k in ('group_alive','group_destroyed','group_deployed','group_arrived')}}
                 def choices(k):
                     if k=='party_skill':return SKILLS
                     if k=='has_kit':return KITS
@@ -1106,7 +1108,7 @@ class AdventureEditor:
         if 'mech' in e:field('mech',e['mech'],[v['id'] for v in self.document.content['mechs']])
         if e['op'] in ('repair','rearm','heal'):
             field('slot',str(e['slot']+1) if 'slot' in e else 'All',['All']+[str(i+1) for i in range(8 if e['op']=='heal' else 4)])
-        for key in ("value","credits","cost","radius"):
+        for key in ("value","minutes","credits","cost","radius"):
             if key in e:field(key,e[key])
         if "at" in e:field("x",e["at"][0]);field("y",e["at"][1])
         if e["op"]=="choice":
@@ -1128,7 +1130,7 @@ class AdventureEditor:
         def integer(key):
             try:return int(values[key])
             except ValueError:raise FieldError(key.replace('_',' ').capitalize()+' must be a whole number.',key)
-        for key in ("value","credits","cost","once","radius","story_index","program","film"):
+        for key in ("value","minutes","credits","cost","once","radius","story_index","program","film"):
             if key in e:e[key]=integer(key)
         if e['op'] in ('repair','rearm','heal'):
             if values['slot']=='All':e.pop('slot',None)
@@ -1142,7 +1144,7 @@ class AdventureEditor:
             for i in range(integer('condition_count')):
                 p=f'condition_{i+1}_';c={k:values[p+k] for k in ('kind','id','compare','value')}
                 if c['kind']!='objective':c['value']=integer(p+'value')
-                if c['kind'] in ('combat_round','credits'):c.pop('id',None)
+                if c['kind'] in ('combat_round','credits','minutes'):c.pop('id',None)
                 e['conditions'].append(c)
         a=copy_adventure(self.document);index=next(i for i,v in enumerate(a["events"]) if v["id"]==self.event_id)
         if "image" in values:
