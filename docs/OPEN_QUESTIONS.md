@@ -2,9 +2,10 @@
 
 ## M6 campaign work
 
-* Check the visual and navigation quality of a detailed CHI-style seasonal
-  town. The two-planet route covers the format and workflow with simple
-  fixtures. Include the blind route and seam checks in Batch 3.
+* Can a first-time player remember a route when winter or damage changes
+  the landmarks? The [Batch 3 trial](TESTING.md#m6-batch-3) checks seams
+  and follows a road from rendered pixels. Test human recognition with
+  unfamiliar players and multiple plausible routes before accepting campaign art.
 * Measure memory, load time and editor latency with a real campaign's
   asset mix and many different pieces. The two-planet fixture allowed
   load-time composition. Dense terrain and quest content can also approach

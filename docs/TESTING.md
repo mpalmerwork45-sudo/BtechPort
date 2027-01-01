@@ -1,5 +1,92 @@
 # Build, verification and original oracle — 2027-01-01
 
+## M6 Batch 3
+
+Build the native tools, install Pillow and use a fresh output directory
+under `work/`. The trial requires the local DOS installation. Its winter
+artwork, projects, screenshots and extracted data must stay private.
+
+```sh
+./scripts/build.sh
+python3 tools/native_smoke.py --world-paint-only
+env PATH="$PWD/local-deps/xvfb/usr/bin:$PATH" \
+    xvfb-run -a -s '-screen 0 1600x1050x24 -nolisten tcp' \
+    python3 tools/terrain_trial.py --editor --output work/landmark
+python3 tools/large_world_demo.py --chi --output work/yard-check
+python3 -m unittest discover -s tests -p test_large_worlds.py
+python3 tools/chi_fidelity.py check --scenes-only
+```
+
+For a player-only run omit Xvfb and `--editor`. Add `--windows` with the
+cross-build and isolated Wine prefix. To get before/after pairs, add
+`--before /absolute/path/to/old/btp-author-playtest` using the Linux runner
+from `f9d0897`. Build that runner separately with CMake if necessary.
+The two runners receive the same package and inputs. Open
+`work/landmark/index.html` locally. Expand each stop to compare the Tk
+viewport with the game. The route report records the inputs, checkpoints
+and movement coordinates. The Construction Kit can open `work/landmark/source`.
+
+For a first visit, try finding the infirmary before looking at the frames.
+Enter it to travel to the next version of the settlement. To start in winter
+append `--load "$d/route/checkpoint-blind.btp"` to the player command.
+
+```sh
+d=work/landmark
+./build/btech-port --project "$d/game" --data "Original DOS" \
+    --dialogue-data "$d/dialogue-data.bin" --combat-data "$d/combat-data.bin" \
+    --world-data "$d/world-data.bin"
+```
+
+### Reproduced differences
+
+* **Boreal, tile (970,978).** Compare `journey/step-040.ppm` from the
+  old and new `large_world_demo.py --chi` runs. The old version filled open
+  ground with diagonal shadow 82 and repeated corner 97 on the roof at
+  (965,970). The new fixture uses meadow 65, through road 70 on row 978
+  and roof centre 182. The original sample project was left intact.
+* **Yard approach, half-tile (1916,1922).** From the start move east ten
+  steps. In `before/yard-approach.png` the sign at (1920,1918) is absent.
+  In `yard-approach.png` its 8 × 8 icon starts at screen (236,56).
+  V4 players now consider visible door art in adjacent sectors.
+* **Overhead, half-tile (1944,1908).** Compare the two `overhead.png`
+  files at step 24. One sample per jigsaw discarded the road. V4 now
+  resolves each discovered tile after overlays. Left moves the viewport
+  from tile (704,856) to (640,856). Reloading that checkpoint reproduces
+  the panned frame. Right restores the original frame.
+
+### Evidence and limits
+
+**VERIFIED.** The three 24 × 24 settlements start at world tiles (952,944),
+(120,112) and (504,496). For each, the pond crosses the west boundary
+and a jigsaw seam. The road and shed cover a deliberate water patch.
+Three attempts east at local half-tile (26,28) stop at (27,28) because
+the second foot would enter the shed. The 84-step scenario visits each
+infirmary and returns to the first settlement. Linux and Windows under
+Wine agree on all 24 captured frames, the final frame, result and save.
+
+**VERIFIED.** Eighteen X11 canvas captures matched 766,080 gameplay pixels
+after excluding the two party sprite rectangles and adding the sign from
+its definition. 371 overhead colours matched outside the player marker.
+The test checks compiled crops, entrance visibility, all four world corners
+and two phases of an electric fence in a jigsaw. A separate check compares
+the imported editor's TINYLAND raster with the Citadel gameplay reveal
+across 36 blocks, or 2,300 pixels outside the player dot. The large-world
+editor workflow and the revised two-planet CHI journey also passed.
+
+**VERIFIED within this fixture.** A walker chooses east or north by sampling
+two road cross-sections on each rendered frame. It receives no route, map
+data or destination marker. After 58 movement inputs the runtime confirmed
+the snowbound infirmary. This tests the readability of one unbranched
+route. Human recall, a finished winter art set and Windows desktop usability
+remain **UNKNOWN**. The three layouts are linked authoring examples.
+Persistent battle damage is scheduled for Batch 4.
+
+**VERIFIED compatibility.** All 95 CTest cases passed on Linux, under Wine
+and with sanitizers. All 534 Python tests and 48 frozen CHI scene checks
+passed. The batch-entry guard matched 1,287 reference entries. The older
+guard still reports the pre-existing `UnBattletech/.git` and
+`UnBattletech/.git/config` differences.
+
 ## M6 Batch 2
 
 Build normally, then run these checks from the repository root. Choose new

@@ -1,6 +1,6 @@
 # M6 campaign architecture and production roadmap
 
-**Batches 1 and 2 delivered on 2027-01-01.** Runtime 0.4.0 supports
+**Batches 1–3 delivered on 2027-01-01.** Runtime 0.4.0 supports
 continuous 1,024 × 1,024 worlds, walkable settlements and independent
 exploration history. New campaigns can use the CHI presentation and combat
 engine with their own story and content. Persistent terrain and world
@@ -23,8 +23,8 @@ status and a proposed next action at every batch handoff.
 | ---: | --- | --- | --- | --- |
 | 1 | M6 architecture and M6.1 CHI authenticity | Astra 6.3 | Max | Complete within the limits below |
 | 2 | M6a capacity and M6b world editor | Sol 6.2 | XHigh | Complete |
-| 3 | Inspect world editing and terrain visually | Terra 6.1 | XHigh | Next |
-| 4 | M6c geography and M6d living worlds | Astra 6.3 | Max | Planned |
+| 3 | Inspect world editing and terrain visually | Terra 6.1 | XHigh | Complete for the trial |
+| 4 | M6c geography and M6d living worlds | Astra 6.3 | Max | Next |
 | 5 | M6e reusable RPG systems | Sol 6.2 | XHigh | Planned |
 | 6 | M6f AI production tools | Astra 6.3 | Max | Planned |
 | 7 | M6g visual inspection tools | Terra 6.1 | XHigh | Planned |
@@ -151,16 +151,23 @@ thirty-two hooks. These are illustrative planning counts. Batches 4 and 5
 should measure actual definitions and separate persistent people and
 reserve stock from live encounter actors.
 
-## Work after Batch 2
+## Batch 3. Visual inspection of terrain and editing
 
-### Batch 3. Visual inspection of terrain and editing
+**VERIFIED.** The [terrain trial](TESTING.md#m6-batch-3) compares 18 editor
+views to actual 320×200 CHI-style game frames. A pond crosses a settlement
+and a jigsaw edge. The road, tanks, dish, shed and infirmary retain their
+positions across intact, damaged and snowbound layouts on two planets.
+The trial includes wall collision under a mech's second foot, a sign across
+a sector corner, an animated jigsaw, a hidden patch, scrolling to all four
+corners, and saving and resuming a panned overhead map. The imported CHI
+editor and player agree on the initial Citadel reveal.
 
-Inspect the GUI and actual 320×200 game frames side by side. Check TINYLAND,
-water, joins, blocked footprints, entrance markers, edge scrolling, overlays,
-jigsaw seams and an intact/damaged/snowbound layout. Preserve recognisable
-routes and landmark relationships across variants. Include a blind navigation
-test with the destination marker hidden. Record wrong tiles and coordinates
-with a reproducible tool sequence and before/after frame.
+**Scope.** A pixel-driven walker reached the unmarked infirmary on the
+snowbound layout. A first-time human player's ability to recognise and
+remember these landmarks remains open. These are separate test locations.
+Batch 4 will make changes persist at a single location over time.
+
+## Work after Batch 3
 
 ### Batch 4. Geography and living worlds
 

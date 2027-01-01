@@ -1,5 +1,17 @@
 # Project status — 2027-01-01
 
+## M6 Batch 3
+
+**VERIFIED.** V4 planets display roads and composed terrain at one overhead
+pixel per tile. Arrow keys pan, and nearby entrance icons remain visible
+across sector edges. The Construction Kit offers independent grid, entrance,
+artwork, overhead and wall controls. [Terrain review](TESTING.md#m6-batch-3)
+reproduces the findings, including the private three-layout navigation test.
+The original and updated CHI scene checks still pass.
+
+Batch 4 begins with persistent geography and living worlds.
+See the [roadmap and model handoff](M6_CAMPAIGN_ROADMAP.md).
+
 ## M6 Batch 2
 
 **VERIFIED in source build 0.4.0.** Adventure v4 supports two or three
@@ -9,10 +21,6 @@ from the native compiler. The test campaign walks normally into towns on
 both planets, uses an interior and resumes both planet and interior
 discovery. Both CHI editions passed the regression scenes.
 See [large worlds](LARGE_WORLDS.md) and [verification](TESTING.md#m6-batch-2).
-
-Batch 3 covers visual inspection of terrain joins, water, movement,
-entrances and seasonal variants at the original display scale.
-See the [roadmap and model handoff](M6_CAMPAIGN_ROADMAP.md).
 
 ## M6 Batch 1
 

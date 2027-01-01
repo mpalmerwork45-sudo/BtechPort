@@ -36,6 +36,27 @@ For a CHI-style campaign, choose textures and graphic scale from the actual
 CHI reference library. The navigation fixture uses test layouts and is
 separate from campaign art production. See the [CHI style guide](CHI_STYLE_GUIDE.md).
 
+## Inspect a route
+
+Choose a terrain layer, then use the display selector beside **Grid and labels**.
+
+* **Artwork** shows the terrain at full detail at 100% zoom. Visible jigsaw
+  animations use the tile preview clock from four pixels per tile upwards.
+  Clear **Grid and labels** and **Entrances** for an unobstructed view.
+  The next **Runtime preview** also follows the entrance toggle.
+* **Walls** hatches wall tiles in red. Try **Play here** to check the
+  whole formation, water depth and movement restrictions for a unit.
+* **Overhead** uses each tile's `mini_color` in the project's display palette.
+  The small navigator samples these colours. Zoom into the main view to see
+  every tile. The editor shows the whole landscape without exploration fog.
+
+In a v4 game open the overhead map from the Space menu. Each pixel covers
+one tile. The outlined cross marks the party. Arrows move the camera by
+64 tiles until the edge. Space returns to play. The game remembers a
+panned view when a checkpoint is loaded. Discovery still covers 8 × 8
+blocks. Earlier formats retain their previous map display.
+For a working example see [the private terrain trial](TESTING.md#m6-batch-3).
+
 ## Link a second settlement to the same layout
 
 In the destination planet, use **Town layout → Create linked variant**.

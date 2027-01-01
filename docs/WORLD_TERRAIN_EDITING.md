@@ -25,6 +25,9 @@ unfinished stroke. Save writes the changes with the rest of the project.
 The **TINYLAND** view displays the actual miniature graphics and palette used
 by the game, including joins and towns. **Detailed tiles** shows the resolved
 terrain artwork. Switching between these views does not change the world.
+Clear **Grid and labels** to inspect joins without grid lines or town outlines.
+**Town overlays** independently controls whether the settlements contribute
+their terrain. For authored worlds see [Inspect a route](LARGE_WORLDS.md#inspect-a-route).
 Click the small overview to navigate, middle-drag to pan, and use Ctrl + wheel
 or the editable zoom dropdown to zoom. The highlighted footprint shows the
 brush's size and alignment.
