@@ -1,6 +1,6 @@
 """The Bell Run. Compose continuous terrain first, then cut out editable town maps."""
 
-from landmark_art import draw_art, DISH, TANK
+from campaign_terrain import brushes
 
 # Origins are on jigsaw boundaries. The lake road crosses the middle of
 # Vesper, in both directions, with a town on each side of the sector seam.
@@ -19,34 +19,10 @@ def key(name):
 
 
 def maps(art):
-    tiles = []
-
-    def tile(name, graphic, kind, mini, sheet="chi:land"):
-        tiles.append(
-            dict(
-                id=key(name),
-                sheet=sheet,
-                graphic=graphic,
-                terrain=kind,
-                mini_color=mini,
-            )
-        )
-        return key(name)
-
-    # N/E/S/W bank masks select the edge pieces on the local CHI sheet.
-    water, stone, trees = [
-        [tile(f"{name}-{i}", base + i, kind, color) for i in range(16)]
-        for name, base, kind, color in (
-            ("bank", 0, "water", 1),
-            ("stone", 48, "rough", 8),
-            ("wood", 32, "woods", 10),
-        )
-    ]
-    grass = [tile(f"grass-{i}", 64 + i, "clear", 2) for i in range(4)]
-    road = {i: tile(f"road-{i}", i, "clear", 7) for i in (69, 70, 72, 73, 75, 76, 77)}
-    fence = tile("fence", 87, "wall", 11)
-    doors = draw_art(
+    brush = brushes(
         art,
+        key,
+        "bell",
         "Brass bell",
         [
             "...00...",
@@ -58,60 +34,13 @@ def maps(art):
             "00066000",
             "...00...",
         ],
-        8,
-        "bell",
-    )[0][0]
-    tank, dish = [
-        tile(
-            name,
-            draw_art(art, name, lines, prefix="bell")[0][0],
-            "wall",
-            14,
-            "package:art",
-        )
-        for name, lines in (("tank", TANK), ("dish", DISH))
-    ]
-    slate = (182, 179, 180, 181, 183, 184)
-    silver = (121, 237, 238, 240, 239, 244)
-    roof = {i: tile(f"roof-{i}", i, "wall", 3 if i in slate else 9) for i in slate + silver}
-    ruin = {i: tile(f"burnt-{i}", i, "wall", 6, "chi:destroyed") for i in slate}
-
-    def field(w, h, n=0):
-        return [[grass[(x * x + 3 * y + x * y + y // 3 + n) % 4] for x in range(w)] for y in range(h)]
-
-    def grove(grid, bank, x, y, rx, ry):
-        # The outline is evaluated across map and jigsaw edges before slicing.
-        cells = {
-            (i, j)
-            for j in range(y - ry, y + ry + 1)
-            for i in range(x - rx, x + rx + 1)
-            if (i - x) ** 2 * ry**2 + (j - y) ** 2 * rx**2 <= rx**2 * ry**2
-        }
-        for i, j in cells:
-            mask = sum(
-                bit
-                for bit, at in (
-                    (1, (i, j - 1)),
-                    (2, (i + 1, j)),
-                    (4, (i, j + 1)),
-                    (8, (i - 1, j)),
-                )
-                if at in cells
-            )
-            grid[j][i] = bank[mask]
-
-    def shed(grid, x, y, w, h, parts=slate):
-        mid, tr, right, br, bottom, bl = map(roof.get, parts)
-        for row in range(h - 1):
-            grid[y + row][x : x + w] = [mid] * (w - 1) + [right if row else tr]
-        grid[y + h - 1][x : x + w] = [bl] + [bottom] * (w - 2) + [br]
-
-    def horizontal(grid, y, left, right):
-        grid[y][left : right + 1] = [road[70]] * (right - left + 1)
-
-    def vertical(grid, x, top, bottom):
-        for row in grid[top : bottom + 1]:
-            row[x] = road[69]
+    )
+    water, stone, trees = brush.water, brush.stone, brush.trees
+    tiles, road, fence = brush.tiles, brush.road, brush.fence
+    slate, silver, ruin = brush.slate, brush.silver, brush.ruin
+    doors, tank, dish = brush.doors, brush.tank, brush.dish
+    field, grove, shed = brush.field, brush.grove, brush.shed
+    horizontal, vertical = brush.horizontal, brush.vertical
 
     v = field(80, 32)
     for bank, x, y, w, h in (
@@ -197,7 +126,9 @@ def maps(art):
         m[y][x] = tank
 
     def door(name, title, x, y, event):
-        return dict(id=key(name), name=title, at=[2 * x, 2 * y], event=key(event), icon=doors)
+        return dict(
+            id=key(name), name=title, at=[2 * x, 2 * y], event=key(event), icon=doors
+        )
 
     entrances = [
         [
@@ -225,21 +156,35 @@ def maps(art):
     wild = []
     for i, bank in enumerate([trees, water, stone]):
         variants = []
-        for n, (x, y, rx, ry) in enumerate(((3, 3, 2, 2), (4, 3, 2, 1), (3, 4, 1, 2), (4, 4, 2, 2))):
+        for n, (x, y, rx, ry) in enumerate(
+            ((3, 3, 2, 2), (4, 3, 2, 1), (3, 4, 1, 2), (4, 4, 2, 2))
+        ):
             g = field(8, 8, n)
             grove(g, bank, x, y, rx, ry)
             variants.append(piece(("Copse", "Pond", "Shale")[i] + f" {n + 1}", g))
         wild.append(variants)
-    for index, (planet, grid, (ox, oy)) in enumerate((("Vesper", v, HOME), ("Morrow", m, AWAY))):
-        palette = [plain] * 4 + wild[0] * (1 if index else 3) + wild[1] + wild[2] * (4 if index else 1)
+    for index, (planet, grid, (ox, oy)) in enumerate(
+        (("Vesper", v, HOME), ("Morrow", m, AWAY))
+    ):
+        palette = (
+            [plain] * 4
+            + wild[0] * (1 if index else 3)
+            + wild[1]
+            + wild[2] * (4 if index else 1)
+        )
         landscape = [
             [
-                palette[(x * 51 + y * 17 + (x * y % 97) * 13 + (x * x + y * y) % 71) % len(palette)]
+                palette[
+                    (x * 51 + y * 17 + (x * y % 97) * 13 + (x * x + y * y) % 71)
+                    % len(palette)
+                ]
                 for x in range(128)
             ]
             for y in range(128)
         ]
-        world = dict(id=key(planet.lower()), name=planet, cities=[], patches=[], pieces=landscape)
+        world = dict(
+            id=key(planet.lower()), name=planet, cities=[], patches=[], pieces=landscape
+        )
         worlds.append(world)
         for i in range(index * 2, index * 2 + 2):
             name, title, x, y, w, h = TOWNS[i]
@@ -270,7 +215,9 @@ def maps(art):
             for x in range(0, len(grid[0]), 8):
                 country = 24 <= y < 40 if index else 32 <= x < 56
                 landscape[(oy + y) // 8][(ox + x) // 8] = (
-                    piece(f"{planet} road {x // 8},{y // 8}", cut(grid, x, y, 8, 8)) if country else plain
+                    piece(f"{planet} road {x // 8},{y // 8}", cut(grid, x, y, 8, 8))
+                    if country
+                    else plain
                 )
     regions.extend(
         [
@@ -294,7 +241,9 @@ def maps(art):
     )
 
     def change(name, label, rect, tile):
-        return dict(id=key(name), name=label, map=key("bellwater"), rect=rect, tile=tile)
+        return dict(
+            id=key(name), name=label, map=key("bellwater"), rect=rect, tile=tile
+        )
 
     changes = [change("breach", "East breach", [23, 12, 1, 2], road[70])]
     # Keep the exact six roof joins when switching to the ruined graphics.
@@ -308,7 +257,11 @@ def maps(art):
             (14, 19, 1, 1),
         )
     ):
-        changes.append(change(f"mill-{n}", "Burnt mill " + str(n + 1), [x, y, w, h], ruin[slate[n]]))
+        changes.append(
+            change(
+                f"mill-{n}", "Burnt mill " + str(n + 1), [x, y, w, h], ruin[slate[n]]
+            )
+        )
     links = [
         {
             "id": key(name),
