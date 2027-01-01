@@ -1884,9 +1884,10 @@ void btp_render(const BtpResources *r, const BtpState *s, int debug, uint32_t f[
         text(r,f,8,8+(int)i*8,directions[s->late.travel[i]-1u],15);
     /* The original status fields use these positions. */
     if (!(s->entry_slot == 0 && s->mode >= BTP_BUILDING) || s->aftermath.phase==7) {
-        /* Transparent glyphs leave the tail of "Jason" behind shorter
-           authored names. Only the native campaign needs that fallback. */
-        if (!btp_adventure(r)) text(r,f,8,112,"Jason",15);
+        /* Transparent glyphs would leave "on" after a short name like Kel.
+           A CHI import can have quests loaded while still playing the
+           native campaign, before its party exists. Keep Jason there. */
+        if (!s->event.enabled) text(r,f,8,112,"Jason",15);
         if (s->party.enabled && !s->combat.phase) {
             /* Original 0000:4CAC/4AA6: up to four living people, with the
                B/D/C outlines and remaining body/health in the left panel. */

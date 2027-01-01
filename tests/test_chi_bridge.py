@@ -27,6 +27,19 @@ class ChiBridgeTests(unittest.TestCase):
         self.assertNotEqual(QuestDocument(self.doc).adventure,self.doc.adventure)
         self.doc.undo();self.assertEqual(before,self.doc.files());self.doc.redo();self.doc.save()
         self.assertEqual(self.doc.files(),ProjectDocument(self.folder,self.tool).files())
+    def test_quest_support_keeps_the_native_opening_pilot_label(self):
+        # An imported campaign can carry an authored quest graph before
+        # entering a quest or creating its native party for the first time.
+        def opening(name):
+            frame = self.root / (name + '.ppm')
+            subprocess.run([ROOT / 'build/btech-headless', '--project', self.folder, '--frame', frame],
+                           cwd=ROOT, check=True, capture_output=True, timeout=20)
+            return frame.read_bytes()
+
+        before = opening('native')
+        example(self.doc)
+        self.doc.save()
+        self.assertTrue(opening('mixed') == before, 'Enabling a quest changed the native opening frame')
     def test_recipe_cli_and_gui_model_are_identical(self):
         from authoring_service import apply_batch
         other=self.root/'batch';shutil.copytree(self.folder,other);batch=ProjectDocument(other,self.tool)
