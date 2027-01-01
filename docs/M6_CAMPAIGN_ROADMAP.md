@@ -1,6 +1,6 @@
 # M6 campaign architecture and production roadmap
 
-**Batches 1–7 delivered on 2027-01-01.** Runtime 0.6.0 supports
+**Batches 1–8 delivered on 2027-01-01.** Runtime 0.6.0 supports
 continuous 1,024 × 1,024 worlds, walkable settlements and independent
 exploration history. New campaigns can use the CHI presentation and combat
 engine with their own story and content. Try [The Last Freight](LIVING_WORLDS.md)
@@ -9,6 +9,8 @@ Try [Copper Line](CAMPAIGN_PROGRESS.md) for a paid contract and two convoy route
 Use [The Night Shift](DISTRICT_RECIPES.md) to generate and review a district.
 Use [visual inspection](VISUAL_INSPECTION.md) to compare the district with
 checkpoint captures from the player.
+Use [campaign routes and Narrative](CAMPAIGN_ROUTES.md) to change and test a
+story branch from a shared saved scene.
 
 Use [Campaign rules](CAMPAIGN_RULES.md) to inspect or change a project,
 the [CHI style guide](CHI_STYLE_GUIDE.md) to prepare references, and
@@ -32,8 +34,8 @@ status and a proposed next action at every batch handoff.
 | 5 | M6e reusable RPG systems and tactical prototype | Sol 6.2 | XHigh | Complete for the prototype |
 | 6 | M6f AI production tools | Astra 6.3 | Max | Complete for the district trial |
 | 7 | M6g visual inspection tools | Terra 6.1 | XHigh | Complete for the inspection trial |
-| 8 | M6h automated testing and M6i narrative editor | Sol 6.2 | XHigh | Next |
-| 9 | M6j demonstration campaign | Astra 6.3 | Max | Planned |
+| 8 | M6h automated testing and M6i narrative editor | Sol 6.2 | XHigh | Complete for the route trial |
+| 9 | M6j demonstration campaign | Astra 6.3 | Max | Next |
 | 10 | Visual gameplay acceptance | Terra 6.1 | XHigh | Planned |
 | 11 | Independent architecture and compatibility audit | Astra 6.3 | Max | Planned |
 
@@ -253,22 +255,24 @@ precise map tracing is limited to authored exploration. See
 [usage and limitations](VISUAL_INSPECTION.md) and
 [verification](TESTING.md#m6-batch-7).
 
-## Work after Batch 7
+## Batch 8. Testing and narrative editor
 
-### Batch 8. Testing and narrative editor
+**M6h, verified for the trial.** Seven legal checkpoints partition eight routes
+through an extended Copper Line fixture. They cover both rescues, late arrival,
+withdrawal and return, exhausted waves, the loss of a named carrier, the ending
+and continued play. The selected route runner shares setup saves and reports
+the first differing step against uninterrupted play, with exact final save
+comparison. Every trial continuation matched. A focused run can stop after the
+selected scenes.
 
-**M6h.** Partition long campaigns into reproducible routes with legal
-checkpoints. Cover alternate rescues, different arrival times, retreat,
-return, exhausted waves, critical losses, endings and continued play. Replay
-from checkpoints and from the start, compare outcome and saved state, and
-report the earliest divergence. Do not require a complete campaign run for
-each local edit.
+**M6i, verified in the Construction Kit.** Narrative connects dialogue,
+objectives, schedules, conditions and consequences by stable ID. A writer
+changed a rescue branch, played both choices, opened an event and a tile from
+failing assertions, used Undo and rebuilt the original trial content.
+The [authoring workflow](CAMPAIGN_ROUTES.md) and
+[verification record](TESTING.md#m6-batch-8) describe the evidence.
 
-**M6i.** Show objectives, dialogue, schedules, conditions, connected objects
-and consequences in one workflow. Make duplicate display titles safe by
-keeping distinct IDs. Navigate directly from a failing assertion to the event
-or tile. Prove a writer can change one branch, play it from both sides, Undo
-and rebuild without a raw JSON edit.
+## Work after Batch 8
 
 ### Batches 9 through 11. Playable proof and acceptance
 

@@ -1,5 +1,9 @@
 # Test suites and coverage
 
+For linked setup checkpoints, testing both sides of a dialogue choice and
+comparing with a run from the start, use [campaign routes](CAMPAIGN_ROUTES.md).
+Suites cover collections of independent scenarios and seed samples.
+
 Open **Play → Test suites and coverage** in the Construction Kit. Definitions
 are saved in the project's `EDITOR.json`, with the same Save, Undo, Redo and
 unfinished-form recovery as map edits. This works with packages and modular

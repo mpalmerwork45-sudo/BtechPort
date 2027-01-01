@@ -190,6 +190,10 @@ and protected terrain rectangles, including changes to shared jigsaws and art.
 checkpoints, compares the map with gameplay, shows movement and collision
 overlays, and links reported pixels or findings to editable source. Open it
 from **Project → Visual inspection**.
+[Campaign route checks](docs/CAMPAIGN_ROUTES.md) let writers inspect dialogue,
+conditions and linked objectives in **Project → Narrative**, change a branch,
+and test selected paths from the same save. Compare those paths with a run
+from the start when checking checkpoint behavior.
 [Scenario selection](docs/SCENARIO_SELECTION.md) explains which regression cases
 a proposal may affect. In **Changes → Checks**, choose a suite, review the reasons,
 and run selected cases or the full suite against the retained candidate.

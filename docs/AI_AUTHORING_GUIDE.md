@@ -623,6 +623,12 @@ alongside the report's coverage description.
 
 ## Test ordinary gameplay routes
 
+Use [campaign route plans](CAMPAIGN_ROUTES.md) to partition a campaign into
+named checkpoints and selected continuations. `routes --compare` matches
+each selected route with an uninterrupted run and reports the first differing
+step. **Project → Narrative** opens related events, objectives and schedules
+and runs the same plans against the editor draft.
+
 Run the recorded mission route:
 
 ```sh

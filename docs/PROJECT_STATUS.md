@@ -1,5 +1,16 @@
 # Project status — 2027-01-01
 
+## M6 Batch 8
+
+**VERIFIED for the route trial.** [Campaign routes](CAMPAIGN_ROUTES.md) share
+saves across selected story branches and compare each step and final save with
+uninterrupted play. The independent Copper Line trial covers eight paths
+through seven checkpoints, including different rescue times, retreat, reserve
+exhaustion, a named carrier loss, an ending and continued play. Narrative joins
+dialogue, objectives, schedules and their linked records in the editor. The
+writer workflow passed branch editing, replay, failure navigation, Undo and
+rebuild. [Verification](TESTING.md#m6-batch-8)
+
 ## M6 Batch 7
 
 **VERIFIED for the inspection trial.** [Visual inspection](VISUAL_INSPECTION.md)

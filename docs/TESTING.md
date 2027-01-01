@@ -1,5 +1,82 @@
 # Build, verification and original oracle — 2027-01-01
 
+## M6 Batch 8
+
+Local commits `4ee3f0c`, `1ed7a6b` and `eda66d0` add campaign route comparisons
+and the Narrative workspace. The native scenario runner can record the hash of each
+serialized state and align events and outcomes to input steps. The 0.6.0 game
+and authored v4 save format retain their existing behavior.
+[Author and play the trial](CAMPAIGN_ROUTES.md)
+
+```sh
+env PATH=/usr/bin:/bin cmake --build build --target btp-author-playtest -j 4
+env PATH=/usr/bin:/bin cmake --build build-windows --target btp-author-playtest -j 4
+python3 tests/test_campaign_routes.py
+python3 tests/test_scenario_checkpoints.py
+python3 tools/campaign_routes_demo.py --output work/m6-b8-campaign-final --windows
+python3 tools/author.py routes work/m6-b8-campaign-final/copper/source \
+  --file work/m6-b8-campaign-final/routes.json --case tow-crew --case ferry-crew \
+  --output work/m6-b8-focused-final
+python3 tools/native_smoke.py --editor-narrative-only
+python3 tools/native_smoke.py --editor-chi-bridge-only
+python3 -m unittest discover -s tests -p 'test_*.py'
+ctest --test-dir build -j 2 --output-on-failure
+python3 tools/windows_check.py --ctest -j 2
+python3 tools/chi_fidelity.py check --scenes-only
+python3 tools/reference_guard.py verify --manifest work/m6-b8-entry.json
+```
+
+**VERIFIED.** The independent trial builds a private extension of Copper Line.
+Eight routes share seven saves. Every continuation matches its uninterrupted
+counterpart on logical inputs, story events, battle outcomes, serialized state
+at each declared step and exact final save bytes.
+
+| Route | Observed consequence | From start (ticks) | From checkpoint (ticks) |
+| --- | --- | ---: | ---: |
+| `last-wave` | Exhausted the reserve, won the battle and settled for 2,050 C-bills | 615 | 463 |
+| `tow-recovery` | Withdrew the convoy, recruited Ivo and returned a duplicate manifest for 2,015 C-bills | 196 | 139 |
+| `tow-crew` | Reached the crew at minute 45 via the open road | 88 | 2 |
+| `ferry-crew` | Waited until minute 165, saved the crew by ferry and saw the flooded road | 91 | 5 |
+| `late-tow` | Arrived at minute 195, met the flooded-road branch and kept the objective active | 94 | 2 |
+| `carrier-loss` | Enemy AI destroyed the named signal carrier, failed its objective and returned a surviving party to exploration | 64 | 22 |
+| `ending` | Filed the final report, reached the ending and verified that Accept requests exit | 592 | 3 |
+| `continue` | Kept exploring and handed in the freight report | 606 | 17 |
+
+The focused rescue run generated three setups, shared 86 setup inputs and
+played seven further inputs across the two selected routes. Six cases were
+unselected. These tick counts describe simulation work. Wall time also includes
+loading the game. The retained-evidence test perturbs a copy of two saved-state
+checks and verifies that the comparison points to the earlier step and event.
+Rules and RNG still come from the native player.
+
+The World Survey journey also passed the route comparison for a save immediately
+after landing on the second planet. The 27-step route used 346 inputs from the
+start and 224 after loading, with exact final save equality and both planets'
+discovery retained. The plan and evidence are under `work/m6-b8-two-planets/`.
+
+Linux and Windows under Wine matched for all sixteen new-game and resumed
+plays, including per-step evidence, inputs, event and combat traces and final
+save bytes. Evidence is under `work/m6-b8-campaign-final/verification/` and
+`work/m6-b8-campaign-final/windows/`. This comparison uses the independent trial
+and one recorded seed. Existing seeded suites cover other cases separately.
+
+The Linux Tk smoke test ran at 1024 × 768. It found two objectives by one shared
+title, followed a schedule link, inspected a condition, changed the rescue
+destination through its form, and ran both branches. The wrong branch opened
+`copper:ferry-report` from its assertion. A deliberately wrong tile expectation
+opened (35, 24) in Lark Crossing, in tile coordinates. Undo restored the original
+revision and both comparisons passed. The editor launched an isolated SDL
+session at the saved choice, then rebuilt the same package fingerprint. The
+existing mixed CHI quest workspace also passed its smoke test. Screens
+are `work/narrative-context-gui.png` and `work/narrative-routes-gui.png`.
+
+All 593 Python tests passed in four groups, including six campaign-route tests.
+The 95 Linux and 95 Windows/Wine CTest checks passed, and all 48 Original and
+Enhanced CHI reference scenes matched. The reference guard rechecked all 1,287
+entries against the Batch 8 entry snapshot. The historical baseline reports
+the existing `UnBattletech/.git` and `.git/config` differences. The owner's
+existing demo edits remain byte-identical to their entry state.
+
 ## M6 Batch 7
 
 Local commits `949dd70`, `a8553bc` and `d33c394` add checkpoint capture,

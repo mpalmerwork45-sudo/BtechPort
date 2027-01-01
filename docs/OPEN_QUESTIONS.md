@@ -2,6 +2,10 @@
 
 ## M6 campaign work
 
+* Measure time to generate late checkpoints on a full two-planet campaign.
+  Batch 8 shares a setup within a run and regenerates it for each draft.
+  Review the authored choices for which a brief chapter setup is representative
+  once Batch 9 has persistent travel, settlement and repair history.
 * Extend [visual inspection](VISUAL_INSPECTION.md) to identify the topmost
   rendered object through effects and to trace native CHI, combat and menus.
   The current exploration trace identifies ground and candidate sprite pixels;
@@ -14,7 +18,8 @@
 * How often do generated routes need custom travel, dialogue and economy
   setup on a developed planet? The current two-job recipe begins near
   dispatch without prior contract earnings. Measure a late-game district
-  with previous contracts and multiple valid arrivals in Batches 8 and 9.
+  with previous contracts and multiple valid arrivals in Batch 9. The Batch 8
+  Copper Line trial exercises early and late arrival at a single rescue post.
 * Can a first-time player remember a route when winter or damage changes
   the landmarks? The [Batch 3 trial](TESTING.md#m6-batch-3) checks seams
   and follows a road from rendered pixels. Test human recognition with
