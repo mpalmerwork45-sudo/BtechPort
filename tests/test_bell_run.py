@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -155,6 +156,51 @@ class BellRun(unittest.TestCase):
         objective["initial"] = "inactive"
         save_migration.compatible(self.doc, revised)
 
+    def check_rescue_save(self, checkpoint):
+        # This is a real v56 slot with a hired machine, explored terrain and
+        # an open contract. Give malformed payloads a *valid* outer checksum
+        # so the player also has to check the version, size and rule binding.
+        original = checkpoint.read_bytes()
+        self.assertEqual((len(original), original[160:165]), (27692, b"BTPu\x38"))
+
+        def envelope(data):
+            data = bytearray(data)
+            data[4:8] = (len(data) - 16).to_bytes(4, "little")
+            data[8:12] = zlib.crc32(data[16:]).to_bytes(4, "little")
+            return data
+
+        invalid = {
+            "empty": b"", "short header": original[:159],
+            "short payload": envelope(original[:-1]), "extra byte": envelope(original + bytes(1)),
+            "oversize": envelope(original + bytes(1300)),
+            "bad checksum": original[:8] + bytes([original[8] ^ 1]) + original[9:],
+        }
+        for tag, version, size in ((b"BTPq", 52, 20480), (b"BTPs", 54, 25600),
+                                   (b"BTPt", 55, 25896), (b"BTPv", 57, 27532)):
+            invalid[f"version {version}"] = envelope(original[:160] + tag + bytes([version]) + original[165:160+size])
+        for offset in (0, 12, 16, 48, 80, 112, 116, 120, 159, 160, 164):
+            data = bytearray(original)
+            data[offset] ^= 1
+            invalid[f"offset {offset}"] = envelope(data)
+
+        seed = self.root / "rescue.btp"
+        command = [binary("btech-headless"), "--project", self.output / "game", "--load", seed,
+                   "--save-file", self.root / "slot.btp"]
+        for key, value in SETTINGS.items():
+            command.extend(["--" + key, value])
+        copy_path = self.root / "rescue-copy.btp"
+        seed.write_bytes(original)
+        subprocess.run([*command, "--save", copy_path], capture_output=True, check=True, timeout=20)
+        self.assertEqual(original, copy_path.read_bytes())
+        refused = self.root / "refused-rescue.btp"
+        for label, data in invalid.items():
+            with self.subTest(save=label):
+                seed.write_bytes(data)
+                result = subprocess.run([*command, "--save", refused], capture_output=True, timeout=20)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertFalse(refused.exists())
+                self.assertEqual(seed.read_bytes(), data)
+
     def test_protected_output(self):
         for name in ("Original DOS", "UnBattletech"):
             with self.assertRaises(EditorError):
@@ -245,6 +291,7 @@ class BellRun(unittest.TestCase):
         self.assertEqual({c["id"] for c in result["cases"]},
                          {"early", "crew", "steel", "retreat", "reserve", "return", "decline"})
         self.assertEqual(len(result["checkpoints"]), 9)
+        self.check_rescue_save(evidence / "setup-rescue/checkpoint-rescue.btp")
         for case in result["cases"]:
             comparison = case["comparison"]
             self.assertTrue(comparison["exact_final_save"])
