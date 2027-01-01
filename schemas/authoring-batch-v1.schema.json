@@ -661,6 +661,10 @@
               },
               "collection": {
                 "enum": [
+                  "terrain_changes",
+                  "world_actors",
+                  "travel_links",
+                  "world_events",
                   "maps",
                   "tiles",
                   "jigsaws",
@@ -706,6 +710,10 @@
               },
               "collection": {
                 "enum": [
+                  "terrain_changes",
+                  "world_actors",
+                  "travel_links",
+                  "world_events",
                   "maps",
                   "tiles",
                   "jigsaws",
@@ -751,6 +759,10 @@
               },
               "collection": {
                 "enum": [
+                  "terrain_changes",
+                  "world_actors",
+                  "travel_links",
+                  "world_events",
                   "maps",
                   "tiles",
                   "jigsaws",

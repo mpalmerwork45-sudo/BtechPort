@@ -14,7 +14,7 @@ from event_editing import edges
 
 def region_roots(adventure):
     return ([r[key] for r in adventure.get('regions',[]) for key in ('enter','leave') if key in r]+
-            [h['event'] for h in adventure.get('combat_hooks',[])])
+            [h['event'] for k in ('combat_hooks','world_events','world_actors') for h in adventure.get(k,[]) if 'event' in h])
 
 
 def graph_checks(document):
@@ -30,7 +30,7 @@ def graph_checks(document):
         if current in reachable:continue
         reachable.add(current);queue.extend(graph[current])
     for identity,event in events.items():
-        if identity not in reachable:add('event.unreachable','No route from the starting event, entrances or region triggers reaches this event.',identity)
+        if identity not in reachable:add('event.unreachable','No route reaches this event from the start, entrances, regions, actor contacts, schedules or combat hooks.',identity)
         for branch,target in edges(event):
             if target not in events:add('event.branch_missing','Event branch '+branch+' refers to '+target+'.',identity,'error',branch=branch,target=target)
     # Find strongly connected components iteratively: a 256-node chain should
@@ -79,7 +79,7 @@ def graph_checks(document):
                     message=('No explicit reachable event sets this objective flag; Lua needs a scenario check.' if lua else 'No reachable flag event activates this objective state.'),
                     object_id=objective['id'],field_path='adventure.objectives/'+objective['id']+'/'+field,location=None))
     return dict(diagnostics=diagnostics,events=len(events),reachable_from_declared_roots=len(reachable),cycles=cycles,
-        basis='Explicit event edges from start, entrances, regions and combat hooks; trigger access, conditions and Lua execution are not proven.')
+        basis='Explicit event edges from start, entrances, regions, actors, schedules and combat hooks; trigger access, conditions and Lua execution are not proven.')
 
 
 def objective_access(document, findings):

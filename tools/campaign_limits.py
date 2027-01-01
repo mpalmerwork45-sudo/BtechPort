@@ -54,6 +54,8 @@ def schema(version=3):
     for key, maximum in EXPANDED.items():
         value['properties'][key]['maxItems'] = maximum
     if version >= LARGE_WORLD_VERSION:
+        from living_world_schema import extend
+        extend(value)
         value['properties']['maps']['items']['properties']['origin']['items']['maximum'] = 1008
         value['$comment'] += ' V4 allows 768 world sectors and 57,344 discovery cells across all planets and interiors.'
     return value

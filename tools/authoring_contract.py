@@ -107,6 +107,7 @@ ID = dict(type='string', maxLength=63, pattern=r'^[a-z][a-z0-9._-]*:[a-z][a-z0-9
 POINT = array(integer(0,1023),2,2)
 RECORD = dict(type='object')
 COLLECTIONS = {
+    'terrain_changes':'adventure','world_actors':'adventure','travel_links':'adventure','world_events':'adventure',
     'maps':'adventure','tiles':'adventure','jigsaws':'adventure','people':'adventure',
     'shops':'adventure','encounters':'adventure','events':'adventure','objectives':'adventure',
     'variables':'adventure','regions':'adventure','combat_groups':'adventure','combat_hooks':'adventure',

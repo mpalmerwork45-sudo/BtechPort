@@ -99,6 +99,29 @@ def field_at(value,pointer):
     return dict(present=True,value=value)
 
 
+def living_layers(document,rule,tiles):
+    # Protect both phases of a tile and every stop of a moving object, even
+    # if a world rectangle covers only part of a placed town.
+    from world_review import worlds,overlap
+    a=document.adventure or {}
+    if not a.get('terrain_changes') and not a.get('world_actors'):return []
+    parents={key:w['id'] for w in worlds(document) for key in w.get('cities',[])}
+    origins={m['id']:m['origin'] for m in a['maps']}
+    def space(item,rect):
+        key=item.get('map')
+        if key not in parents:return (item.get('world') or key),rect
+        x,y=origins[key]
+        return parents[key],[x+rect[0],y+rect[1],*rect[2:]]
+    place,box=space(rule,rule['rect']);layers=[]
+    for item in a.get('terrain_changes',[])+a.get('world_actors',[]):
+        rects=[item['rect']] if 'rect' in item else [[x,y,1,1] for x,y in item['stops']]
+        for rect in rects:
+            owner,position=space(item,rect)
+            if owner==place and overlap(box,position):
+                layers.append([item,position,tiles.get(item['tile'])]);break
+    return layers
+
+
 def region(document,rule):
     scene=next((m for m in (document.adventure or {}).get('maps',[]) if m['id']==rule['map']),None)
     if scene is None:return None
@@ -116,7 +139,7 @@ def region(document,rule):
     dependencies=tile_values(document)
     # Protect the visible handwork as well as tile references: changing shared
     # artwork or terrain properties must not bypass a protected map region.
-    return dict(cells=cells,tiles={key:dependencies.get(key) for key in sorted(used)},
+    return dict(cells=cells,living=living_layers(document,rule,dependencies),tiles={key:dependencies.get(key) for key in sorted(used)},
                 size=[len(scene['rows'][0]),len(scene['rows'])])
 
 
@@ -143,7 +166,7 @@ def world_region(document,rule,cancelled=lambda:False):
         if hit:
             cx,cy=city['origin'];clipped=dict(map=key,rect=[hit[0]-cx,hit[1]-cy,*hit[2:]])
             towns.append(dict(id=key,origin=city['origin'],detail=region(document,clipped)))
-    return dict(ground=digest.hexdigest(),towns=towns)
+    return dict(ground=digest.hexdigest(),towns=towns,living=living_layers(document,rule,tiles))
 
 
 def validate_rule(document,rule):

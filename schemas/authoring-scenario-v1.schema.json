@@ -440,6 +440,109 @@
                   }
                 ]
               },
+              "minutes": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "changed": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
+              "enabled": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
+              "stop": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
+              "stock": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
+              "fired": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
+              "tile": {
+                "type": "object",
+                "properties": {
+                  "map": {
+                    "type": "string",
+                    "maxLength": 63,
+                    "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                  },
+                  "at": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 63
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "id": {
+                    "type": "string",
+                    "maxLength": 63,
+                    "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                  }
+                },
+                "required": [
+                  "map",
+                  "at",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              "los": {
+                "type": "object",
+                "properties": {
+                  "map": {
+                    "type": "string",
+                    "maxLength": 63,
+                    "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                  },
+                  "from": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 127
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "to": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 127
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "clear": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "required": [
+                  "map",
+                  "from",
+                  "to",
+                  "clear"
+                ],
+                "additionalProperties": false
+              },
               "map": {
                 "type": "string",
                 "maxLength": 63,
@@ -502,6 +605,46 @@
             ],
             "additionalProperties": false,
             "anyOf": [
+              {
+                "required": [
+                  "minutes"
+                ]
+              },
+              {
+                "required": [
+                  "tile"
+                ]
+              },
+              {
+                "required": [
+                  "los"
+                ]
+              },
+              {
+                "required": [
+                  "changed"
+                ]
+              },
+              {
+                "required": [
+                  "enabled"
+                ]
+              },
+              {
+                "required": [
+                  "stop"
+                ]
+              },
+              {
+                "required": [
+                  "stock"
+                ]
+              },
+              {
+                "required": [
+                  "fired"
+                ]
+              },
               {
                 "required": [
                   "world"
@@ -637,6 +780,66 @@
                 "if": {
                   "required": [
                     "region"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "value"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "required": [
+                    "changed"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "value"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "required": [
+                    "enabled"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "value"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "required": [
+                    "stop"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "value"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "required": [
+                    "stock"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "value"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "required": [
+                    "fired"
                   ]
                 },
                 "then": {

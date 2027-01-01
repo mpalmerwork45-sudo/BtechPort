@@ -132,9 +132,13 @@ class Graph:
         # Native movement may encounter any entrance/region on its map, and a
         # composed world contains every town and shared jigsaw, including the
         # terrain surrounding town edges. Treat those as possible dependencies.
-        for collection,parent in [('regions','map'),('encounters','map'),('combat_groups','encounter'),('combat_hooks','encounter')]:
+        for collection,parent in [('regions','map'),('regions','world'),('terrain_changes','world'),
+                                  ('terrain_changes','map'),('world_actors','world'),('travel_links','from'),('encounters','map'),('combat_groups','encounter'),('combat_hooks','encounter')]:
             for item in a.get(collection,[]):
                 for root in self.ids.get(item.get(parent),()):self.link(root,'adventure.'+collection+'/'+item['id'])
+        # A clock can expire on any route, including travel and combat.
+        for item in a.get('world_events',[]):
+            for root in self.ids.get(a.get('start',{}).get('event'),()):self.link(root,'adventure.world_events/'+item['id'])
         for world in all_worlds(a):
             for city in world.get('cities',[]):
                 for root in self.ids.get(city,()):
