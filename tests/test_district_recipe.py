@@ -106,6 +106,25 @@ class District(unittest.TestCase):
             result = run(self.doc, case['scenario'], self.path / case['id'], RUNNER)
             self.assertEqual(result['status'], 'passed', result['diagnostics'])
 
+    def test_eight_job_chain_and_limit(self):
+        for number in range(3, 9):
+            job = copy.deepcopy(self.recipe['jobs'][0])
+            job.update(id=f'spur:job-{number}', fact=f'spur:fact-{number}',
+                       requires=self.recipe['facts'][-1]['id'])
+            job.pop('deploy')
+            job['site'].update(id=f'spur:door-{number}', at=[(number-2)*6, 34])
+            self.recipe['jobs'].append(job)
+            self.recipe['facts'].append(dict(id=job['fact'], name=f'Fact {number}'))
+        apply_batch(self.doc, compile_recipe(self.doc, self.recipe))
+        chain = suites(self.doc)[0]['cases'][0]['scenario']
+        result = run(self.doc, chain, self.path / 'eight', RUNNER)
+        self.assertEqual(result['status'], 'passed', result['diagnostics'])
+        self.assertEqual(result['result']['state']['credits'], 5950)
+        self.recipe['jobs'].append(self.recipe['jobs'][0])
+        with self.assertRaises(AuthoringError) as caught:
+            compile_recipe(self.doc, self.recipe)
+        self.assertEqual(caught.exception.diagnostic['field_path'], '$.jobs')
+
     def test_validation_prevents_collisions_unknown_ids_and_cycles(self):
         for code, values in [('district.order', dict(requires='spur:keys')),
                              ('district.fact', dict(fact='spur:unknown')),

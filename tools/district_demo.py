@@ -81,9 +81,9 @@ def _require(result, status='passed'):
     return result
 
 
-def _play(doc, scenario, output, settings, windows):
+def _play(doc, scenario, output, settings, windows, runner):
     from world_route_demo import windows_check
-    result = _require(run(doc, scenario, output, RUNNER, settings))
+    result = _require(run(doc, scenario, output, runner, settings))
     final = result['result']
     summary = dict(steps=final['steps'], ticks=final['ticks'], credits=final['state']['credits'], resumed=[])
     for i, action in enumerate(scenario['steps'], 1):
@@ -93,7 +93,7 @@ def _play(doc, scenario, output, settings, windows):
         folder = output / ('resume-' + name)
         suffix = dict(format=scenario['format'], steps=scenario['steps'][i:],
                       checkpoint=pin_checkpoint(output / f'checkpoint-{name}.btp'))
-        resumed = _require(run(doc, suffix, folder, RUNNER, settings))['result']
+        resumed = _require(run(doc, suffix, folder, runner, settings))['result']
         if (folder / resumed['save']).read_bytes() != (output / final['save']).read_bytes():
             raise RuntimeError('Save mismatch after resuming ' + name)
         summary['resumed'].append(name)
@@ -102,7 +102,7 @@ def _play(doc, scenario, output, settings, windows):
     return summary
 
 
-def verify(output, chi=False, settings=None, windows=False):
+def verify(output, chi=False, settings=None, windows=False, runner=RUNNER):
     settings = settings or {}
     doc = base_world(output, chi)
     before = revision(doc)
@@ -118,7 +118,7 @@ def verify(output, chi=False, settings=None, windows=False):
         raise RuntimeError('Missing preview or the live document changed during review.')
     _require(review.apply(doc, plan, save=True), 'applied')
     scenario = read_json(plan / 'scenarios/contracts.json')
-    problem = _require(run(doc, scenario, output / 'blocked', RUNNER, settings), 'failed')
+    problem = _require(run(doc, scenario, output / 'blocked', runner, settings), 'failed')
     report = read_json(Path(problem['report']))
     diagnostic = report['diagnostics'][0]
     if diagnostic.get('code') != 'route.unreachable' or not diagnostic.get('object_id'):
@@ -132,11 +132,11 @@ def verify(output, chi=False, settings=None, windows=False):
         raise RuntimeError('Failed door missing from district query.')
     (output / 'region.json').write_bytes(encoded(area))
     (output / 'fact.json').write_bytes(encoded(query(doc, 'context', 'variables', original['facts'][0]['id'])))
-    correction = _require(propose(doc, problem['report'], fix, RUNNER, settings), 'ready')
+    correction = _require(propose(doc, problem['report'], fix, runner, settings), 'ready')
     record = review.read(fix)
     if correction['operations'] != 1 or record['request']['scope'] != [info['scope']]:
         raise RuntimeError('Correction exceeded the door owner.')
-    checks = _require(review.check_candidate(fix, VALIDATOR, settings=settings, runner=RUNNER,
+    checks = _require(review.check_candidate(fix, VALIDATOR, settings=settings, runner=runner,
                                              suite=plan / 'scenarios/suite.json'))
     _require(review.apply(doc, fix, save=True), 'applied')
     doc = ProjectDocument(doc.root, VALIDATOR)
@@ -158,7 +158,7 @@ def verify(output, chi=False, settings=None, windows=False):
     if ready['result_revision'] != revision(doc):
         raise RuntimeError('Corrected recipe disagrees with scoped repair.')
     built = ProjectDocument(output / 'game', VALIDATOR)
-    routes = {name: _play(built, read_json(plan / f'scenarios/{name}.json'), output / name, settings, windows)
+    routes = {name: _play(built, read_json(plan / f'scenarios/{name}.json'), output / name, settings, windows, runner)
               for name in ('contracts', 'gates')}
     result = dict(status='passed', base_revision=before, result_revision=revision(doc), fingerprint=game['fingerprint'],
                   operations=proposal['operations'], failure=diagnostic, repair=record['request']['operations'][0],
@@ -178,9 +178,7 @@ def main():
     parser.add_argument('--windows', action='store_true', help='Compare both route results and saves under Wine.')
     parser.add_argument('--sanitize', action='store_true', help='Use the instrumented Linux author player.')
     args = parser.parse_args()
-    if args.sanitize:
-        global RUNNER
-        RUNNER = ROOT / 'build/sanitize/btp-author-playtest'
+    runner = ROOT / 'build/sanitize/btp-author-playtest' if args.sanitize else RUNNER
     from app_runtime import prepare_original
     from chi_fidelity import create_folder
     output = create_folder(args.output, args.data)
@@ -194,7 +192,7 @@ def main():
         doc = base_world(output, chi)
         print(json.dumps(dict(source=str(doc.root), revision=revision(doc))))
     else:
-        print(json.dumps(verify(output, chi, settings, args.windows), indent=2))
+        print(json.dumps(verify(output, chi, settings, args.windows, runner), indent=2))
 
 
 if __name__ == '__main__':
