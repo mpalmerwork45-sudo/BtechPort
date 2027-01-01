@@ -1,0 +1,20 @@
+{
+  "format": "btp-visual-plan-v1",
+  "shots": [
+    {"id": "road", "checkpoint": "road", "frames": 4, "interval": 2, "action": "idle"},
+    {"id": "walking", "checkpoint": "road", "frames": 4, "interval": 1, "action": "right"},
+    {"id": "dispatch", "checkpoint": "dispatch"}
+  ],
+  "seams": [
+    {"id": "road-join", "collection": "maps", "area": "spur:home", "at": [12, 13], "direction": "east", "max_different_pixels": 2}
+  ],
+  "sprites": [
+    {"id": "rook-gait", "image": "visual:rook", "frames": [4, 5, 6, 7], "tolerance": 2}
+  ],
+  "crops": [
+    {"id": "walking-detail", "frame": "walking-2", "rect": [192, 56, 40, 40]}
+  ],
+  "drafts": [
+    {"id": "spur:lamps-offer", "text": "Signal instructions Signal instructions Signal instructions Signal instructions Signal instructions Signal instructions Signal instructions Signal instructions Signal instructions Signal instructions Signal instructions Signal instructions Signal instructions Signal instructions Signal instructions Signal instructions Signal instructions Signal instructions Signal instructions Signal instructions Signal instructions Signal instructions Signal instructions Signal instructions Signal instructions Signal instructions Signal instructions Signal instructions Signal instructions Signal instructions"}
+  ]
+}

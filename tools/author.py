@@ -76,6 +76,17 @@ def parser():
             for key in ('data','dialogue-data','combat-data','world-data'):s.add_argument('--'+key,type=Path)
             s.add_argument('--cancel-file',type=Path)
             if name=='suite':s.add_argument('--case',action='append',dest='case_ids',help='Run only this case; repeat for several affected cases.')
+    visual=sub.add_parser('visual',help='Capture and trace a scenario at named checkpoints.')
+    actions=visual.add_subparsers(dest='visual_action',required=True)
+    s=actions.add_parser('report');s.add_argument('project',type=Path)
+    s.add_argument('--plan',type=Path,required=True);s.add_argument('--scenario',type=Path,required=True)
+    s.add_argument('--expected-revision')
+    s.add_argument('--output',type=Path,required=True);s.add_argument('--cancel-file',type=Path)
+    for key,name in [('validator','btp-project'),('runner','btp-author-playtest')]:
+        s.add_argument('--'+key,type=Path,default=ROOT/'build'/(name+('.exe' if os.name=='nt' else '')))
+    for key in ('data','dialogue-data','combat-data','world-data'):s.add_argument('--'+key,type=Path)
+    s=actions.add_parser('trace');s.add_argument('folder',type=Path);s.add_argument('--frame',required=True)
+    s.add_argument('--at',type=int,nargs=2,metavar=('X','Y'),required=True)
     review=sub.add_parser('review',help='Prepare, inspect and accept durable change proposals.')
     actions=review.add_subparsers(dest='review_action',required=True)
     for name in ('prepare','show','apply','discard','request-changes','recheck','check','suggest','world'):
@@ -197,6 +208,16 @@ def create(args):
 
 
 def dispatch(args):
+    if args.command=='visual':
+        from visual_report import build,trace
+        if args.visual_action=='trace':return trace(args.folder,args.frame,args.at)
+        doc=ProjectDocument(args.project,args.validator,recover=False)
+        if args.expected_revision and args.expected_revision!=revision(doc):
+            raise AuthoringError('revision.conflict','The project changed. Inspect a fresh snapshot.')
+        settings={key:str(getattr(args,key.replace('-','_'))) for key in ('data','dialogue-data','combat-data','world-data')
+                  if getattr(args,key.replace('-','_'))}
+        return build(doc,read_json(args.scenario),args.scenario.parent,read_json(args.plan),args.output,args.runner,
+                     settings,cancelled=lambda:bool(args.cancel_file and args.cancel_file.exists()))
     if args.command=='chi-recipe':
         from chi_recipe import export_recipe,build_recipe
         if args.chi_recipe_action=='export':return export_recipe(ProjectDocument(args.project,args.validator),args.data,args.output)
@@ -369,7 +390,7 @@ def dispatch(args):
 def main(argv=None):
     args=parser().parse_args(argv)
     try:
-        result=dispatch(args);code=130 if result.get('status')=='cancelled' else 1 if result.get('status')=='failed' else 0
+        result=dispatch(args);code=130 if result.get('status')=='cancelled' else 1 if result.get('status')=='failed' or (args.command=='visual' and result.get('status')=='incomplete') else 0
     except (EditorError,OSError,ValueError,KeyError,TypeError,RecursionError) as exc:
         result=dict(api_version=API_VERSION,status='error',diagnostics=[diagnostic(exc)]);code=1
     except KeyboardInterrupt:

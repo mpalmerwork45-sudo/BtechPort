@@ -1,0 +1,11 @@
+{
+  "format": "btp-author-scenario-v1",
+  "steps": [
+    {"op": "pages"},
+    {"op": "walk", "map": "spur:home", "at": [24, 26]},
+    {"op": "checkpoint", "name": "road"},
+    {"op": "walk", "entrance": "spur:office"},
+    {"op": "enter"},
+    {"op": "checkpoint", "name": "dispatch"}
+  ]
+}

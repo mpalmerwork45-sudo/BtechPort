@@ -13,6 +13,7 @@
 #include "core/party.h"
 #include "core/combat.h"
 #include "core/roster_game.h"
+#include "core/art_actions.h"
 #include "data/json.h"
 #include "data/project.h"
 #include "data/save.h"
@@ -43,6 +44,7 @@ static const char *last_outcome="none";
 static unsigned last_round;
 static BtpRouteReport route;
 static unsigned route_present;
+static unsigned capture_record;
 
 static unsigned sum(const uint8_t *bytes,unsigned count)
 { unsigned result=0;for(unsigned i=0;i<count;++i)result+=bytes[i];return result; }
@@ -285,6 +287,55 @@ static void state(const BtpState *s,const BtpResources *r)
     }
     fputs("]}",stdout);
 }
+
+/* Capture metadata describes the rendered camera without moving it. Only
+   exploration gets a tile projection here. Menus and combat can obscure
+   or recenter the map, so callers must treat those pixels separately. */
+static void visual(const BtpState *s,const BtpResources *r)
+{
+    const BtpScene *scene=btp_scene(r,s);const BtpAdventure *a=btp_adventure(r);
+    int independent=r->project && r->project->independent.loaded;
+    int map=scene && !s->combat.phase && !s->aftermath.phase && !s->cutscene.active &&
+        (s->mode==BTP_EXPLORE || s->mode==BTP_ENTRY);
+    printf(",\"visual\":{\"renderer\":\"%s\",\"plane\":\"%s\",\"event_page\":%u,\"event_selected\":%u",
+        independent ? "independent" : "chi",map ? "exploration" : s->mode==BTP_EVENT ? "event" : "other",
+        s->event.page,s->event.selected);
+    if (map) {
+        int cx=(int)s->x_half*8-(independent ? 108 : 96);
+        int cy=(int)s->y_half*8-(independent ? 76 : 96);
+        int ox=scene->world ? (int)scene->origin_x*16 : 0;
+        int oy=scene->world ? (int)scene->origin_y*16 : 0;
+        int vx=independent ? 0 : 104,vy=independent ? 12 : 0;
+        printf(",\"coordinates\":\"%s\",\"origin\":[%d,%d],\"viewport\":[%d,%d,%d,%d],\"scene\":",
+            scene->world ? "world_pixels" : "map_pixels",ox+cx,oy+cy,vx,vy,independent ? 224 : 216,independent ? 138 : 200);
+        string_json(stdout,scene->world ? a->worlds[scene->world-1].id : scene->id);
+        fputs(",\"units\":[",stdout);unsigned count=0;
+        for (unsigned i=0;i<4;++i) {
+            const uint8_t *m=i ? s->party.mechs[i-1] : s->campaign.mech;
+            if (m[0]==255 || (!independent && (!s->story_flags[4] || !btp_party_walkable(s,r,s->party.mech_x[i],s->party.mech_y[i],1))))continue;
+            const BtpRosterMech *definition=btp_roster_definition(&r->roster,m);
+            unsigned pilot=m[121],walk=pilot && pilot<8 ? s->party.walk[pilot] : s->campaign.mech_walk;
+            unsigned direction=pilot<8 ? s->party.direction[pilot] : s->campaign.mech_direction;
+            int x=independent ? ((int)s->party.mech_x[i]-(int)(2*scene->origin_x))*8-cx-4 : 200+8*((int)s->party.mech_x[i]-s->campaign.world_x);
+            int y=independent ? ((int)s->party.mech_y[i]-(int)(2*scene->origin_y))*8-cy-24 : 80+8*((int)s->party.mech_y[i]-s->campaign.world_y);
+            unsigned image=btp_unit_image(r,m),frame=walk,width=24,height=24;
+            if (r->project && image<r->project->graphics.count) {
+                const BtpArtImage *im=&r->project->graphics.images[image];
+                if (im->count==32)frame=(direction&7u)*4u+walk%4u;
+                frame=btp_art_frame(&r->project->graphics,image,BTP_ANIM_WALK,direction,(frame%4u)*4u,frame)%im->count;
+                width=im->width;height=im->height;x+=(24-(int)width)/2;y+=24-(int)height;
+            } else if (independent) { x+=4;y+=8;width=height=16; }
+            printf("%s{\"id\":",count++ ? "," : "");string_json(stdout,definition ? definition->id : "");
+            printf(",\"bay\":%u,\"rect\":[%d,%d,%u,%u],\"world_at\":[%u,%u],\"walk\":%u,\"direction\":%u,\"frame\":%u,\"image\":",
+                i,x,y,width,height,s->party.mech_x[i],s->party.mech_y[i],walk,direction,frame);
+            if (r->project && image<r->project->graphics.count) string_json(stdout,r->project->graphics.images[image].id);
+            else fputs("null",stdout);
+            fputc('}',stdout);
+        }
+        fputc(']',stdout);
+    }
+    fputc('}',stdout);
+}
 static int text_field(BtpJson *j,unsigned node,const char *key,char *value,size_t size)
 { return btp_json_string(j,btp_json_field(j,node,key),value,size); }
 static int optional_number(BtpJson *j,unsigned node,const char *key,unsigned low,unsigned high,unsigned *value)
@@ -450,6 +501,7 @@ static int execute(BtpJson *j,unsigned node,BtpState *s,const BtpResources *r)
     } else if(!strcmp(op,"capture")) {
         char path[64];snprintf(path,sizeof path,"step-%03u.ppm",step_number);
         if(!capture(s,r,path))return 0;
+        capture_record=1;
     } else if(!strcmp(op,"assert")) {
         unsigned n,expected;const BtpAdventure *a=btp_adventure(r);
         n=btp_json_optional(j,node,"credits");if(n && (!btp_json_uint(j,n,0,16777215,&expected) || expected!=s->credits))return fail("Credit assertion failed");
@@ -648,8 +700,9 @@ int main(int argc,char **argv)
     fputs("{\"initial\":true,\"state\":",stdout);state(s,r);fputs("}\n",stdout);
     for(unsigned node=j.nodes[steps].first;node;node=j.nodes[node].next) {
         if(++step_number>256){fail("At most 256 scenario steps");break;}
-        route_present=0;checkpoint_file[0]=0;int ok=execute(&j,node,s,r);
+        route_present=0;checkpoint_file[0]=0;capture_record=0;int ok=execute(&j,node,s,r);
         printf("{\"step\":%u,\"ok\":%s,\"ticks\":%u,\"state\":",step_number,ok?"true":"false",ticks);state(s,r);navigation(r);
+        if(capture_record)visual(s,r);
         if(checkpoint_file[0])printf(",\"checkpoint\":{\"file\":\"%s\",\"sha256\":\"%s\"}",checkpoint_file,checkpoint_hash);
         fputs("}\n",stdout);
         if(!ok){failed=1;break;}

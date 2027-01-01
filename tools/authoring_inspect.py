@@ -21,7 +21,7 @@ def capabilities(tool):
         operations=OPERATIONS, features=dict(transactional_batches=True,expected_revision=True,dry_run=True,
         persisted_requests=True,gui_undo=True,live_remote_session=False,live_local_session=True,protected_regions=True,
         change_review=True,partial_change_groups=True,named_protection_overrides=True,shared_construction_library=True,
-        region_queries=True,object_context=True,revision_paging=True,district_recipes=True,route_repair=True,
+        region_queries=True,object_context=True,revision_paging=True,district_recipes=True,route_repair=True,visual_reports=True,
         native_chi_spatial=True,native_chi_presentation=True,native_chi_bld_sources=True,native_chi_event_bridge=True,native_chi_reconstruction_recipes=True,
         mission_regions=True,living_world='living_world' in runtime,campaign_progress='campaign_progress' in runtime,
         typed_mission_variables=True,explicit_objective_states=True,compound_conditions=True,
@@ -60,6 +60,8 @@ def capabilities(tool):
         recipes=dict(commands=['recipe list','recipe build'],format='btp-greybank-recipe-v1',guide='docs/CAMPAIGN_RECIPES.md'),
         districts=dict(commands=['recipe plan','recipe repair','recipe replay'],format='btp-district-recipe-v1',
             schema='schemas/district-recipe-v1.schema.json',guide='docs/DISTRICT_RECIPES.md'),
+        visual_inspection=dict(commands=['visual report','visual trace'],format='btp-visual-plan-v1',
+            schema='schemas/visual-plan-v1.schema.json',guide='docs/VISUAL_INSPECTION.md'),
         chi_recipes=dict(commands=['chi-recipe export','chi-recipe build'],format='btp-chi-recipe-v1',schema='schemas/chi-recipe-v1.schema.json',guide='docs/CHI_RECONSTRUCTION.md',dependency='User-supplied unmodified DOS 1.03 files; matching importer revision'),
         schemas='schemas/',guide='docs/AI_AUTHORING_GUIDE.md')
 
