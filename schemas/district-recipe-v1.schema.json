@@ -1,0 +1,312 @@
+{
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "btp-district-recipe-v1"
+    },
+    "id": {
+      "type": "string",
+      "maxLength": 63,
+      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 63,
+      "pattern": "^[ -~]+$"
+    },
+    "world": {
+      "type": "string",
+      "maxLength": 63,
+      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+    },
+    "map": {
+      "type": "string",
+      "maxLength": 63,
+      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+    },
+    "at": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1023
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "layout": {
+      "type": "string",
+      "maxLength": 63,
+      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+    },
+    "tiles": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 63,
+        "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+      }
+    },
+    "office": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 63,
+          "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "pattern": "^[ -~]+$"
+        },
+        "at": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 127
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "icon": {
+          "type": "string",
+          "maxLength": 63,
+          "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "at"
+      ],
+      "additionalProperties": false
+    },
+    "suite": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,48}$"
+    },
+    "facts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 63,
+            "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63,
+            "pattern": "^[ -~]+$"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 8
+    },
+    "templates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 63,
+            "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+          },
+          "enemies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "mech",
+                    "person"
+                  ]
+                },
+                "definition": {
+                  "type": "string",
+                  "maxLength": 63,
+                  "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                },
+                "offset": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": -127,
+                    "maximum": 127
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                }
+              },
+              "required": [
+                "kind",
+                "definition",
+                "offset"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 12
+          }
+        },
+        "required": [
+          "id",
+          "enemies"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 8
+    },
+    "jobs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 63,
+            "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 48,
+            "pattern": "^[ -~]+$"
+          },
+          "brief": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "^[ -~]+$"
+          },
+          "success": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 384,
+            "pattern": "^[ -~]+$"
+          },
+          "pay": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999999
+          },
+          "site": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 24,
+                "pattern": "^[ -~]+$"
+              },
+              "at": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 127
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "icon": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "at"
+            ],
+            "additionalProperties": false
+          },
+          "fact": {
+            "type": "string",
+            "maxLength": 63,
+            "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+          },
+          "requires": {
+            "type": "string",
+            "maxLength": 63,
+            "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+          },
+          "deploy": {
+            "type": "object",
+            "properties": {
+              "template": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
+              "party_at": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 127
+                },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            },
+            "required": [
+              "template",
+              "party_at"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "brief",
+          "success",
+          "pay",
+          "site",
+          "fact"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 8
+    }
+  },
+  "required": [
+    "format",
+    "id",
+    "name",
+    "world",
+    "map",
+    "at",
+    "layout",
+    "office",
+    "suite",
+    "facts",
+    "templates",
+    "jobs"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

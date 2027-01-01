@@ -131,6 +131,23 @@ def parser():
     recipe=sub.add_parser('recipe',help='Discover or reproduce recorded campaign recipes; no model service required.')
     actions=recipe.add_subparsers(dest='recipe_action',required=True)
     actions.add_parser('list')
+    for action in ('plan','repair','replay'):
+        s=actions.add_parser(action)
+        s.add_argument('--validator',type=Path,default=ROOT/'build'/('btp-project.exe' if os.name=='nt' else 'btp-project'))
+        s.add_argument('--output',type=Path,required=True)
+        s.add_argument('--cancel-file',type=Path)
+        if action=='replay':
+            s.add_argument('plan',type=Path)
+            s.add_argument('--repair',type=Path,action='append',default=[])
+        else:
+            s.add_argument('project',type=Path)
+            s.add_argument('--data',type=Path)
+            if action=='plan':
+                s.add_argument('--expected-revision',required=True)
+                s.add_argument('--file',type=Path,required=True)
+            else:
+                s.add_argument('--report',type=Path,required=True)
+                s.add_argument('--at',type=int,nargs=2,metavar=('X','Y'),required=True)
     s=actions.add_parser('build');s.add_argument('--file',type=Path,required=True);s.add_argument('--output',type=Path,required=True)
     s.add_argument('--check',action='store_true',help='Diagnose/repair a deliberate defect and run the bounded campaign suite.')
     s.add_argument('--play',action='store_true',help='Check first, then launch the generated native game.')
@@ -182,7 +199,21 @@ def dispatch(args):
         return build_recipe(read_json(args.file),args.data,args.output,args.validator)
     if args.command=='recipe':
         from campaign_recipe import describe
-        if args.recipe_action=='list':return dict(api_version=API_VERSION,status='ok',recipes=[describe()])
+        import district_review as district
+        from district_recipe import describe as district_description
+        if args.recipe_action=='list':
+            return dict(api_version=API_VERSION,status='ok',recipes=[describe(),district_description()])
+        def cancelled():return bool(args.cancel_file and args.cancel_file.exists())
+        if args.recipe_action=='replay':
+            return district.replay(args.plan,args.output,args.validator,args.repair,cancelled)
+        if args.recipe_action in ('plan','repair'):
+            doc=ProjectDocument(args.project,args.validator,recover=False)
+            settings={'data':str(args.data)} if args.data else {}
+            if args.recipe_action=='plan':
+                if args.expected_revision!=revision(doc):
+                    raise AuthoringError('revision.conflict','The world changed. Inspect the current revision before planning.')
+                return district.prepare(doc,read_json(args.file),args.output,settings=settings,cancelled=cancelled)
+            return district.repair(doc,read_json(args.report),args.at,args.output,settings=settings,cancelled=cancelled)
         from campaign_demo import run
         settings={k:str(getattr(args,k.replace('-','_'))) for k in ('data','dialogue-data','combat-data','world-data')}
         return run(read_json(args.file),args.output,args.validator,args.runner,args.analyzer,settings,

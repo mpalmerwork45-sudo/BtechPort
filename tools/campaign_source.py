@@ -331,9 +331,7 @@ def convert(document, target):
         for name,data in source.items():
             path=child(stage,name);path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(data)
         ProjectDocument(stage,document.validator,recover=False)
-        for name in DOCUMENTS:
-            original=child(document.root,name)
-            if original.is_file():child(stage,name).write_bytes(original.read_bytes())
+        document.copy_documents(stage)
         if target.exists():raise EditorError('Source destination appeared during conversion.')
         stage.rename(target)
     return ProjectDocument(target,document.validator)

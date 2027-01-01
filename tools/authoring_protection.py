@@ -139,7 +139,14 @@ def region(document,rule):
     dependencies=tile_values(document)
     # Protect the visible handwork as well as tile references: changing shared
     # artwork or terrain properties must not bypass a protected map region.
-    return dict(cells=cells,living=living_layers(document,rule,dependencies),tiles={key:dependencies.get(key) for key in sorted(used)},
+    # An entrance (including an NPC) can move without touching a terrain
+    # tile. Check both sides of a half-step across a protected edge.
+    markers=[]
+    for door in scene['entrances']:
+        dx,dy=door['at']
+        if dx//2<x+w and (dx+1)//2>=x and dy//2<y+h and (dy+1)//2>=y:
+            markers.append(door)
+    return dict(cells=cells,markers=markers,living=living_layers(document,rule,dependencies),tiles={key:dependencies.get(key) for key in sorted(used)},
                 size=[len(scene['rows'][0]),len(scene['rows'])])
 
 

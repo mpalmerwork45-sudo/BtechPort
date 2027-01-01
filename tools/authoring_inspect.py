@@ -21,7 +21,7 @@ def capabilities(tool):
         operations=OPERATIONS, features=dict(transactional_batches=True,expected_revision=True,dry_run=True,
         persisted_requests=True,gui_undo=True,live_remote_session=False,live_local_session=True,protected_regions=True,
         change_review=True,partial_change_groups=True,named_protection_overrides=True,shared_construction_library=True,
-        region_queries=True,object_context=True,revision_paging=True,
+        region_queries=True,object_context=True,revision_paging=True,district_recipes=True,route_repair=True,
         native_chi_spatial=True,native_chi_presentation=True,native_chi_bld_sources=True,native_chi_event_bridge=True,native_chi_reconstruction_recipes=True,
         mission_regions=True,living_world='living_world' in runtime,campaign_progress='campaign_progress' in runtime,
         typed_mission_variables=True,explicit_objective_states=True,compound_conditions=True,
@@ -58,6 +58,8 @@ def capabilities(tool):
         source_projects=dict(format='btp-campaign-source-v1',index='SOURCE.json',files_max=4096,bytes_max=134217728,
             commands=['source convert','source build','source locations'],runtime_limits='See runtime.limits and format_limits. Use campaign.upgrade with version 4 for large worlds.'),
         recipes=dict(commands=['recipe list','recipe build'],format='btp-greybank-recipe-v1',guide='docs/CAMPAIGN_RECIPES.md'),
+        districts=dict(commands=['recipe plan','recipe repair','recipe replay'],format='btp-district-recipe-v1',
+            schema='schemas/district-recipe-v1.schema.json',guide='docs/DISTRICT_RECIPES.md'),
         chi_recipes=dict(commands=['chi-recipe export','chi-recipe build'],format='btp-chi-recipe-v1',schema='schemas/chi-recipe-v1.schema.json',guide='docs/CHI_RECONSTRUCTION.md',dependency='User-supplied unmodified DOS 1.03 files; matching importer revision'),
         schemas='schemas/',guide='docs/AI_AUTHORING_GUIDE.md')
 
@@ -165,6 +167,12 @@ def records(doc, collection):
     if collection=='native-resources':
         from chi_resources import inventory
         return inventory(doc)['resources']
+    if collection=='flags':return [dict(id=key) for key in (doc.adventure or {}).get('flags',[])]
+    if collection=='town_layouts':
+        return [dict(item,id=item['map']) for item in editor_data(doc).get(collection,[])]
+    if collection=='test_suites':
+        return [dict(id=item['id'],name=item['name'],cases=[case['id'] for case in item['cases']])
+                for item in editor_data(doc).get(collection,[])]
     if collection in ('construction_sets','map_patterns','map_constructions'):
         return editor_data(doc).get(collection,[])
     if collection=='entrances':return [dict(e,map=m['id']) for m in (doc.adventure or {}).get('maps',[]) for e in m['entrances']]

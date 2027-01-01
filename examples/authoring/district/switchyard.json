@@ -1,0 +1,43 @@
+{
+  "format": "btp-district-recipe-v1",
+  "id": "spur:district",
+  "name": "Switchyard",
+  "world": "spur:world",
+  "map": "spur:east",
+  "at": [56, 16],
+  "layout": "spur:depot",
+  "office": {"id": "spur:office", "name": "Rail dispatch", "at": [8, 24]},
+  "suite": "switchyard",
+  "facts": [
+    {"id": "spur:signal", "name": "The freight signal is clear"},
+    {"id": "spur:keys", "name": "The drivers have their keys"}
+  ],
+  "templates": [
+    {"id": "spur:picket", "enemies": [
+      {"kind": "person", "definition": "spur:raider", "offset": [8, 0]}
+    ]}
+  ],
+  "jobs": [
+    {
+      "id": "spur:lamps",
+      "name": "Red light at Mile Nine",
+      "brief": "A picket is holding the signal box east of dispatch. Drive them off before our freight train reaches the bend.",
+      "pay": 650,
+      "site": {"id": "spur:box", "name": "Signal box", "at": [24, 24]},
+      "deploy": {"template": "spur:picket", "party_at": [16, 30]},
+      "success": "The signal clears to green. You hear a whistle in the cut.",
+      "fact": "spur:signal"
+    },
+    {
+      "id": "spur:stores",
+      "name": "The spare set",
+      "brief": "They left a guard at the key shop on the far east end of the yard. Recover the spare locomotive keys for the relief crew.",
+      "pay": 900,
+      "site": {"id": "spur:shop", "name": "Key shop", "at": [40, 24]},
+      "deploy": {"template": "spur:picket", "party_at": [28, 32]},
+      "requires": "spur:signal",
+      "success": "The driver tries the brass key. The old switch engine coughs into life.",
+      "fact": "spur:keys"
+    }
+  ]
+}

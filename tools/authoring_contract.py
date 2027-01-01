@@ -159,6 +159,9 @@ operation('chi.art.copy','Copy a native resource into project artwork and bind i
           dict(kind='sprite',resource='MECHSHAP.CMP',index=0,count=16))
 
 
+operation('suite.put','Create or replace a project test suite with self-contained scenarios.',
+          dict(value=RECORD,mode=enum('create','replace')),['value'],['editor.test_suites'],
+          dict(value=dict(id='district',name='District routes',cases=[])))
 operation('object.put','Create or replace one explicit definition. Supply its complete format-schema record.',
           dict(collection=enum(*COLLECTIONS),value=RECORD,mode=enum('create','replace')),['collection','value'],['selected collection'],
           dict(collection='events',value={'id':'demo:end','op':'end'},mode='create'))

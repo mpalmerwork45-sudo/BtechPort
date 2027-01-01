@@ -192,6 +192,17 @@ def apply_operation(doc, op, imports):
         upgrade_campaign(doc,op.get('version',3));return doc.manifest['package_id']
     if name.startswith(('map.','entrance.','marker.','world.','city.','construction.','road.','pattern.','event.','start.','flags.')) and a is None:
         raise AuthoringError('capability.unavailable','This operation requires an authored adventure.')
+    if name=='suite.put':
+        from suite_authoring import put as put_suite, validate_suite
+        suite=op['value']
+        validate_suite(suite)
+        # A proposal must never install a file read or a second batch for a
+        # later test run. The editor's explicit import handles external files.
+        for case in suite['cases']:
+            if set(case)&{'file','fixture','fixture_commands'} or 'checkpoint' in case['scenario']:
+                raise AuthoringError('suite.external','Use inline scenarios starting from a new game.')
+        put_suite(doc,suite,suite['id'] if op.get('mode')=='replace' else None)
+        return suite['id']
     if name in ('city.variant','city.refresh'):
         from town_layouts import change_layout
         return change_layout(doc,op['map'],source_id=op.get('source'),name=op.get('name'),

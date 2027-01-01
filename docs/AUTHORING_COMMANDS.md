@@ -458,6 +458,28 @@ Write scope: `art`, `presentation`.
 }
 ```
 
+## suite.put
+
+Create or replace a project test suite with self-contained scenarios.
+
+Write scope: `editor.test_suites`.
+
+| Field | Structural constraint |
+| --- | --- |
+| `value` * | `{"type":"object"}` |
+| `mode` | `{"enum":["create","replace"]}` |
+
+```json
+{
+  "op": "suite.put",
+  "value": {
+    "id": "district",
+    "name": "District routes",
+    "cases": []
+  }
+}
+```
+
 ## object.put
 
 Create or replace one explicit definition. Supply its complete format-schema record.

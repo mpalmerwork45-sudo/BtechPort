@@ -325,6 +325,16 @@ class ProjectDocument:
         # validators and players still use stage(), which produces a package.
         for name,data in self.source_files().items():
             path=child(root,name);path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(data)
+        # These files are outside the save fingerprint, but a clean build
+        # from a retained source must keep its license and attribution.
+        self.copy_documents(root)
+
+    def copy_documents(self, root: Path) -> None:
+        from campaign_source import DOCUMENTS
+        for name in DOCUMENTS:
+            source = child(self.root, name)
+            if source.is_file():
+                shutil.copyfile(source, child(root, name))
 
     @staticmethod
     def atomic_file(target: Path, data: bytes):
@@ -478,10 +488,7 @@ class ProjectDocument:
             staging = Path(directory) / "package"
             staging.mkdir()
             self.stage(staging)
-            for name in ["README.md", "LICENSE.md", "SOURCE-README.md", "ART-SOURCE-README.md", "VEHICLE-SOURCE-README.md", "sources.json", "CREDITS.md"]:
-                source = child(self.root, name)
-                if source.is_file():
-                    shutil.copyfile(source, staging / name)
+            self.copy_documents(staging)
             run_validator(self.validator, staging)
             if target.exists():
                 raise EditorError("Export directory appeared during validation.")

@@ -96,7 +96,7 @@ def context(doc, collection, identity, offset, limit):
     from authoring_inspect import compact
     objects = list(_objects(doc))
     matches = [(kind, scope, obj) for kind, scope, obj in objects
-               if obj['id'] == identity and (not collection or kind == collection)]
+               if obj['id'] == identity and (kind == collection if collection else kind != 'town_layouts')]
     if not matches:
         raise AuthoringError('object.missing', 'Unknown authored object.', object_id=identity)
     if len(matches) != 1:
