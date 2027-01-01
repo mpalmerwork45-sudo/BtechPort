@@ -80,9 +80,10 @@ print(demo.verify(demo.make_game(out), out))
 PY
 ```
 
-**Bounds and compatibility.** All 95 native regression tests pass on
-Linux, Windows under Wine and with sanitizers. The instrumented author
-runner completes both routes and all seven checkpoint continuations.
+**Bounds and compatibility.** All 556 Python regression tests pass across
+nine groups. All 95 native regression tests pass on Linux, Windows under
+Wine and with sanitizers. The instrumented author runner completes both
+routes and all seven checkpoint continuations.
 The twelve focused tests exercise rejected
 hand-in, payoff with and without funds, loan resale protection, blocked
 whole-wave deployment, named unit re-entry, corrupt receipts, an earned
