@@ -54,6 +54,7 @@ class VisualInspection(unittest.TestCase):
         self.assertGreater(issues["text"]["total_rows"], issues["text"]["maximum_rows"])
         self.assertIn("field length", issues["text"]["validator"]["message"])
         self.assertEqual(issues["text"]["object_id"], "spur:lamps-offer")
+        self.assertEqual(issues["text"]["field_path"], "$.events[spur:lamps-offer].text")
         self.assertEqual(revision(self.doc), self.before)
 
     def test_real_map_color_animation_and_provenance(self):

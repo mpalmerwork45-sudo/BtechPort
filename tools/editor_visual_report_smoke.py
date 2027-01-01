@@ -92,6 +92,20 @@ def run(env, work):
             assert any(key[1] == "events" for key in workspace.views), list(
                 workspace.views
             )
+            graph = app.map_editor.event_graph()
+            assert graph.selected == "spur:lamps-offer"
+            assert graph.properties.event_id == "spur:lamps-offer"
+            assert "exceed" in graph.properties.error.get()
+            view.window.lift()
+            pump()
+            view.frame_id.set("dispatch-1")
+            view.view_kind.set("Runtime")
+            view.display()
+            view.click(SimpleNamespace(x=240, y=64))
+            assert view.last_trace["event"] == "spur:lamps-offer"
+            view.open_source()
+            pump()
+            assert graph.selected == "spur:lamps-offer"
             assert revision(snapshot(scope)) == baseline
             (Path(work) / "visual-report-gui.json").write_bytes(
                 encoded(
@@ -102,6 +116,7 @@ def run(env, work):
                             "runtime click to map",
                             "sprite image navigation",
                             "dialogue event navigation",
+                            "runtime dialogue pixel navigation",
                             "unchanged project",
                         ],
                     )
