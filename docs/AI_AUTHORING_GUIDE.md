@@ -1,5 +1,19 @@
 # Authoring games with commands
 
+For 0.3.0, run `python3 tools/author.py capabilities` and check
+`runtime.gameplay` and `chi_reference`. Inspect a project with
+`python3 tools/author.py inspect examples/battletech-demo`. Read
+`data.gameplay` before choosing any [campaign rules](CAMPAIGN_RULES.md).
+Use a new package ID for a separate story. Keep released packages available
+for existing saves.
+
+For a CHI-style project, run `python3 tools/chi_fidelity.py check` with
+the user's local DOS files. Use `find` in the resulting library to identify
+the actual CHI tiles, scenes and sprite frames. Use `art` on the draft to
+flag palette and size differences for review. Take visual cues from the
+original game. Use mock-ups for layout and narrative intent. See the
+[reference workflow](CHI_STYLE_GUIDE.md) and [M6 roadmap](M6_CAMPAIGN_ROADMAP.md).
+
 **Verified through 2026-10-23:** AI6 includes regions, persistent mission state,
 combat hooks, reinforcements and escorts. AI7a adds optional modular campaign
 sources, deterministic builds and source diagnostics. AI7b adds opt-in larger

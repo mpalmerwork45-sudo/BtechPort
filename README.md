@@ -4,6 +4,12 @@ The editor and desktop launcher are named **BattleTech Construction Kit**. They
 create and edit game packages for the BtechPort player, including maps, events,
 artwork and shared Unit and Construction Libraries.
 
+In the 0.3.0 source build, **Project → Campaign rules** sets the starting
+combat rules, movement and presentation for an authored game. See
+[campaign rules and saves](docs/CAMPAIGN_RULES.md), the
+[CHI art and reference guide](docs/CHI_STYLE_GUIDE.md) and the
+[two-planet campaign roadmap](docs/M6_CAMPAIGN_ROADMAP.md).
+
 An independent **C11 / SDL2** recreation of **BattleTech: The Crescent Hawk's
 Inception** (1988), targeting the DOS **1.03** release.
 
@@ -498,6 +504,9 @@ ctest --test-dir build --output-on-failure
 ```
 
 For the broader historical verification workflow, use `./scripts/test.sh`.
+With the local DOS files available, `python3 tools/chi_fidelity.py check`
+compares both editions with the pre-M6 port and builds a private reference
+gallery under `work/`. Keep generated assets out of distributed packages.
 GUI tests, sanitizer checks, deterministic replays and optional original-executable
 oracles are documented in [TESTING.md](docs/TESTING.md). Tests require your local
 game files and generated caches. Native builds and tests do not need DOSBox;

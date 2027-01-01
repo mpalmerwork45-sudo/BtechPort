@@ -1,4 +1,26 @@
-# Project status — original fidelity and editable projects, 2026-10-24
+# Project status — 2027-01-01
+
+## M6 Batch 1
+
+**VERIFIED in source build 0.3.0.** A project can select its starting
+rules and player options in the Construction Kit, command-line authoring
+service and manifest. Party skill, kit and balance checks are available
+in events and Lua. Existing packages inherit their established behaviour.
+See [campaign rules](CAMPAIGN_RULES.md) for the save compatibility boundary.
+
+The [reference library](CHI_STYLE_GUIDE.md) builds locally from supplied
+game data. The replay check matched all 48 pre-M6 scene checkpoints.
+Both built-in editions matched their fresh editable imports on the tested
+routes. The [verification record](TESTING.md#m6-batch-1) distinguishes
+these comparisons from observations of the DOS executable.
+
+**Next work.** M6a and M6b will address the shared world budgets and
+map editor. The first target is two continuous 1,024 × 1,024 planets with
+towns, separate exploration history and a visitable interior. See the
+[roadmap and model handoff](M6_CAMPAIGN_ROADMAP.md). Existing desktop
+archives have not been repackaged for Batch 1.
+
+## Original fidelity and editable projects, 2026-10-24
 
 **Application packages refreshed and checked.** Linux bundled desktop/CLI,
 both imported campaigns, editor editing/Play, reconstruction and Saved games

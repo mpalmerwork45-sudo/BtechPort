@@ -1,4 +1,59 @@
-# Build, verification and original oracle — 2026-10-24
+# Build, verification and original oracle — 2027-01-01
+
+## M6 Batch 1
+
+Run from the repository root. Use a Python environment with Pillow and Tk,
+the local DOS 1.03 installation and the build dependencies described in
+the [README](../README.md). The final command generates a new private
+reference directory. See [CHI style guide](CHI_STYLE_GUIDE.md) for its
+contents and provenance.
+
+```sh
+./scripts/build.sh
+ctest --test-dir build -j 2 --output-on-failure
+python3 -m unittest discover -s tests -p 'test_*.py'
+./scripts/test-sanitize.sh --core-only
+./scripts/build-windows.sh
+python3 tools/windows_check.py --ctest -j 2
+xvfb-run -a -s '-screen 0 1440x900x24 -nolisten tcp' python3 tools/editor_gameplay_smoke.py
+python3 tools/chi_fidelity.py check
+```
+
+**VERIFIED on 2027-01-01.** Source build 0.3.0 passed 95 native tests,
+528 Python tests and 95 Windows tests under Wine. The Linux sanitizer run
+was interrupted after 76 passes. Tests 77–95 passed on resumption with
+`ctest --test-dir build/sanitize --output-on-failure -I 77,95 -j 2`.
+The affected core and school tests were rechecked after fixture maintenance.
+The real Tk editor ran under Xvfb with the Campaign rules page, Undo, Redo,
+Save and Play. The Windows desktop GUI and new distribution archives were
+outside this run.
+
+**VERIFIED against the pre-M6 port.** All 24 checkpoints in each edition
+matched the baseline built from `5348e28`. The 48 built-in and 48 imported
+cases include state, frame and save comparisons with restoration. Only
+fingerprints and metadata are tracked. Each built-in also matched its
+editable import for 75,573 inputs, sampled presentation and all six save
+slots. A separate local 36,316-input Updated route reached the ending with
+Enhanced selected throughout and resumed 44 distinct held contexts.
+The route used the retained local acceptance trace with SHA-256
+`eaedfd8b1937a7180838d355cea8fa519487eaf7442d6b3fe77854a690fece46`.
+See [editable campaign acceptance](CHI_ACCEPTANCE.md).
+
+**VERIFIED against archived DOS observations.** Rechecked the historical
+core, scripts, shops, saves, school, training and animation programs, SDL
+dummy-driver smoke checks and M1 through M2kl comparisons individually.
+The sprite evidence covers 376 indexed crops, 30 walking checkpoints and
+63 NPC updates. Other checks include 183 border cells and 198 animation
+frames from 22 files. The replay tools translate old idle counts using
+the fractional outdoor clock. Captured expectations and non-idle player
+inputs remain intact. This run used archived observations. No new DOSBox
+capture or physical XT measurement was made.
+
+**Reference integrity.** The starting snapshot and final check agreed on
+all 1,287 entries under the two reference directories. The older guard
+manifest already differed at `UnBattletech/.git` and
+`UnBattletech/.git/config` before Batch 1. The historical guard still
+reports those two paths. Keep its baseline intact when investigating.
 
 ## Hospital purchase cash footer — 2026-10-24
 

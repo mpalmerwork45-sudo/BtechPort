@@ -1,4 +1,22 @@
-# Open questions after bounded M4 work and authoring increments — 2026-10-24
+# Open questions — 2027-01-01
+
+## M6 campaign work
+
+* Measure the editor, simulation and save cost of two 1,024² worlds plus
+  interiors before choosing a larger format. Today's limits are shared.
+* Decide which changes survive withdrawal from a battle. The present
+  encounter model cannot keep an entire siege, a queue of replacements
+  and repairs under fire across repeated visits. Define save and retreat
+  behaviour before authoring missions that depend on it.
+* Check new terrain joins, silhouettes, movement and readability in the
+  native frame. Palette and canvas checks only identify possible issues.
+  Physical XT speaker output and wall-clock timing remain approximate.
+* Verify the 0.3.0 editor on a Windows desktop and check refreshed installers
+  at packaging time. The current Windows test record uses Wine.
+
+The [M6 roadmap](M6_CAMPAIGN_ROADMAP.md) gives proposed tests and assignments.
+
+## Bounded M4 work and authoring increments, 2026-10-24
 
 The [editable CHI import](CHI_IMPORT_PROGRESS.md) now includes maps/world/art,
 BLD dialogue/control flow, native service/mission content, bounded mixed quests
