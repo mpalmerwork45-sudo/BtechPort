@@ -7,6 +7,7 @@ import struct
 import subprocess
 import tempfile
 from pathlib import Path
+from reference_timing import timed_inputs
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -33,6 +34,9 @@ def main():
     cases += [("reference-"+shop+"-talk",t,["--shop-talk-checkpoint",shop])
         for shop in ("armor","weapon") for t in (0,1,6,14)]
     course = json.loads((ROOT/"tests/fixtures/reference-class-funded.json").read_text())
+    # Recalculate the actual times of the named pauses. The other entries
+    # above intentionally restart at fixed input offsets in archived runs.
+    course_inputs = timed_inputs(course, ROOT/'tests/fixtures/reference-class-funded.actions')
     pauses = ("tuition-class-intro","tuition-class-menu","tuition-paid","tuition-completed",
         "tuition-cooldown","tuition-exit","tuition-clock24","tuition-next-menu","tuition-next-refusal")
     cases += [("reference-class-funded",r["tick"],[]) for r in course["checkpoints"] if r["label"] in pauses]
@@ -40,7 +44,8 @@ def main():
         tmp = Path(directory); slot = tmp/"slot.btp"; actions = tmp/"prefix.actions"
         tail = tmp/"tail.actions"; tail.write_text("idle\n"*1024)
         for stem,tick,initial in cases:
-            lines = (ROOT/"tests/fixtures"/(stem+".actions")).read_text().splitlines()[:tick]
+            inputs = course_inputs if stem=="reference-class-funded" else (ROOT/"tests/fixtures"/(stem+".actions")).read_text().splitlines()
+            lines = inputs[:tick]
             actions.write_text("\n".join(lines)+( "\n" if lines else ""))
             before = run(binary,*initial,"--replay",actions,"--save",slot)
             restored = run(binary,"--load",slot)

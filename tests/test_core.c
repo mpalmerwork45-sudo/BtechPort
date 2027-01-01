@@ -206,10 +206,13 @@ static void katrina_loop(const BtpResources *r)
     CHECK(s.mode == BTP_ENTRY && s.y_half == 21 && s.story_flags[6] == 1);
     restored_tick(&s, r, BTP_ACCEPT);
     CHECK(s.mode == BTP_BUILDING && s.script.selected == 4 && s.story_flags[6] == 1);
+    /* Down outdoors updates the countdown immediately. The next key
+       opens the entry prompt and indoor actions keep that value frozen. */
+    CHECK(s.story_flags[22] == 254);
     /* Corrupt only a test-owned BLD copy to retain the unknown-action rollback
        regression now that real Class is supported. Byte 21 is a test seed. */
     BtpResources *broken = malloc(sizeof *broken); CHECK(broken); *broken = *r;
-    broken->citadel.bytes[0xf04] = 3;
+    broken->citadel.bytes[0xf04] = 255; /* 3 is now the known training return. */
     s.story_flags[21] = 42;
     for (unsigned i = 0; i < 3; ++i) restored_tick(&s, r, BTP_UP);
     CHECK(s.script.selected == 1);
@@ -217,7 +220,7 @@ static void katrina_loop(const BtpResources *r)
     CHECK(s.script.status == BTP_SCRIPT_WAIT && s.story_flags[7] == 1 && s.story_flags[21] == 0);
     restored_tick(&s, broken, BTP_ACCEPT);
     CHECK(s.mode == BTP_SCRIPT_FAULT && s.script.last_opcode == 0xf5 && s.story_flags[7] == 0 &&
-          s.story_flags[21] == 42 && s.story_flags[6] == 1 && s.story_flags[22] == 255);
+          s.story_flags[21] == 42 && s.story_flags[6] == 1 && s.story_flags[22] == 254);
     free(broken);
     restored_tick(&s, r, BTP_CANCEL); restored_tick(&s, r, BTP_DOWN); restored_tick(&s, r, BTP_ACCEPT);
     CHECK(s.mode == BTP_BUILDING && s.talk.phase == BTP_TALK_EMPTY && s.story_flags[13] == 1 && s.story_flags[6] == 1);

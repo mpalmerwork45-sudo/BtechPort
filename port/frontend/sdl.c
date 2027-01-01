@@ -398,7 +398,8 @@ int main(int argc, char **argv)
             state.mode != BTP_EXPLORE || state.script.status != BTP_SCRIPT_END || state.story_flags[10] != 1)) ||
         (o.smoke == 3 && (state.x_half != 69 || state.y_half != 21 || state.tick != 24 ||
             state.mode != BTP_BUILDING || state.script.status != BTP_SCRIPT_MENU || state.script.selected != 4 ||
-            state.story_flags[6] != 1 || state.story_flags[10] != 1 || state.story_flags[22] != 255))) {
+            /* Walking away after Katrina advances one outdoor update. */
+            state.story_flags[6] != 1 || state.story_flags[10] != 1 || state.story_flags[22] != 254))) {
         fputs("Native smoke input/state mismatch\n", stderr); io_failed = 1;
     }
     result = io_failed ? 1 : 0;

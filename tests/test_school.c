@@ -112,17 +112,20 @@ static void cooldown(const BtpResources *r)
     s.story_flags[20] = 1; s.story_flags[22] = 255;
     tick(&s,r,BTP_DOWN); tick(&s,r,BTP_DOWN); tick(&s,r,BTP_ACCEPT);
     CHECK(s.mode == BTP_EXPLORE && s.story_flags[21] == 255 && !s.npc.clock);
-    for (unsigned i = 0; i < 3; ++i) tick(&s,r,BTP_IDLE);
+    /* Eleven nominal retraces per idle update, carrying the fraction forward. */
+    const unsigned first=(BTP_OUTDOOR_PERIOD+BTP_OUTDOOR_TICK-1)/BTP_OUTDOOR_TICK;
+    const unsigned last=(255*BTP_OUTDOOR_PERIOD+BTP_OUTDOOR_TICK-1)/BTP_OUTDOOR_TICK;
+    for (unsigned i=1;i<first;++i) tick(&s,r,BTP_IDLE);
     CHECK(s.story_flags[20] == 1 && s.story_flags[21] == 255 && s.story_flags[22] == 255);
     tick(&s,r,BTP_IDLE); CHECK(!s.story_flags[20] && s.story_flags[21] == 254 && s.story_flags[22] == 254);
-    for (unsigned i = 0; i < 254*4; ++i) tick(&s,r,BTP_IDLE);
+    for (unsigned i=first;i<last;++i) tick(&s,r,BTP_IDLE);
     CHECK(!s.story_flags[20] && !s.story_flags[21] && !s.story_flags[22]);
     for (unsigned i = 0; i < 8; ++i) tick(&s,r,BTP_IDLE);
     CHECK(!s.story_flags[21] && s.skills[0] == 1 && !s.story_flags[0]);
     tick(&s,r,BTP_DOWN); tick(&s,r,BTP_UP); tick(&s,r,BTP_ACCEPT);
     tick(&s,r,BTP_UP); tick(&s,r,BTP_UP); tick(&s,r,BTP_ACCEPT);
     CHECK(s.school.phase == BTP_SCHOOL_PRICES && s.skills[0] == 1 && btp_school_price(s.skills[0]) == 200);
-    puts("School clock: fixed four-tick outdoor frames, indoor suspension, all three saturated countdowns, re-enrolment without invented mission progress.");
+    puts("School clock checks fractional retraces, indoor suspension, saturated countdowns and re-enrolment.");
 }
 static void replay(const BtpResources *r, const char *name)
 {
@@ -131,6 +134,16 @@ static void replay(const BtpResources *r, const char *name)
     char line[32]; unsigned ticks = 0;
     while (fgets(line,sizeof line,f)) {
         line[strcspn(line,"\r\n")] = 0; BtpAction a; CHECK(btp_action_parse(line,&a));
+        /* This archive used four ticks per idle update. Finish the funded
+           student's cooldown before its re-entry keys, restoring each tick.
+           verify_m2h separately checks every recorded DOS counter interval. */
+        if (s.mode==BTP_EXPLORE && a==BTP_DOWN && s.skills[0]==1 && s.story_flags[21]) {
+            unsigned wait=0;
+            while (s.story_flags[21]) {
+                CHECK(++wait<=255*5);
+                tick(&s,r,BTP_IDLE);++ticks;
+            }
+        }
         tick(&s,r,a); CHECK(!s.npc.fault && s.mode != BTP_SCRIPT_FAULT);
         uint8_t text[BTP_BLD_MAX+1]; size_t n; CHECK(btp_game_text(&s,r,text,sizeof text,&n)); ++ticks;
     }

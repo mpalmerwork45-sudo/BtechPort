@@ -134,14 +134,14 @@ def main():
         put16(160+5*i,n['position'][0]); put16(162+5*i,n['position'][1]); payload[164+5*i] = n['direction']
         payload[395+i] = start['sprite_frames'][16+i]-16
     slot.write_bytes(b'BTS1'+struct.pack('<III',len(payload),zlib.crc32(payload),0)+payload)
-    total = 0
+    from reference_timing import idle_ticks
+    total = idle_ticks(len(fixture['outdoor_frames'])-1)
     for a,b in zip(fixture['outdoor_frames'],fixture['outdoor_frames'][1:]):
         check((a['loop_timer']-b['loop_timer'])%256 == 1, 'Original animation trace has a gap')
-        total += 4
     actions.write_text('idle\n'*total)
     states = [json.loads(s) for s in run('--load',slot,'--replay',actions,'--trace').splitlines()]
     for i,row in enumerate(fixture['outdoor_frames']):
-        state = states[4*i]
+        state = states[idle_ticks(i)]
         check(state['npc_sprites'] == [254+f for f in row['sprite_frames'][16:24]], f'NPC animation differs at frame {i}')
         check(state['npcs'] == [n['position']+[n['direction']] for n in row['npcs']] and
               state['npc_rng'] == row['rng'] and state['npc_phase'] == row['phase'], f'NPC state differs at frame {i}')

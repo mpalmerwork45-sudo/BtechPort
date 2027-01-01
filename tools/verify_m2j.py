@@ -184,7 +184,11 @@ def seed(binary, kind, tmp):
 
 def compare(binary, kind, tmp, restart=True):
     f=json.loads((BASE/("reference-"+kind+".json")).read_text())
-    path=BASE/("reference-"+kind+".actions"); initial=seed(binary,kind,tmp)
+    from reference_timing import timed_inputs
+    source=BASE/("reference-"+kind+".actions")
+    path=tmp/source.name
+    path.write_text("".join(a+"\n" for a in timed_inputs(f, source)))
+    initial=seed(binary,kind,tmp)
     output=run(binary,*initial,"--replay",path,"--trace")
     check(output == run(binary,*initial,"--replay",path,"--trace"),kind+" replay is nondeterministic")
     states=[json.loads(line) for line in output.splitlines()]

@@ -200,9 +200,11 @@ def run(binary, path, controlled):
 
 def compare(binary, stem, live):
     fixture = json.loads((BASE/(stem+".json")).read_text()); path = BASE/(stem+".actions")
-    output, states = run(binary,path,fixture["controlled"])
-    check(output == run(binary,path,fixture["controlled"])[0],"Non-deterministic replay")
-    check(len(states) == len(path.read_text().splitlines())+1,"Incomplete replay")
+    from reference_timing import timed_replay
+    with timed_replay(fixture, path) as path:
+        output, states = run(binary,path,fixture["controlled"])
+        check(output == run(binary,path,fixture["controlled"])[0],"Non-deterministic replay")
+        check(len(states) == len(path.read_text().splitlines())+1,"Incomplete replay")
     image, addresses, texts, bodies = sources()
     check(fixture["payload_sha256"] == {k:hashlib.sha256(v).hexdigest() for k,v in bodies.items()},"Wrong BLDs")
     for row in fixture["checkpoints"]:

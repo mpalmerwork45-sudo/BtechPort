@@ -131,12 +131,14 @@ def export(kind, directory):
 def compare(binary, kind, live=None):
     stem = "reference-class-"+kind; path = BASE/(stem+".actions")
     fixture = json.loads((BASE/(stem+".json")).read_text())
-    args = [str(binary),"--replay",str(path),"--trace"]
-    result = subprocess.run(args,check=True,capture_output=True,text=True,cwd=ROOT,timeout=30)
-    repeat = subprocess.run(args,check=True,capture_output=True,text=True,cwd=ROOT,timeout=30)
-    check(result.stdout == repeat.stdout,"Non-deterministic class replay")
-    states = [json.loads(line) for line in result.stdout.splitlines()]
-    check(len(states) == len(path.read_text().splitlines())+1,"Incomplete class replay")
+    from reference_timing import timed_replay
+    with timed_replay(fixture, path) as path:
+        args = [str(binary),"--replay",str(path),"--trace"]
+        result = subprocess.run(args,check=True,capture_output=True,text=True,cwd=ROOT,timeout=30)
+        repeat = subprocess.run(args,check=True,capture_output=True,text=True,cwd=ROOT,timeout=30)
+        check(result.stdout == repeat.stdout,"Non-deterministic class replay")
+        states = [json.loads(line) for line in result.stdout.splitlines()]
+        check(len(states) == len(path.read_text().splitlines())+1,"Incomplete class replay")
     body, texts, info = sources()
     check(fixture["source_sha256"] == EXE_SHA and fixture["image_sha256"] == IMAGE_SHA and
         fixture["citadel_sha256"] == hashlib.sha256(body).hexdigest() and not fixture["controlled"],"Wrong class provenance")

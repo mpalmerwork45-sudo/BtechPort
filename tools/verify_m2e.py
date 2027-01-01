@@ -133,9 +133,11 @@ def compare(binary, stem, live=None):
     base = ROOT / "tests/fixtures"
     fixture = json.loads((base / (stem + ".json")).read_text())
     path = base / (stem + ".actions")
-    actions = path.read_text().splitlines()
-    out, states = run(binary, path, stem)
-    repeated, _ = run(binary, path, stem)
+    from reference_timing import timed_replay
+    with timed_replay(fixture, path) as path:
+        actions = path.read_text().splitlines()
+        out, states = run(binary, path, stem)
+        repeated, _ = run(binary, path, stem)
     check(out == repeated and len(states) == len(actions)+1, "Non-deterministic or incomplete shop replay")
     bodies = payloads()
     check({n: hashlib.sha256(b).hexdigest() for n, b in bodies.items()} == fixture["payload_sha256"], "Shop payload differs")

@@ -147,7 +147,7 @@ def canonical_trace(binary,f,tmp):
     Long outdoor idle timing does not yet preserve all NPC arrival RNG draws.
     An independent ordinary native replay tests playability without these seeds.
     """
-    lines=ACTIONS.read_text().splitlines(); states=[]; contexts=[]; begin=0; initial=[]
+    lines=f["timed_actions"]; states=[]; contexts=[]; begin=0; initial=[]
     for i,point in enumerate(f["rng_preconditions"]+[None]):
         end=point["tick"] if point else len(lines)
         replay=tmp/f"leg-{i}.actions"; replay.write_text("\n".join(lines[begin:end])+"\n")
@@ -162,7 +162,9 @@ def canonical_trace(binary,f,tmp):
 
 
 def verify(binary):
+    from reference_timing import timed_inputs
     f=json.loads(FIXTURE.read_text()); bodies,texts=sources()
+    f["timed_actions"]=timed_inputs(f,ACTIONS)
     with tempfile.TemporaryDirectory(prefix="m2kl-trace-",dir=ROOT/"work") as directory:
         tmp=Path(directory); states,_=canonical_trace(binary,f,tmp)
         again,_=canonical_trace(binary,f,tmp)
@@ -187,7 +189,7 @@ def verify(binary):
         if row["text"]:
             check(row["text"] == text(row,bodies,texts),label+" original text source changed")
             check(s["text_length"] == row["text"]["length"] and s["text_digest"] == row["text"]["digest"],f"{label} text {s['text_length']} / {row['text']['length']}")
-    lines=ACTIONS.read_text().splitlines()
+    lines=f["timed_actions"]
     with tempfile.TemporaryDirectory(prefix="m2kl-",dir=ROOT/"work") as directory:
         tmp=Path(directory); prefix=tmp/"prefix.actions"; tail=tmp/"tail.actions"; slot=tmp/"restart.btp"
         _,contexts=canonical_trace(binary,f,tmp)
