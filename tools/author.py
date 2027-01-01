@@ -173,7 +173,7 @@ def parser():
                 s.add_argument('--runner',type=Path,default=ROOT/'build'/('btp-author-playtest.exe' if os.name=='nt' else 'btp-author-playtest'))
                 for key in ('dialogue-data','combat-data','world-data'):s.add_argument('--'+key,type=Path)
     s=actions.add_parser('build');s.add_argument('--file',type=Path,required=True);s.add_argument('--output',type=Path,required=True)
-    s.add_argument('--check',action='store_true',help='Diagnose/repair a deliberate defect and run the bounded campaign suite.')
+    s.add_argument('--check',action='store_true',help='Run the verification suite defined by this campaign recipe.')
     s.add_argument('--play',action='store_true',help='Check first, then launch the generated native game.')
     s.add_argument('--cancel-file',type=Path)
     for key,name in [('validator','btp-project'),('runner','btp-author-playtest'),('analyzer','btp-author-analyze'),('player','btech-port')]:
@@ -245,7 +245,8 @@ def dispatch(args):
         import district_review as district
         from district_recipe import describe as district_description
         if args.recipe_action=='list':
-            return dict(api_version=API_VERSION,status='ok',recipes=[describe(),district_description()])
+            from bell_recipe import describe as bell_description
+            return dict(api_version=API_VERSION,status='ok',recipes=[describe(),district_description(),bell_description()])
         def cancelled():return bool(args.cancel_file and args.cancel_file.exists())
         if args.recipe_action=='replay':
             return district.replay(args.plan,args.output,args.validator,args.repair,cancelled)

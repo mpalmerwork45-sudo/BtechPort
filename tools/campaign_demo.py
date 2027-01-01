@@ -89,12 +89,20 @@ def verify(doc, output, runner, analyzer, settings, cancelled=lambda:False):
 
 def run(params, output, validator, runner, analyzer, settings, checks=False, play=False, player=None, cancelled=lambda:False):
     if cancelled():raise AuthoringError('job.cancelled','Recipe cancelled before creating output.')
-    started=time.monotonic();doc,built=build(params,output,validator);output=Path(output).resolve()
+    from bell_recipe import FORMAT as BELL
+    builder,verifier=build,verify
+    if isinstance(params,dict) and params.get('format')==BELL:
+        from bell_recipe import build as builder,verify as verifier
+        # A user may have chosen an alternate DOS directory for play.
+        if settings.get('data'):
+            from chi_import import output_path
+            output=output_path(output,settings['data'])
+    started=time.monotonic();doc,built=builder(params,output,validator);output=Path(output).resolve()
     report=dict(api_version=1,status='created',project=str(output/'game'),source=str(doc.root),build=built,
                 dependencies=dict(requires=doc.manifest['requires'],diagnostics=dependencies(settings)))
     try:
         if checks or play:
-            report['checks']=verify(doc,output,runner,analyzer,settings,cancelled)
+            report['checks']=verifier(doc,output,runner,analyzer,settings,cancelled)
             report['status']=report['checks']['status']
         if play and report['status']=='passed':
             if not player or not Path(player).is_file():raise AuthoringError('runtime.unavailable','Build or specify the native player before using --play.')

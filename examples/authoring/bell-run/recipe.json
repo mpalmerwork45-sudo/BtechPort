@@ -1,0 +1,9 @@
+{
+  "format": "btp-bell-run-recipe-v1",
+  "package_id": "bell-run",
+  "title": "BattleTech - The Bell Run",
+  "starting_credits": 400,
+  "delivery_pay": 1800,
+  "repair_cost": 300,
+  "hold_rounds": 7
+}

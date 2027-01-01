@@ -17,8 +17,10 @@ from app_runtime import ROOT,STATE,binary,settings,game_command,spawn
 from editor_model import EditorError,ProjectDocument
 from roster_editor import RosterEditor,configure_editor_style
 
+BELL_RUN='The Bell Run (campaign)'
 GAMES={'Original':'Original CHI campaign with the original roster.',
        'Updated':'Original campaign with the expanded roster and Enhanced combat.',
+       BELL_RUN:'Run a mine rescue between two planets and defend Bellwater. Requires original CHI files. First launch creates an editable copy.',
        'BattleTech demo':'Last Beacon: two contracts, nine mechs and ten vehicles. Requires original CHI files.',
        'Cairn Passage (defence / escort)':'Timed relay defence and vehicle escort with reinforcements. Requires original CHI files.',
        'Greybank Dispatch (campaign)':'Branching contracts, depot services, relay defence and convoy escort. Requires original CHI files.',
@@ -112,6 +114,9 @@ class Launcher:
         if path:self.project.set(path);self.choice.set('My project');self.describe()
 
     def selected_project(self):
+        if self.choice.get()==BELL_RUN:
+            from bell_recipe import launcher_project
+            return launcher_project(self.state_dir,binary('btp-project'))
         if self.choice.get()=='My project':
             if not self.project.get():raise EditorError('Choose your game project folder first.')
             return Path(self.project.get())
