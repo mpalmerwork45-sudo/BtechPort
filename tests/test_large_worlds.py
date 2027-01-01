@@ -11,7 +11,8 @@ import zlib
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tools'))
-from authoring_scenarios import run
+from art_editing import new_image
+from authoring_scenarios import pin_checkpoint, run
 from authoring_service import apply_batch, revision
 from editor_model import EditorError, ProjectDocument, encoded
 from large_world_demo import ORIGIN, RUNNER, VALIDATOR, create, journey
@@ -28,6 +29,47 @@ class LargeWorlds(unittest.TestCase):
 
     def native(self,*args):
         return subprocess.run([str(VALIDATOR),*map(str,args)],capture_output=True,text=True,timeout=15)
+
+    def test_overhead_detail_edge_pan_and_resume(self):
+        from PIL import Image
+        def press(action):
+            return dict(op='input',action=action)
+        shot=dict(op='capture')
+        scenario=dict(format='btp-author-scenario-v1',steps=[
+            press('menu'),press('up'),press('accept'),shot,press('left'),shot,
+            dict(op='checkpoint',name='camera'),press('right'),shot])
+        folder=self.output/'overhead'
+        result=run(self.doc,scenario,folder,RUNNER)
+        self.assertEqual(result['status'],'passed',result)
+        # South-east corner. World origin on screen is (-704,16-856).
+        initial=Image.open(folder/'step-004.ppm')
+        self.assertEqual(initial.getpixel((258,138)),(244,241,222))  # party
+        self.assertEqual(initial.getpixel((261,130)),(70,86,107))    # roof
+        self.assertEqual(initial.getpixel((260,130)),(40,87,77))     # grass
+        self.assertEqual(initial.getpixel((272,130)),(11,19,32))     # unseen
+        self.assertEqual(initial.tobytes(),Image.open(folder/'step-009.ppm').tobytes())
+        panned=Image.open(folder/'step-006.ppm')
+        self.assertEqual(panned.getpixel((318,138)),(40,87,77))
+        self.assertEqual(panned.getpixel((258,138)),(11,19,32))
+        resume=dict(format=scenario['format'],checkpoint=pin_checkpoint(folder/'checkpoint-camera.btp'),steps=[shot])
+        result=run(self.doc,resume,self.output/'reload',RUNNER)
+        self.assertEqual(result['status'],'passed',result)
+        self.assertEqual(panned.tobytes(),Image.open(self.output/'reload/step-001.ppm').tobytes())
+
+    def test_sign_visible_from_neighbouring_sector(self):
+        from PIL import Image
+        a,art=copy.deepcopy(self.doc.adventure),copy.deepcopy(self.doc.art)
+        sign=new_image('lab',art['images'],'Sign','icon',8,8)
+        sign['frames'][0]=['aa0000ff'*8]*8
+        art['images'].append(sign)
+        # Sign at x=958. Player starts at x=962 across sector boundary 960.
+        a['maps'][0]['entrances'][0].update(at=[4,24],icon=sign['id'])
+        self.doc.replace_art(art,a)
+        scenario=dict(format='btp-author-scenario-v1',steps=[dict(op='capture')])
+        result=run(self.doc,scenario,self.output/'sign',RUNNER)
+        self.assertEqual(result['status'],'passed',result)
+        frame=Image.open(self.output/'sign/step-001.ppm')
+        self.assertEqual(frame.crop((40,36,48,44)).getcolors(),[(64,(170,0,0))])
 
     def test_two_planets_workshop_and_pinned_high_sector_save(self):
         route=journey(self.first,self.second,self.shuttle,ORIGIN)

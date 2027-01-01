@@ -84,7 +84,14 @@ static void event(Canvas *c,const BtpResources *r,const BtpState *s)
 static void overview(Canvas *c,const BtpResources *r,const BtpState *s)
 {
     const BtpScene *m=btp_scene(r,s);if (!m) return;
-    if (btp_art_world_map(r,s,c->f)) { text(c,5,16,r->project->adventure.worlds[m->world-1].name,15);return; }
+    if (btp_art_world_map(r,s,c->f)) {
+        const char *name=r->project->adventure.worlds[m->world-1].name;
+        if (s->event.large_world) {
+            box(c,0,0,320,11,1);text(c,5,2,name,15);
+            box(c,0,184,320,16,0);text(c,5,187,"Arrows to pan   SPACE to return",7);
+        } else text(c,5,16,name,15);
+        return;
+    }
     unsigned scale=2;int left=96,top=28;
     text(c,100,16,m->name,15);
     for (unsigned y=0;y<m->visual.height;++y) for (unsigned x=0;x<m->visual.width;++x) {
@@ -107,8 +114,10 @@ static void map(Canvas *c,const BtpResources *r,const BtpState *s)
             btp_art_tile_frame(&r->project->graphics,t->graphic,s->tick),px,py,0,12,224,150,c->f);
         else image(c,c->art->tiles[t->graphic],px,py,16,16,0,224);
     }
-    for (unsigned i=0;i<m->entrance_count;++i) {
-        const BtpSceneEntrance *door=&m->entrances[i];int x=(int)door->x*8-cx,y=(int)door->y*8-cy;
+    BtpDoorCursor cursor={0};int dx,dy;
+    const BtpSceneEntrance *door;
+    while ((door=btp_art_next_door(&r->project->adventure,m,&cursor,&dx,&dy))) {
+        int x=dx*8-cx,y=dy*8-cy;
         int recruited=0;if (door->person!=255) for (unsigned k=0;k<8;++k) if (s->party.people[k][0]!=255 && s->event.people[k]==door->person) recruited=1;
         if (recruited) continue;
         if (door->icon!=BTP_ART_NONE) {
@@ -163,7 +172,7 @@ static void map(Canvas *c,const BtpResources *r,const BtpState *s)
 static void actions(Canvas *c,const BtpResources *r,const BtpState *s)
 {
     const BtpCampaignState *v=&s->campaign;char line[96];unsigned indices[256];
-    portrait(c,0);
+    if (!(v->ui==BTP_MENU_MAP && s->event.large_world && s->event.planet)) portrait(c,0);
     if (v->ui==BTP_MENU_MAP) { overview(c,r,s);return; }
     if (v->ui==BTP_MENU_JOURNAL) {
         char journal[1024],lines[96][28];btp_journal_text(s,r,v->member,journal);

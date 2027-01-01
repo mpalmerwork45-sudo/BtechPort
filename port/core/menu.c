@@ -213,6 +213,16 @@ void btp_menu_input(BtpState *s,const BtpResources *r,BtpAction a)
            on logical polls so a save/replay is independent of rendering FPS. */
         s->menu.notice=(uint8_t)(btp_rng_next(s->npc.rng)&15u);
         if (btp_action_moves(a)) {
+            if (s->event.large_world && s->event.planet) {
+                /* Start at the visible center even at an edge. Otherwise
+                   the first few arrow presses can appear to do nothing. */
+                int w=8*s->event.explore_width,h=8*s->event.explore_height;
+                int cx=btp_atlas_center(s->menu.map_x,w,BTP_ATLAS_WIDTH);
+                int cy=btp_atlas_center(s->menu.map_y,h,BTP_ATLAS_HEIGHT);
+                s->menu.map_x=(uint16_t)btp_atlas_center(cx+128*btp_action_dx(a),w,BTP_ATLAS_WIDTH);
+                s->menu.map_y=(uint16_t)btp_atlas_center(cy+128*btp_action_dy(a),h,BTP_ATLAS_HEIGHT);
+                return;
+            }
             int x=(int)s->menu.map_x+256*btp_action_dx(a),y=(int)s->menu.map_y+256*btp_action_dy(a);
             s->menu.map_x=(uint16_t)(x<0 ? 0 : x>2047 ? 2047 : x);
             s->menu.map_y=(uint16_t)(y<0 ? 0 : y>2047 ? 2047 : y);

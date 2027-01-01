@@ -1820,15 +1820,18 @@ void btp_render(const BtpResources *r, const BtpState *s, int debug, uint32_t f[
             scene ? 0u : hidden_rows(map,s->x_half,s->y_half),104,f);
     }
     if (outdoors && !battle_display && s->story_flags[4]) {
-        if (scene) for (unsigned i=0;i<scene->entrance_count;++i) {
-            const BtpSceneEntrance *npc=&scene->entrances[i];
+        BtpDoorCursor cursor={0};int dx,dy;
+        const BtpSceneEntrance *npc;
+        while (scene && (npc=btp_art_next_door(btp_adventure(r),scene,&cursor,&dx,&dy))) {
+            int x=208+8*(dx-cx),y=96+8*(dy-cy);
+            if (x<40 || x>=384 || y<0 || y>=264) continue;
             int recruited=0;if (npc->person!=255) for (unsigned k=0;k<8;++k) if (s->party.people[k][0]!=255 && s->event.people[k]==npc->person) recruited=1;
             if (recruited) continue;
             if (npc->icon!=BTP_ART_NONE) {
                 const BtpArtImage *im=&r->project->graphics.images[npc->icon];
-                (void)btp_art_draw(r,npc->icon,s->tick/8u,208+8*((int)npc->x-cx)-(int)im->width/2,96+8*((int)npc->y-cy)-(int)im->height,104,0,320,200,f);
-            } else if (npc->person!=255 && !btp_art_person(r,npc->person,s->tick/8u,4,208+8*((int)npc->x-cx),88+8*((int)npc->y-cy),104,0,320,200,f) && !btp_art_sprite(r,1,s->tick/8u,208+8*((int)npc->x-cx),88+8*((int)npc->y-cy),104,0,320,200,f))
-                (void)btp_draw_sprite(&r->sprites,270u+(s->tick/8u)%4u,208+8*((int)npc->x-cx),88+8*((int)npc->y-cy),0,104,f);
+                (void)btp_art_draw(r,npc->icon,s->tick/8u,x-(int)im->width/2,y-(int)im->height,104,0,320,200,f);
+            } else if (npc->person!=255 && !btp_art_person(r,npc->person,s->tick/8u,4,x,y-8,104,0,320,200,f) && !btp_art_sprite(r,1,s->tick/8u,x,y-8,104,0,320,200,f))
+                (void)btp_draw_sprite(&r->sprites,270u+(s->tick/8u)%4u,x,y-8,0,104,f);
         }
         for (unsigned i=0;i<8;++i) if (s->party.people[i][0]!=255 && s->party.people[i][12]>=8) {
             if (i && btp_party_walkable(s,r,s->party.x[i],s->party.y[i],0) &&
@@ -2304,12 +2307,19 @@ void btp_world_preview(const BtpResources *r,const BtpState *s,uint32_t f[BTP_PI
 {
     if (r->project && r->project->independent.loaded) {
         BtpState view=*s;view.mode=BTP_ACTIONS;view.campaign.ui=BTP_MENU_MAP;
+        if (s->event.large_world && (s->mode!=BTP_ACTIONS || s->campaign.ui!=BTP_MENU_MAP)) {
+            view.menu.map_x=s->campaign.world_x;view.menu.map_y=s->campaign.world_y;
+        }
         btp_independent_render(r,&view,f);return;
     }
     rectangle(f,0,0,320,200,0);
     const BtpScene *scene=btp_scene(r,s);
     if (scene) {
-        if (btp_art_world_map(r,s,f)) { text(r,f,8,8,btp_adventure(r)->worlds[btp_scene(r,s)->world-1].name,15);text(r,f,8,192,"Space: return to game",15);return; }
+        if (btp_art_world_map(r,s,f)) {
+            text(r,f,8,8,btp_adventure(r)->worlds[scene->world-1].name,15);
+            text(r,f,8,192,s->event.large_world ? "Arrows to move, space to exit." : "Space: return to game",15);
+            return;
+        }
         int scale=2,ox=(320-scale*scene->visual.width)/2,oy=(184-scale*scene->visual.height)/2;
         const BtpAdventure *a=btp_adventure(r);
         for (unsigned y=0;y<scene->visual.height;++y) for (unsigned x=0;x<scene->visual.width;++x) {

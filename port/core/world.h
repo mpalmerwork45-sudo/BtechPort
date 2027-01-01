@@ -19,6 +19,9 @@ void btp_world_mark(BtpState *state,unsigned sprite,int x,int y);
    sprite byte names the next frame; rendering uses the previously drawn one. */
 void btp_world_animate_marks(BtpState *state,int camera_x,int camera_y);
 int btp_world_seen(const BtpState *state,unsigned x,unsigned y);
+/* V4 overhead map, one pixel per world tile between the title and footer. */
+enum { BTP_ATLAS_WIDTH=320, BTP_ATLAS_HEIGHT=168 };
+int btp_atlas_center(int half_position,int extent,int visible);
 int btp_discovery_seen(const BtpState *state,unsigned bit);
 unsigned btp_world_mini(const BtpResources *resources,const BtpState *state,unsigned x,unsigned y);
 unsigned btp_world_device_direction(unsigned x,unsigned y);

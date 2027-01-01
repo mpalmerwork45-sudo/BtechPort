@@ -2,6 +2,12 @@
 #define BTP_FRONTEND_ART_H
 #include "data/resources.h"
 #include "core/game.h"
+#include "data/adventure.h"
+/* Entrances are owned by sectors. Their icons can overlap the camera
+   from a neighbouring sector. Returned coordinates use local half-tiles. */
+typedef struct { unsigned sector,door; } BtpDoorCursor;
+const BtpSceneEntrance *btp_art_next_door(const BtpAdventure *a,const BtpScene *scene,
+    BtpDoorCursor *cursor,int *x,int *y);
 int btp_art_draw(const BtpResources *resources,unsigned image,unsigned frame,int x,int y,
     int left,int top,int right,int bottom,uint32_t pixels[BTP_PIXELS]);
 int btp_art_sprite(const BtpResources *resources,unsigned slot,unsigned frame,int x,int y,

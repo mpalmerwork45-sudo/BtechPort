@@ -70,6 +70,14 @@ void btp_world_reveal(BtpState *s)
         if (at+16<2048) s->explored[at+16]|=(uint8_t)mask;
     }
 }
+int btp_atlas_center(int half_position,int extent,int visible)
+{
+    /* Menu positions are in half-tiles. One viewport radius in those
+       units equals the visible width in tiles. Center small planets. */
+    if (extent<=visible) return extent;
+    if (half_position<visible) return visible;
+    return half_position>2*extent-visible ? 2*extent-visible : half_position;
+}
 int btp_world_seen(const BtpState *s,unsigned x,unsigned y)
 {
     if (s->event.enabled && s->event.explore_width) {
