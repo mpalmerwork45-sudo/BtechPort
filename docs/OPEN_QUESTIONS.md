@@ -2,10 +2,11 @@
 
 ## M6 campaign work
 
-* Measure time to generate late checkpoints on a full two-planet campaign.
-  Batch 8 shares a setup within a run and regenerates it for each draft.
-  Review the authored choices for which a brief chapter setup is representative
-  once Batch 9 has persistent travel, settlement and repair history.
+* In [The Bell Run](TESTING.md#m6-batch-9), the focused refit and return
+  checks took 1.89 seconds including a shared 2,890-input setup through
+  travel, rescue, siege and settlement. Measure this again with a longer
+  campaign and several prior contracts. Which histories can be represented
+  by a short chapter setup without losing damage, discovery or supply state?
 * Extend [visual inspection](VISUAL_INSPECTION.md) to identify the topmost
   rendered object through effects and to trace native CHI, combat and menus.
   The current exploration trace identifies ground and candidate sprite pixels;
@@ -16,10 +17,10 @@
   verifies that the party can get there. The automatic search ranks
   plausible frontages. It cannot infer the writer's intended building.
 * How often do generated routes need custom travel, dialogue and economy
-  setup on a developed planet? The current two-job recipe begins near
-  dispatch without prior contract earnings. Measure a late-game district
-  with previous contracts and multiple valid arrivals in Batch 9. The Batch 8
-  Copper Line trial exercises early and late arrival at a single rescue post.
+  setup on a developed planet? Batch 9 covers a prior contract, two returns
+  six hours apart and a post-payment visit to the mine. The route author
+  supplied the bends, choices and economic expectations. Test whether a
+  district generator can derive those from an existing project.
 * Can a first-time player remember a route when winter or damage changes
   the landmarks? The [Batch 3 trial](TESTING.md#m6-batch-3) checks seams
   and follows a road from rendered pixels. Test human recognition with
@@ -28,11 +29,11 @@
   asset mix and many different pieces. The two-planet fixture allowed
   load-time composition. Dense terrain and quest content can also approach
   the parser budget even if the sector count fits.
-* Batch 5 preserves the condition, route position and repair progress of
-  named units and shows that repeatable reserves work through seven waves.
-  Measure supply costs, difficulty and repair scarcity over a longer siege.
-  The current wave slots and named unit budgets keep that prototype bounded.
-  [Copper Line verification](TESTING.md#m6-batch-5)
+* Is armour scarce enough to change player decisions? In Batch 9 the
+  computer won all 20 sampled watches with no refit between two consecutive
+  shifts. Mean armour loss per watch was 12.6 with Brass and 17.0 without.
+  Check manual play and longer deployments before tuning the costs or
+  drawing conclusions about campaign difficulty.
 * Playtest the provisional minute per half-step and minute per combat
   round over longer distances. Decide whether larger moving objects need
   multiple occupied tiles, intermediate interactions during fast-forward

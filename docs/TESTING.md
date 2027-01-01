@@ -1,5 +1,129 @@
 # Build, verification and original oracle — 2027-01-01
 
+## M6 Batch 9
+
+[Play and edit The Bell Run](BELL_RUN.md). The local commits are
+`ddba2cd` for short authored pilot names, `5d7f0f7` for the campaign,
+launcher and recipe, `bc31306` for editor, rendering and cross-platform
+checks, `1984733` for ordinary SDL replays and `e7a8aa5` for the CHI
+quest compatibility fix. No save format or engine version changed.
+All captures, route logs, generated packages and save
+files are local evidence.
+
+From a configured build with the local CHI 1.03 files and prepared caches,
+use fresh output paths. See the [Linux build](../README.md#build-and-run-on-linux)
+and [Windows build](../README.md#windows-build-and-run) for prerequisites.
+
+```sh
+env PATH=/usr/bin:/bin cmake --build build -j 4
+env PATH=/usr/bin:/bin cmake --build build-windows -j 4
+python3 tools/author.py recipe build --file examples/authoring/bell-run/recipe.json \
+  --output work/m6-b9-bell --check
+python3 tools/bell_verify.py --output work/m6-b9-proof --sdl --windows
+python3 tools/native_smoke.py --editor-bell-run-only
+python3 tests/test_bell_run.py
+python3 tests/test_chi_bridge.py
+python3 -m unittest discover -s tests -p 'test_[a]*.py'
+python3 -m unittest discover -s tests -p 'test_[c]*.py'
+python3 -m unittest discover -s tests -p 'test_[d-z]*.py'
+ctest --test-dir build -j 2 --output-on-failure
+python3 tools/windows_check.py --ctest -j 2
+python3 tools/chi_fidelity.py check --scenes-only
+python3 tools/reference_guard.py verify --manifest work/m6-b9-entry.json
+python3 tools/reference_guard.py verify
+```
+
+The extended check rebuilds the recipe, samples consecutive watches and
+times the focused cases. The optional SDL comparison was added and run
+against the same retained verification directory after the Wine pass.
+The command above combines both checks on a fresh run. Omit `--windows`
+without the Wine toolchain. The entry manifest is local to this checkout.
+
+**VERIFIED.** The clean CLI check took 11.421 seconds here. Two separate
+builds agreed on source revision
+`228ef43d5405dc531ec07b1248cdf806546a4c30d911e9ef8e37ff5fa5ba78ff`,
+package fingerprint
+`648f31981a3339aeb513f85814eb63791b44437f5c0101989327fc7fdd64b791`,
+input hashes, routes, metadata and gameplay files. The release check passed
+on 16 files. The 102 events had no graph diagnostics. Each of the two
+1,024 × 1,024 worlds has two towns. Between them the worlds use 33 distinct
+jigsaws. The scenario covers all six entrances.
+
+Nine checkpoints served seven routes. All 847 declared steps matched
+between the reconstructed paths and uninterrupted runs, including state
+hashes, actions, events, outcomes and exact final saves. Each directory
+`verification/case-<id>/from-start/` contains the ordinary inputs in
+`replay.actions`, a scenario, a report, event and combat logs, captures
+and a final save. The corresponding `from-checkpoint/` holds the resumed run.
+
+| Route | Result | From start (inputs) | After loading (inputs) |
+| --- | --- | ---: | ---: |
+| `early` | Watch and packet unavailable before the contract, hire still offered | 116 | 115 |
+| `crew` | Volunteers restore Brass by round three, payment, salvage, refit, rearm and crossing the gap both ways | 2,985 | 95 |
+| `steel` | Six hours later, Brass disabled, two racks, refit and second victory in the Jenner | 4,592 | 2,265 |
+| `retreat` | Withdrawal leaves the gap open and reserves spent, followed by a successful retry | 2,948 | 2,480 |
+| `reserve` | Last rack spent on the Hawk, reserves exhausted, another watch with a fresh scout | 6,468 | 3,612 |
+| `return` | Revisit the rescued mine and return with the Jenner, ruined mill and breach retained | 3,284 | 394 |
+| `decline` | Wait at the pump, fail to book the return passage, resume the rescue choice | 406 | 168 |
+
+The focused `crew` and `return` cases took 1.8909 seconds including six
+shared setup stages of 2,890 inputs in total. The two tails used 489
+more. The verification pass also ran 20 combinations of `crew`, `steel`,
+`retreat` and `reserve` at 5 through 9 rounds, starting funds 100, gross
+pay 1,000 and repair cost 400. All passed. This parameter sweep preceded
+the editor key-order fix and is recorded in `work/b9-sample.log`.
+
+**VERIFIED, ordinary input and presentation.** The standalone headless game
+recreated each scenario's save and final frame from the 20,799 actions
+alone. SDL with dummy drivers recorded exactly those inputs plus its five
+trailing idle ticks per run. Replaying the recorded length matched final
+state, frame and save bytes in all seven cases. Comparing at different
+lengths changes animation and clock state. The Windows runner under Wine
+matched Linux on all fourteen uninterrupted and resumed runs, including
+step hashes, inputs, event and combat traces, save bytes and 213 PPM frames.
+
+The pixel test projects the two tanks and both dishes through the actual
+camera. Each 16 × 16 crop matched the indexed drawing on both trips.
+The mill crop changed on the return trip. The area after Kel's name is
+clear. Previously the native fallback left part of Jason visible. The first
+fix hid Jason in an imported CHI campaign with optional quests loaded
+before the native party was initialised. The new regression test failed
+on that revision. Checking which story is active restored the complete
+opening frame in both editions, including the Windows Original under Wine.
+
+In an isolated Xvfb session the launcher created a private copy, started
+the SDL game, accepted Space, Up and F5, quit, then continued the quicksave.
+The editor opened Bellwater, redirected the first rescue choice, saved,
+reopened, used Undo, saved and reopened again. It compared all three
+linked routes, rebuilt identical files and played the project. The launcher
+save was unchanged. See `work/bell-run-gui-report.json`.
+
+**APPROXIMATE balance.** Both paths used seeds 11223583, 2213581, 404657,
+510506 and 912345. In two consecutive seven-round watches per seed,
+computer control won 10/10 with Brass and 10/10 without Brass. Neither
+branch used a refit. Mean armour loss per watch was 12.6 and 17.0
+respectively, with zero structure loss on both. Human difficulty remains
+unmeasured.
+
+**Limits.** The analyser issued `navigation.budget` for each world after
+262,144 positions. The successful walks prove the chosen paths. Other
+approaches can remain untested. **INFERRED** from the surviving landmarks,
+the turns should be recognisable. **UNKNOWN** until Batch 10 are first-time
+navigation, real-time pacing and sound order. Wine does not verify a native
+Windows desktop session.
+
+**Regression checks.** The initial 600 Python tests passed in four groups
+(86 + 7 + 207 + 300), as did 95 Linux and 95 Windows/Wine CTests and 48
+Original/Updated reference scene checks. After adding the mixed-campaign
+test and rebuilding both targets, all 10 bridge tests and 7 Bell Run tests
+passed, bringing the total to 601 distinct Python tests. All 48 reference
+scenes and five targeted CTests passed again. The Windows headless player
+also reproduced the `crew` route's final frame and save bytes from the
+recorded actions. The entry manifest matched all
+1,287 entries in both reference trees. The historical manifest still differs
+only in `UnBattletech/.git` and `UnBattletech/.git/config`, both pre-existing.
+The owner's three modified Last Beacon JSON files retained their entry hashes.
+
 ## M6 Batch 8
 
 Local commits `4ee3f0c`, `1ed7a6b` and `eda66d0` add campaign route comparisons

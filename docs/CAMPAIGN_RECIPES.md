@@ -1,5 +1,10 @@
 # Recorded campaigns and offline authoring
 
+For a two-planet campaign, use [The Bell Run](BELL_RUN.md). Its recipe
+builds an editable world and story, a compiled game and seven playable
+routes. The launcher creates an editable copy on first use. The following
+guide covers the separate Greybank recipe and its district workflow.
+
 **Greybank Dispatch** is the AI8 demonstration: five local maps, a service
 depot, two alternative opening contracts, a timed relay defence and a convoy
 escort. Select **Greybank Dispatch (campaign)** in the launcher to play or edit

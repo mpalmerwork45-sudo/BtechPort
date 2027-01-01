@@ -5,8 +5,9 @@
 On this checkout, double-click **BtechPort.desktop** to open **BattleTech
 Construction Kit**. The launcher has **New game**,
 **Continue quicksave**, **Open editor**, **Unit Library** and **New project**.
-Choose Original, Updated, BattleTech demo, Vehicle proving ground, Independent
-demo, or a custom project folder. No command arguments are needed.
+Choose Original, Updated, a demo, a campaign or a custom project folder.
+No command arguments are needed. [The Bell Run](BELL_RUN.md) creates your
+own editable two-planet project on first use and keeps it for later plays.
 
 The portable entry points are **BtechPort** on Linux and **BtechPort.cmd** or
 **BtechPort.pyw** on Windows. They locate their own repository directory.

@@ -41,6 +41,11 @@ project. **Build application** builds the local executables; **Player setup**
 sets the original files if needed. The independent demos run without them.
 See the [launcher and Unit Library guide](docs/UNIT_LIBRARY_AND_LAUNCHER.md).
 
+To try the new two-planet adventure, select **The Bell Run (campaign)** and
+**New game**. Walk north to the brass sign at Bellwater dispatch. **Open
+editor** opens your own copy of the same campaign. It uses your local CHI
+DOS 1.03 resources. [Play, edit or rebuild The Bell Run](docs/BELL_RUN.md).
+
 The Construction Kit now includes service-building templates, a connected event
 graph and quest journal, saved playtest checkpoints, building stamps, layered
 pixel editing, generated jigsaw worlds, named animation actions and individual

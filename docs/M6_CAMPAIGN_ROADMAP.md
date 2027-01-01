@@ -1,6 +1,6 @@
 # M6 campaign architecture and production roadmap
 
-**Batches 1–8 delivered on 2027-01-01.** Runtime 0.6.0 supports
+**Batches 1–9 delivered on 2027-01-01.** Runtime 0.6.0 supports
 continuous 1,024 × 1,024 worlds, walkable settlements and independent
 exploration history. New campaigns can use the CHI presentation and combat
 engine with their own story and content. Try [The Last Freight](LIVING_WORLDS.md)
@@ -11,6 +11,8 @@ Use [visual inspection](VISUAL_INSPECTION.md) to compare the district with
 checkpoint captures from the player.
 Use [campaign routes and Narrative](CAMPAIGN_ROUTES.md) to change and test a
 story branch from a shared saved scene.
+Play or edit [The Bell Run](BELL_RUN.md) to try those systems together
+across two planets, from Bellwater dispatch to a mine rescue and back.
 
 Use [Campaign rules](CAMPAIGN_RULES.md) to inspect or change a project,
 the [CHI style guide](CHI_STYLE_GUIDE.md) to prepare references, and
@@ -35,8 +37,8 @@ status and a proposed next action at every batch handoff.
 | 6 | M6f AI production tools | Astra 6.3 | Max | Complete for the district trial |
 | 7 | M6g visual inspection tools | Terra 6.1 | XHigh | Complete for the inspection trial |
 | 8 | M6h automated testing and M6i narrative editor | Sol 6.2 | XHigh | Complete for the route trial |
-| 9 | M6j demonstration campaign | Astra 6.3 | Max | Next |
-| 10 | Visual gameplay acceptance | Terra 6.1 | XHigh | Planned |
+| 9 | M6j demonstration campaign | Astra 6.3 | Max | Complete for The Bell Run |
+| 10 | Visual gameplay acceptance | Terra 6.1 | XHigh | Next |
 | 11 | Independent architecture and compatibility audit | Astra 6.3 | Max | Planned |
 
 When splitting batches, use the following assignments. Reviews are recommendations.
@@ -272,21 +274,33 @@ failing assertions, used Undo and rebuilt the original trial content.
 The [authoring workflow](CAMPAIGN_ROUTES.md) and
 [verification record](TESTING.md#m6-batch-8) describe the evidence.
 
-## Work after Batch 8
+## Batch 9. The Bell Run
 
-### Batches 9 through 11. Playable proof and acceptance
+**M6j, verified for the demonstration.** The [playable campaign](BELL_RUN.md)
+connects four settlements on two continuous worlds. Kel hires a Jenner, earns
+a freight payment, travels to Morrow and chooses how to bring six miners out.
+The return road leads past familiar tanks to a ruined mill. A Phoenix Hawk
+loan, one or two repair racks and a named defender carry those choices into a
+repeatable siege. The breach persists. Kel can claim pay and salvage and keep
+playing, including another journey to the mine.
 
-**M6j.** Deliver a small original campaign before scaling content. Demonstrate
-a paid delivery in a loaned unit, a rescue with more than one outcome, a
-changed settlement, travel to a second planet and navigation by remembered
-landmarks. Include one short repeatable siege with scarce repairs, a persistent
-breach and a return along the same route. Leave the party playable afterward.
-Verify through a clean recipe build, editor round trip and ordinary inputs.
+The recipe reproduced a clean build. The editor saved a branch change,
+reopened it and restored the original with Undo. Seven routes matched through
+ordinary SDL inputs, checkpoint comparisons and Windows replay under Wine.
+[Checks and limitations](TESTING.md#m6-batch-9) include two incomplete
+world searches and the five-seed combat sample. Human recognition of the
+landmarks remains open.
+
+## Work after Batch 9
 
 **Batch 10.** Inspect uninterrupted play at native scale and integer zoom.
 Review UI, motion, art direction, readability, encounter pacing, audio order
 and transitions against local CHI evidence. Play an unfamiliar route and
-record both successes and deviations. Keep all captures private.
+record both successes and deviations. First try The Bell Run from dispatch
+through payday without opening the route hints. Record wrong turns, missed
+entrances and whether a player can use the tank and dish landmarks on the
+return journey. Check a manual watch as well as computer control. Keep all
+captures private.
 
 **Batch 11.** Independently review file formats, memory, simulation determinism,
 version gates, migration, ownership, private asset handling, regression evidence

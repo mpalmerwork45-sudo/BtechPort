@@ -1,5 +1,21 @@
 # Project status — 2027-01-01
 
+## M6 Batch 9
+
+**VERIFIED for [The Bell Run](BELL_RUN.md).** Select **The Bell Run
+(campaign)** in the launcher for an editable two-planet rescue and siege.
+Use **New game** or **Open editor** with local CHI 1.03 resources. The
+story follows four settlements along two roads. Both rescue outcomes,
+changes to the mill and wall, limited refits, retreat, salvage and continued
+play passed seven routes through the native game. Rebuilding after Undo
+reproduced the original. A rendering fix also removes stray letters after
+short authored pilot names. Original and Updated retained all 48 checked
+scenes. [Verification](TESTING.md#m6-batch-9)
+
+Next is [Batch 10](M6_CAMPAIGN_ROADMAP.md#work-after-batch-9), covering
+uninterrupted play, navigation by sight, UI, motion, sound and pacing.
+The remote wilderness on each world contains terrain with no extra missions.
+
 ## M6 Batch 8
 
 **VERIFIED for the route trial.** [Campaign routes](CAMPAIGN_ROUTES.md) share
