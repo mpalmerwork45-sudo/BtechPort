@@ -135,8 +135,9 @@ message as well as the words. The player is still making tactical inputs.
 | 56,118–56,402 | Orders and movement continue among ruins. This route withdraws. | Getting out alive is a meaningful outcome. |
 | 56,403–56,406 | Overheard voices disagree about survivors. Jason makes a practical decision. The map returns with the machine. | A family question and the Starport give freedom a direction. |
 
-The imported mission sets [four Jenners](CHI_MISSION_AUTHORING.md), a change of terrain after the
-third message and retention of the loan on escape. See
+The imported mission sets [four Jenners](CHI_MISSION_AUTHORING.md), a
+change of terrain after the third message and retention of the loan on
+escape. See
 [mission handling](../port/core/game.c) and [world composition](../port/core/world.c).
 The third message and the later explicit observation of the damage are
 separate beats. Announcing everything in a briefing would lose the

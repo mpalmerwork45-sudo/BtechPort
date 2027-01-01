@@ -1,4 +1,18 @@
-# Project status — 2027-01-01
+# Project status — 2027-01-02
+
+## Direction for new games
+
+Start with [Making a new BattleTech adventure](GAME_DIRECTION.md). The
+[gameplay study](CHI_GAMEPLAY_STUDY.md) follows the original story through
+the ending. The [art guide](CAMPAIGN_ART.md) explains how to build distinct
+streets, rooms and machines and how to investigate mismatches.
+[Two original music studies](music/README.md) are available for listening.
+
+**VERIFIED locally.** See [study checks](TESTING.md#campaign-design-study).
+The proposed opening was rehearsed in a disposable copy. Games, saves,
+editor and runtime are unchanged. The longer campaign should earn its
+length with new decisions and consequences. Leave out extended mandatory
+puzzle sequences.
 
 ## M6 Batch 12
 

@@ -1,4 +1,36 @@
-# Build, verification and original oracle — 2027-01-01
+# Build, verification and original oracle — 2027-01-02
+
+## Campaign design study
+
+**VERIFIED locally** against entry revision `1f2e5a2`. See the
+[study and replay instructions](CHI_GAMEPLAY_STUDY.md#reproduce-the-observations).
+This was a documentation, music and observation pass. No player changes.
+
+* Verified 48 replay comparisons across both built-in editions and fresh
+  imports, with a local index of 1,492 references. Separate DOSBox sessions
+  used a disposable copy, 10,000 cycles, option 3 for graphics and disk
+  and no imported saves. Both opening cards matched the player in RGB.
+  The first-time question, party indicators and audience layout differed.
+* Reached the imported Original ending after 75,573 inputs. The same
+  route split into 50 pieces across saves reproduced the uninterrupted
+  final JSON, frame and save exactly. The credit shortcut was used twice.
+  Coverage was 17 of 26 building programs with zero reported faults or
+  unresolved observations. This route leaves other branches untested.
+* Compared two authored games, checked three deliberate visual defects
+  in nine inspection frames and tested the proposed writing in a private
+  Cinder copy. Tested arrival, entry, optional weighing dialogue, terms,
+  acceptance and cancellation. Staged the garage and reunion separately.
+* Both music studies decode to 56 seconds of 48 kHz stereo audio in WAV
+  and MP3. The local illustrated report loaded all 110 images and both
+  cues in Chrome. Checked inspection zoom, the map comparison, links
+  and desktop and narrow layouts. The linked edition is at
+  `work/chi-direction/index.html`. The self-contained edition at
+  `work/chi-direction/BattleTech-Field-Notes.html` embeds the handbook,
+  images and MP3s. Verified playback and switching between both cues.
+  Both reports stay private because they use locally supplied material.
+* All 1,287 reference entries match the start-of-study manifest.
+  The historical guard retains the two previously recorded differences
+  at `UnBattletech/.git` and `UnBattletech/.git/config`.
 
 ## M6 Batch 12
 

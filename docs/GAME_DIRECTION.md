@@ -14,8 +14,8 @@ the same game.
 
 This is creative direction for **new campaigns**. The original and
 Updated games keep their own behaviour. The examples below are proposals.
-No new plot, artwork, balance changes or soundtrack have been installed
-in a playable campaign by this study.
+The writing rehearsal used a private test copy. Shipped campaigns,
+their artwork, balance and soundtracks are unchanged.
 
 ## What the player should feel
 

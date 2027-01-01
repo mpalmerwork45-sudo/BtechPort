@@ -1,4 +1,16 @@
-# Open questions — 2027-01-01
+# Open questions — 2027-01-02
+
+## A new adventure
+
+* In the [first journey](GAME_DIRECTION.md), can a fresh player identify
+  the problem, navigate by ordinary landmarks, recognise a place on the
+  return trip and act on a changed situation without a walkthrough?
+  Which stretches are anticipation and which are repeated labour?
+* For the first finished scene, measure what the authored presentation
+  still needs in the player. Candidates include optional music playback
+  with interruption, party context in conversations and a custom ending.
+  Audition [the score](music/README.md) alongside a new title painting.
+  The current demos remain separate from any future campaign choice.
 
 ## M6 campaign work
 
