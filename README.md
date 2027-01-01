@@ -4,6 +4,11 @@ The editor and desktop launcher are named **BattleTech Construction Kit**. They
 create and edit game packages for the BtechPort player, including maps, events,
 artwork and shared Unit and Construction Libraries.
 
+**Writing a new adventure?** Start with the [campaign design brief](docs/GAME_DIRECTION.md).
+Read the [gameplay study](docs/CHI_GAMEPLAY_STUDY.md) for the original's
+story and screen design, follow the [map and drawing guide](docs/CAMPAIGN_ART.md)
+and listen to [two original music studies](docs/music/README.md).
+
 **Project → Campaign rules** sets the starting
 combat rules, movement and presentation for an authored game. See
 [campaign rules and saves](docs/CAMPAIGN_RULES.md), the

@@ -1,5 +1,9 @@
 # CHI style guide and local reference library
 
+Use the [gameplay study](CHI_GAMEPLAY_STUDY.md) for scene comparisons,
+[art and map direction](CAMPAIGN_ART.md) for drawing procedures and
+the [campaign design brief](GAME_DIRECTION.md) for story, tone and review.
+
 **Visual authority.** Use the player's supplied DOS 1.03 files, the original
 executable observations and the native renderer. Evaluate new material inside
 a 320×200 game frame. Concept art and campaign sketches communicate landmarks,

@@ -1,5 +1,11 @@
 # Authoring games with commands
 
+For a new BattleTech game read the [campaign brief](GAME_DIRECTION.md)
+before planning areas or writing events. Use the [gameplay study](CHI_GAMEPLAY_STUDY.md)
+and [drawing guide](CAMPAIGN_ART.md) to review the first playable trip.
+The recipes below demonstrate working systems. Choose the visual standard
+from the original game and the new story's needs.
+
 For an editable two-planet chapter with a planned production budget, start
 with [The Cinder Line](CINDER_LINE.md#edit). Its v5 source uses 17 people,
 12 shop inventories, two contracts and nine tested routes. Run

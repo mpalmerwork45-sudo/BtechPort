@@ -2,6 +2,10 @@
 
 ## Chapter one · Dead Weight
 
+The [campaign design brief](GAME_DIRECTION.md) and [art direction](CAMPAIGN_ART.md)
+explore an alternative opening and four new arrivals. Those pages are
+creative proposals. The play instructions here describe the current chapter.
+
 An ore train rolls into Weighhouse without its driver. The freight
 company says eleven railway workers came home in a sealed car. Pell has
 weighed the car. It's empty.
