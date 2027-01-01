@@ -58,7 +58,7 @@ def main():
         print(rows[-1],flush=True)
     (ROOT/'tests/fixtures/speaker-events-primary.txt').write_text('\n'.join(rows)+'\n')
     (ROOT/'tests/fixtures/speaker-events-primary.json').write_text(json.dumps(dict(
-        executable_sha256=EXE_SHA,snapshot=str(SNAP),programs=details,
+        executable_sha256=EXE_SHA,snapshot=SNAP.relative_to(ROOT).as_posix(),programs=details,
         boundaries=['18105/18378 tone delay entry','187F:00A9 actual noise LOOP inputs'],
         comparison='Ordered tone divisors, speaker noise levels and nominal periods for all eighteen isolated programs.',
         timing='Calibration 2; nominal 8 MHz 8088. Tone loops are executed by the original timing oracle; noise LOOP/caller clocks use the existing documented model.',

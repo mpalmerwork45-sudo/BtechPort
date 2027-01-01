@@ -22,12 +22,16 @@ def asset_report(doc):
         images=[dict(id=i['id'],name=i['name'],kind=i['kind'],frames=len(i['frames']),
                      origin='Independent placeholder; reconstruct the original base locally' if digest(i['frames'])==placeholders.get(i['id']) else 'Copy of original artwork; original rights still apply' if i['name'].startswith('Original sprite') or original_source(sources.get(i['id'])) else 'Package pixels; consult source documents',
                      source=sources.get(i['id'])) for i in doc.art['images']],
-        source_documents=[p.name for p in doc.root.iterdir() if p.is_file() and (p.suffix.lower()=='.md' or 'SOURCE' in p.name)],
+        source_documents=sorted(p.name for p in doc.root.iterdir() if p.is_file() and (p.suffix.lower()=='.md' or 'SOURCE' in p.name)),
         note='Dependency/provenance inventory, not a license clearance. Original game assets must be supplied separately.')
 
 def copy_file(source,target,inventory):
     source,target=Path(source),Path(target);target.parent.mkdir(parents=True,exist_ok=True)
-    shutil.copy2(source,target);inventory.append(dict(path=str(target),source=str(source.resolve())))
+    # Preserve useful origins without publishing a developer's home directory,
+    # username or the location behind a local dependency symlink.
+    path=source.absolute()
+    origin=path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else 'System dependency/'+path.name
+    shutil.copy2(source,target);inventory.append(dict(path=str(target),source=origin))
 
 def copy_tree(source,target,inventory):
     source=Path(source)
@@ -139,10 +143,13 @@ def package(output,platform='linux',python_runtime=None):
                 if name in replacements:
                     target=stage/p;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(replacements[name])
                     inventory.append(dict(path=str(target),source='Validated public project; original-derived pixels excluded'))
+                elif p.parts[0] in ('examples','content'):
+                    # Standalone recipes and catalogues can have local edits
+                    # too. They are outside the project.json reference lists.
+                    target=stage/p;target.parent.mkdir(parents=True,exist_ok=True)
+                    target.write_bytes(subprocess.check_output(['git','show',':'+name],cwd=ROOT))
+                    inventory.append(dict(path=str(target),source=name))
                 else:copy_file(ROOT/p,stage/p,inventory)
-        # Also include new delivery tools before their first incremental commit.
-        for name in ('delivery.py','save_migration.py','delivery_gui.py','runtime_probe.py'):
-            if (ROOT/'tools'/name).exists():copy_file(ROOT/'tools'/name,stage/'tools'/name,inventory)
         folder=ROOT/('build-windows' if platform=='windows' else 'build');suffix='.exe' if platform=='windows' else ''
         for name in ('btech-port','btech-headless','btp-project','btp-author-playtest','btp-author-analyze'):copy_file(folder/(name+suffix),stage/'build'/(name+suffix),inventory)
         if platform=='linux':requirements=linux_runtime(stage,inventory)
@@ -170,6 +177,8 @@ def package(output,platform='linux',python_runtime=None):
         (stage/'ASSETS.json').write_text(json.dumps(reports,indent=2)+'\n')
         cli='Author' if platform=='linux' else 'Author.cmd'
         (stage/'START-HERE.txt').write_text('BattleTech Construction Kit\n\nRun '+('ConstructionKit' if platform=='linux' else 'ConstructionKit.cmd')+' to open the launcher.\n\n'+'\n'.join(requirements)+'\n\nOriginal CHI assets are not included. Beacon demo and Vehicle lab run independently.\nSource and build instructions: README.md; licenses: LICENSE and licenses/.\n\n'
+            +'To play The Bell Run, set Original game folder in Player setup to your DOS 1.03 folder.\n'
+            +'Choose The Bell Run (campaign) and New game. See docs/BELL_RUN.md for controls and directions.\n\n'
             +'Offline authoring CLI: '+cli+' capabilities\n'+cli+' recipe list\n'
             +'Recipes and one-command generate/check/play: docs/CAMPAIGN_RECIPES.md\n'
             +'External AI applications use the same JSON CLI or explicitly opened local editor session. No account, model or network is required.\n')
@@ -190,7 +199,7 @@ def package(output,platform='linux',python_runtime=None):
 
 def archive(output,platform):
     """Archive only inventoried deliverables, excluding later caches/saves."""
-    import tarfile,zipfile
+    import gzip,tarfile,zipfile
     output=Path(output);report=json.loads((output/'DISTRIBUTION.json').read_bytes())
     names=[v['path'] for v in report['files']]+['DISTRIBUTION.json']
     # Runtime caches/saves created after a kit was tested are intentionally
@@ -202,12 +211,24 @@ def archive(output,platform):
         if path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest()!=row['sha256']:raise EditorError('Changed inventoried deliverable: '+row['path'])
         check_payload(row['path'],path.read_bytes(),signatures)
     target=output.with_name(output.name+('.zip' if platform=='windows' else '.tar.gz'))
+    # Equal inventories and install names should give identical archives.
+    # Do not put the builder's uid, login, wall clock or umask in a release.
     if platform=='windows':
-        with zipfile.ZipFile(target,'x',compression=zipfile.ZIP_DEFLATED) as bundle:
-            for name in names:bundle.write(output/name,str(Path(output.name)/name))
+        with zipfile.ZipFile(target,'x') as bundle:
+            for name in names:
+                entry=zipfile.ZipInfo(output.name+'/'+name)
+                entry.create_system=3
+                entry.external_attr=0o100644<<16
+                bundle.writestr(entry,(output/name).read_bytes(),compress_type=zipfile.ZIP_DEFLATED)
     else:
-        with tarfile.open(target,'x:gz') as bundle:
-            for name in names:bundle.add(output/name,arcname=str(Path(output.name)/name),recursive=False)
+        with target.open('xb') as file,gzip.GzipFile(filename='',fileobj=file,mode='wb',mtime=0) as stream, \
+                tarfile.open(fileobj=stream,mode='w') as bundle:
+            for name in names:
+                path=output/name
+                entry=tarfile.TarInfo(output.name+'/'+name)
+                entry.mode=0o755 if path.stat().st_mode & 0o111 else 0o644
+                entry.size=path.stat().st_size
+                with path.open('rb') as source:bundle.addfile(entry,source)
     from release_guard import archive as inspect_archive
     inspect_archive(target);return target
 

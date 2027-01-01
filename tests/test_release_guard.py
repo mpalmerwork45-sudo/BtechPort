@@ -5,6 +5,11 @@ from editor_model import EditorError,encoded
 from release_guard import inspect_files,directory,archive,check_payload
 
 class ReleaseGuardTests(unittest.TestCase):
+    def test_renamed_saves_stay_private_in_every_profile(self):
+        for tag in (b'BTS1',b'BTU1',b'BTU2',b'BTG1'):
+            with self.subTest(tag=tag),self.assertRaisesRegex(EditorError,'Private saved game'):
+                inspect_files({'notes/trace.dat':tag+bytes(1024)})
+
     def test_renamed_caches_and_private_documents_reject(self):
         for name,data in [('picture.dat',b'BTCCoriginal'),('source.json',encoded(dict(format='btp-chi-scripts-v1',programs=[]))),('nested.json',encoded(dict(other=dict(origin='unknown',frames=[]))))]:
             with self.subTest(name=name):

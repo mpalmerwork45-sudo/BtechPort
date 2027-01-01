@@ -24,6 +24,10 @@ def known():
 def check_payload(name,data,signatures=None):
     raw,pixels=signatures or known()
     if len(data)>MAX_FILE:raise EditorError('Distribution file exceeds 64 MiB: '+name)
+    # A copied slot can lose its .btp suffix when attached to a bug report.
+    # Keep progress private in both staged files and complete archives.
+    if data[:4] in (b'BTS1',b'BTU1',b'BTU2',b'BTG1'):
+        raise EditorError('Private saved game in distribution: '+name)
     if hashlib.sha256(data).hexdigest() in raw or data[:4] in (b'BTTA',b'BTCC',b'BTW3'):
         raise EditorError('Original-game file/cache in distribution: '+name)
     if not name.endswith('.json'):return

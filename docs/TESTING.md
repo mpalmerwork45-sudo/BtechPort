@@ -4215,7 +4215,7 @@ terrain fire and owned-mech services remain unverified/unimplemented; see
 
 ## Native commands
 
-Run from `/home/mpalmer/BtechPort`:
+Run these commands from the checkout root.
 
 ```sh
 ./scripts/build.sh

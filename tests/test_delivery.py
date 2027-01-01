@@ -1,13 +1,41 @@
-import copy,json,os,struct,subprocess,sys,tempfile,unittest
+import copy,hashlib,json,os,struct,subprocess,sys,tarfile,tempfile,unittest
 from unittest.mock import patch
 from types import SimpleNamespace
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'tools'))
 from editor_model import create_project,ProjectDocument,EditorError
 from save_migration import compatible,migrate
-from delivery import asset_report,write_launchers
+from delivery import archive,asset_report,copy_file,write_launchers
 
 class DeliveryTests(unittest.TestCase):
+    def test_archive_repeats_across_paths_dates_and_profiles(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            for platform in ('linux','windows'):
+                archives=[]
+                for index in (1,2):
+                    kit=root/platform/str(index)/'Kit with spaces'
+                    inventory=[]
+                    copy_file(ROOT/'tools/delivery.py',kit/'Author',inventory)
+                    self.assertEqual(inventory[0]['source'],'tools/delivery.py')
+                    tool=kit/'Author'
+                    tool.chmod(0o755)
+                    data=tool.read_bytes()
+                    report=dict(files=[dict(path='Author',bytes=len(data),sha256=hashlib.sha256(data).hexdigest())])
+                    (kit/'DISTRIBUTION.json').write_text(json.dumps(report))
+                    # Changes to the live profile and filesystem times are
+                    # irrelevant when re-packing a tested distribution.
+                    (kit/'slot.btp').write_bytes(b'BTG1'+bytes(index))
+                    for path in kit.iterdir():os.utime(path,(1000000000*index,)*2)
+                    result=archive(kit,platform)
+                    archives.append(result.read_bytes())
+                    if platform=='linux':
+                        with tarfile.open(result) as bundle:
+                            entry=bundle.getmember('Kit with spaces/Author')
+                            self.assertEqual(entry.mode,0o755)
+                            self.assertFalse(entry.uname or entry.gname)
+                self.assertEqual(*archives)
+
     def test_packaged_probe_rejects_missing_reports_and_preserves_old_evidence(self):
         from packaged_smoke import run
         with tempfile.TemporaryDirectory() as tmp:
