@@ -192,6 +192,20 @@ def load_original_animations(validator: Path, data: Path, project=False):
         raise EditorError('The shared tool returned invalid terrain animation data. Rebuild btp-project.') from exc
 
 
+def overhead_colors(document):
+    """Authored mini_color values are display indices, including for CHI art."""
+    from art_editing import DEFAULT_COLORS
+    presentation = document.manifest.get("presentation")
+    palette = json.loads(document.snapshot[presentation])["palette"] if presentation else DEFAULT_COLORS
+    colors = {}
+    for tile in document.adventure["tiles"]:
+        # Keep drafts with invalid indices inspectable until validation.
+        index = tile.get("mini_color")
+        valid = type(index) is int and 0 <= index < len(palette)
+        colors[tile.get("key", tile["id"])] = "#" + palette[index] if valid else "#ff00ff"
+    return colors
+
+
 def _package_tiles(document) -> TileSet:
     try:
         art = json.loads(document.snapshot[document.manifest["presentation"]])

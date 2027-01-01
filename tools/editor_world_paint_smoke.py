@@ -4,7 +4,8 @@ def run(env,work):
     from pathlib import Path
     from tkinter import messagebox
     from unittest.mock import patch
-    from PIL import ImageGrab
+    from PIL import Image,ImageGrab
+    from chi_fidelity import checkpoint
     from chi_import import import_campaigns
     from chi_spatial import data,resolved_jigsaw,find
     from editor_model import ProjectDocument,encoded
@@ -49,6 +50,28 @@ def run(env,work):
                 assert [int(v.split(' ',1)[0]) for v in world.level_choice.cget('values')]==[0,16,32,48,64]
                 world.level.set('80');assert world.level_choice.get()=='80 (advanced)';world.level.set('32')
                 screenshot('world-paint-tinyland.png');checks.append('Actual native TINYLAND overview and indexed detailed tiles')
+                # Use the initial Citadel reveal as the mask. Compare entire
+                # discovered blocks, including black pixels and town joins.
+                _,state,_,errors=checkpoint([root/'build/btech-headless','--project',document.root],'overhead',folder)
+                assert not errors
+                cx,cy=state['map_center']
+                ox,oy=64*min(11,max(0,cx//128-2)),64*min(13,max(0,cy//128-1))
+                px,py=cx//2-ox,cy//2-oy
+                frame=Image.open(folder/'scene.ppm')
+                frame.save(work/'world-paint-overhead.png')
+                reference=world.mini.crop((ox,oy,ox+320,oy+192))
+                reference.save(work/'world-paint-unmasked.png')
+                count=0
+                for y in range(0,192,8):
+                    for x in range(0,320,8):
+                        if not frame.crop((x,y,x+8,y+8)).getbbox():continue
+                        for j in range(y,y+8):
+                            for i in range(x,x+8):
+                                if px<=i<px+2 and py<=j<py+2:continue
+                                assert frame.getpixel((i,j))==reference.getpixel((i,j)),(ox+i,oy+j)
+                                count+=1
+                assert count==36*64-4,count
+                checks.append(f'{count} revealed overhead pixels match the imported editor outside the player dot')
                 show(world);world.level.set('48');world.shape.set('Line');brush(world,'Terrain')
                 gesture(world,(1,1),(25,1));assert {tuple(v['at']) for v in data(document)['world']['terrain']}=={(0,0),(1,0),(2,0),(3,0)}
                 assert all(v['level']==48 for v in data(document)['world']['terrain'])

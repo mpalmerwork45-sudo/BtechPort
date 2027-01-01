@@ -27,8 +27,12 @@ def source_definition(document,sheet,graphic):
         # CHI's terrain bands (also used by core collision) supply a useful
         # default for previously unregistered atlas cells. Project overrides
         # above win; authors can refine individual building/entrance tiles.
-        terrain='wall' if graphic>=85 else 'water' if 0<graphic<16 else 'rough' if 16<=graphic<32 else 'woods' if 32<=graphic<64 else 'clear'
-    return dict(sheet=sheet,graphic=graphic,terrain=terrain,mini_color=2)
+        terrain='wall' if graphic>=85 else 'water' if graphic<16 else 'rough' if graphic<32 else 'woods' if graphic<64 else 'clear'
+    # Suggested display indices for newly picked art. Existing definitions,
+    # including native CHI's own miniature table, take precedence above.
+    mini={'wall':8,'water':1,'rough':6,'woods':10}.get(terrain,2)
+    if sheet in ('chi:land','chi:destroyed') and isinstance(graphic,int) and graphic in (69,70,71,72,73,75,76,77,78,81):mini=8
+    return dict(sheet=sheet,graphic=graphic,terrain=terrain,mini_color=mini)
 
 
 def check_budget(art,adventure):

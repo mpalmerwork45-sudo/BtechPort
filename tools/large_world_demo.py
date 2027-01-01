@@ -23,16 +23,24 @@ def tile_id(name,chi):
     return 'frontier:'+CHI_TILES[name] if chi else 'beacon:'+name
 
 
-def template(output, validator=VALIDATOR, chi=False):
+def template(output, validator=VALIDATOR, chi=False, *, package_id='world-lab', title='World Lab'):
     base='adventure-demo' if chi else 'beacon-demo'
-    doc=create_project(ROOT/'examples'/base,output,'world-lab','World Lab',validator)
+    doc=create_project(ROOT/'examples'/base,output,package_id,title,validator)
     adventure=copy.deepcopy(doc.adventure)
     upgrade(adventure)
+    if chi:
+        # Use a through road and a roof centre.
+        # The older template used a building shadow and an outside corner.
+        for tile in adventure['tiles']:
+            if tile['id']=='frontier:road':tile.update(graphic=70,mini_color=8)
+            if tile['id']=='frontier:roof':tile['graphic']=182
+        adventure['tiles'].append(dict(id='lab:meadow',graphic=65,terrain='clear',sheet='chi:land',mini_color=10))
     grass,road,wall=(tile_id(name,chi) for name in ('grass','road','wall'))
     town=dict(id='lab:yard',name='Aster Yard',origin=[20,20],rows=[[grass]*24 for _ in range(24)],
               overlays=[dict(at=[9,6],rows=[[wall]*6 for _ in range(3)])],
               entrances=[dict(id='lab:shuttle',name='Shuttle to Boreal',at=[34,28],event='lab:outbound'),
                          dict(id='lab:workshop',name='Workshop',at=[18,36],event='lab:inside')])
+    if chi:town['rows'][14]=[road]*24
     interior=dict(id='lab:interior',name='Workshop',origin=[20,20],rows=[[road]*24 for _ in range(24)],
                   overlays=[],entrances=[dict(id='lab:exit',name='Exit workshop',at=[32,36],event='lab:outside')])
     adventure['maps']=[town,interior]
@@ -50,7 +58,7 @@ def template(output, validator=VALIDATOR, chi=False):
     adventure['start'].update(map='lab:yard',at=[12,28],event='lab:end',
         party=[dict(person=pilot['id'],mech='workshop:rook'),dict(person=other['id'],mech='none')])
     add_jigsaw(adventure,'lab',[[grass]*8 for _ in range(8)],'Open ground')
-    add_jigsaw(adventure,'lab',[[road]*8 for _ in range(8)],'Road surface')
+    add_jigsaw(adventure,'lab',[[road if not chi or y==2 else grass]*8 for y in range(8)],'Road surface')
     doc.replace_adventure(adventure)
     doc.save()
     return doc
@@ -82,11 +90,15 @@ def create(output, side=128, validator=VALIDATOR, chi=False):
     assign_city(a,'lab:yard',at=origin,world_id=first)
     for wi in (first,second):
         w=get_world(a,wi)
-        w['pieces'][origin[1]//8][origin[0]//8]='lab:jigsaw-2'
+        if chi:
+            # Continue the yard road across the jigsaw joins on either side.
+            w['pieces'][(origin[1]+14)//8]=['lab:jigsaw-2']*side
+        else:
+            w['pieces'][origin[1]//8][origin[0]//8]='lab:jigsaw-2'
         w['patches'].append(dict(at=[origin[0]+4,origin[1]+2],rows=[[tile_id('water',chi)]]))
     doc.replace_adventure(a)
     change_layout(doc,'lab:variant',source_id='lab:yard',name='Boreal Yard',world=second,at=origin,
-                  tiles={tile_id('grass',chi):tile_id('road',chi)})
+                  tiles={tile_id('grass',chi):'lab:meadow' if chi else tile_id('road',chi)})
     return doc, first, second, enable_travel(doc,'lab:variant')
 
 

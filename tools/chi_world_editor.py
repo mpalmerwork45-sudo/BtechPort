@@ -56,6 +56,8 @@ class ChiWorld:
         ttk.Label(controls,text='Brush size').pack(side='left');self.size=tk.StringVar(value='1');ttk.Combobox(controls,textvariable=self.size,values=['1','2','4','8'],state='readonly',width=3).pack(side='left',padx=3)
         self.show_towns=tk.BooleanVar(value=True);ttk.Checkbutton(controls,text='Town overlays',variable=self.show_towns,command=self.refresh).pack(side='left',padx=6)
         self.ruined=tk.BooleanVar(value=False);ttk.Checkbutton(controls,text='Ruined Citadel',variable=self.ruined,command=self.refresh).pack(side='left',padx=6)
+        self.guides=tk.BooleanVar(value=True)
+        ttk.Checkbutton(controls,text='Grid and labels',variable=self.guides,command=self.draw).pack(side='left')
         flow_toolbar(controls)
         self.info=ttk.Label(self.window,textvariable=self.status,wraplength=1100,padding=6);self.info.pack(side='bottom',fill='x')
         self.info.bind('<Configure>',lambda e:self.info.configure(wraplength=max(180,e.width-12)))
@@ -196,10 +198,10 @@ class ChiWorld:
                     raster.paste(self.tile_cache[key],((x-x0)*z,(y-y0)*z))
             photo=raster_photo(self.window,raster)
             self.photos.append(photo);self.canvas.create_image(x0*z,y0*z,image=photo,anchor='nw')
-        if z>=4:
+        if self.guides.get() and z>=4:
             for x in range(x0//8*8,x1,8):self.canvas.create_line(x*z,y0*z,x*z,y1*z,fill='#56646c')
             for y in range(y0//8*8,y1,8):self.canvas.create_line(x0*z,y*z,x1*z,y*z,fill='#56646c')
-        if self.show_towns.get():
+        if self.show_towns.get() and self.guides.get():
             for m in self.value['maps']:
                 if m['slot']>13 or m['slot']==(1 if self.ruined.get() else 11):continue
                 x,y=m['origin'];color='#ffff66' if m['id']==self.selected else '#ffffff'

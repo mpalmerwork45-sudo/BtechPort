@@ -116,6 +116,10 @@ class ConstructionTests(unittest.TestCase):
         self.assertEqual(source_definition(self.doc,existing['sheet'],existing['graphic'])['terrain'],existing['terrain'])
         self.assertEqual(source_definition(self.doc,'chi:land',100)['terrain'],'wall')
         self.assertEqual(source_definition(self.doc,'chi:land',15)['terrain'],'water')
+        self.assertEqual(source_definition(self.doc,'chi:land',0)['terrain'],'water')
+        self.assertEqual(source_definition(self.doc,'chi:destroyed',0)['mini_color'],1)
+        self.assertEqual(source_definition(self.doc,'chi:land',70)['mini_color'],8)
+        self.assertEqual(source_definition(self.doc,existing['sheet'],existing['graphic'])['mini_color'],existing['mini_color'])
 
     def test_pattern_export_retains_origin_through_repeated_tile_clones(self):
         from delivery import asset_report

@@ -7,6 +7,7 @@ from adventure_editor import Form
 from adventure_editing import composite
 from editor_recovery import recoverable_forms
 from editor_model import EditorError
+from editor_tiles import overhead_colors
 from editor_session import guard, register, apply_draft, scope_of
 from editor_workspace import view_window,open_view,workspace_of
 from world_editing import (create_world, add_jigsaw, assign_city, world_size,
@@ -36,6 +37,12 @@ class WorldEditor:
         self.layer_choice.bind('<<ComboboxSelected>>',lambda _:self.draw())
         self.markers=tk.BooleanVar(value=True)
         ttk.Checkbutton(controls,text='Entrances',variable=self.markers,command=self.draw).pack(side='left',padx=(0,8))
+        self.guides=tk.BooleanVar(value=True)
+        ttk.Checkbutton(controls,text='Grid and labels',variable=self.guides,command=self.draw).pack(side='left',padx=(0,8))
+        self.display=tk.StringVar(value='Artwork')
+        self.display_choice=ttk.Combobox(controls,textvariable=self.display,values=('Artwork','Overhead','Walls'),state='readonly',width=10)
+        self.display_choice.pack(side='left',padx=(0,8))
+        self.display_choice.bind('<<ComboboxSelected>>',lambda _:self.draw())
         self.preview_button=ttk.Button(controls,text='Runtime preview',command=lambda:self.guard(self.preview))
         self.preview_button.pack(side='left',padx=(0,8))
         ttk.Button(controls,text='Rename',command=lambda:self.guard(self.rename_world)).pack(side='left',padx=(0,8))
@@ -176,16 +183,12 @@ class WorldEditor:
         self.overview_size=(ow,oh)
         key=(self.document.revision,self.world_id,self.layer.get(),ow,oh)
         if self.overview_key!=key:
-            surface=Surface(self.document,self.world_id);tiles={token(t):t for t in self.document.adventure['tiles']};rows=[]
+            surface=Surface(self.document,self.world_id);colors=self.mini_colors;rows=[]
             cities=self.layer.get()=='Composed'
             patches=self.layer.get()!='Jigsaws'
             for py in range(oh):
                 source=surface.row(py*surface.height//oh,cities=cities,patches=patches);row=[]
-                for px in range(ow):
-                    t=tiles[source[px*surface.width//ow]]
-                    try:color=self.owner.graphics[t['sheet']][t['graphic']][8][8]
-                    except (KeyError,IndexError,TypeError):color='#558866'
-                    row.append(color)
+                for px in range(ow):row.append(colors[source[px*surface.width//ow]])
                 rows.append('{'+ ' '.join(row)+'}')
             self.overview_image=tk.PhotoImage(master=self.window,width=ow,height=oh)
             self.overview_image.put(' '.join(rows));self.overview_key=key
@@ -281,7 +284,8 @@ class WorldEditor:
         if worlds:
             w=get_world(self.document.adventure,self.world_id);self.world_id=w['id'];self.planet.current(worlds.index(w))
             if self.city not in w['cities']:self.city=None
-        selected=self.listing.selection();self.cache={};self.listing.delete(*self.listing.get_children())
+        selected=self.listing.selection();self.cache={};self.loops={};self.listing.delete(*self.listing.get_children())
+        self.mini_colors=overhead_colors(self.document)
         tiles={token(t):t for t in self.document.adventure['tiles']}
         for j in self.document.adventure.get('jigsaws',[]):self.listing.insert('','end',iid=j['id'],text=j['name'],image=self.picture(j,4,tiles))
         if selected and self.listing.exists(selected[0]):self.listing.selection_set(selected[0])
@@ -466,14 +470,23 @@ class WorldEditor:
             return workspace.tasks.submit('Compiling world preview',self,work,ready,quiet=True)
         else:
             ready(work(None))
-    def picture(self,j,z,tiles):
-        key=(j['id'],z)
+    def picture(self,j,z,tiles,mini=False):
+        key=(j['id'],z,mini)
         if key not in self.cache:
+            from tile_animation import tile_loop
+            # A cached jigsaw uses static pixels. Keep just its animated
+            # cells on the same preview clock as town and patch artwork.
+            self.loops[j['id']]=[(x,y,tiles[value]) for y,row in enumerate(j['rows']) for x,value in enumerate(row)
+                if tile_loop(self.owner.graphics,tiles[value]['sheet'],tiles[value]['graphic'])]
             colors=[]
             for y in range(8*z):
                 row=[]
                 for x in range(8*z):
-                    tile=tiles[j['rows'][y//z][x//z]];sheet=self.owner.graphics.get(tile['sheet'],{})
+                    value=j['rows'][y//z][x//z]
+                    if mini:
+                        row.append(self.mini_colors[value])
+                        continue
+                    tile=tiles[value];sheet=self.owner.graphics.get(tile['sheet'],{})
                     try:rgb=sheet[tile['graphic']][(y%z)*16//z][(x%z)*16//z]
                     except (KeyError,IndexError,TypeError):rgb={'clear':'#28574d','rough':'#947b64','water':'#457caa','woods':'#397557','wall':'#b45a60'}[tile['terrain']]
                     row.append(rgb)
@@ -504,11 +517,17 @@ class WorldEditor:
         x0=max(0,int(self.canvas.canvasx(0)//z));y0=max(0,int(self.canvas.canvasy(0)//z))
         x1=min(w,int(self.canvas.canvasx(self.canvas.winfo_width())//z)+2);y1=min(h,int(self.canvas.canvasy(self.canvas.winfo_height())//z)+2)
         tiles={token(t):t for t in a['tiles']};jigs={j['id']:j for j in a['jigsaws']}
+        mini=self.display.get()=='Overhead'
+        guides=self.guides.get()
         for py in range(y0//8,(y1+7)//8):
             for px in range(x0//8,(x1+7)//8):
                 j=jigs[world['pieces'][py][px]]
-                self.canvas.create_image(px*8*z,py*8*z,image=self.picture(j,z,tiles),anchor='nw')
-                if z>=4:self.canvas.create_rectangle(px*8*z,py*8*z,(px+1)*8*z,(py+1)*8*z,outline='#57615f')
+                self.canvas.create_image(px*8*z,py*8*z,image=self.picture(j,z,tiles,mini),anchor='nw')
+                if not mini and z>=4:
+                    for dx,dy,t in self.loops[j['id']]:
+                        im=self.owner.tile_image(t['sheet'],t['graphic'],z)
+                        if im:self.canvas.create_image((px*8+dx)*z,(py*8+dy)*z,image=im,anchor='nw')
+                if guides and z>=4:self.canvas.create_rectangle(px*8*z,py*8*z,(px+1)*8*z,(py+1)*8*z,outline='#57615f')
         cells=patch_cells(world) if show_patches else {}
         # Only draw the visible viewport. A 1024-square world must not create
         # a million Tk canvas items every time a brush moves.
@@ -520,13 +539,32 @@ class WorldEditor:
                 for x in range(max(0,x0-ox),min(len(grid[0]),x1-ox)):cells[ox+x,oy+y]=grid[y][x]
         for (x,y),value in cells.items():
             if not(x0<=x<x1 and y0<=y<y1):continue
+            if mini:
+                self.canvas.create_rectangle(x*z,y*z,(x+1)*z,(y+1)*z,fill=self.mini_colors[value],outline='')
+                continue
             tile=tiles[value];im=self.owner.tile_image(tile['sheet'],tile['graphic'],z)
             if im:self.canvas.create_image(x*z,y*z,image=im,anchor='nw')
             else:self.canvas.create_rectangle(x*z,y*z,(x+1)*z,(y+1)*z,fill='#558866',outline='')
+        if self.display.get()=='Walls':
+            # Mark hard wall cells only. Vehicles can have further restrictions
+            # and a mech tests both ground tiles in its footprint.
+            from world_review import Surface
+            from types import SimpleNamespace
+            surface=Surface(SimpleNamespace(adventure=a),self.world_id)
+            for y in range(y0,y1):
+                row=surface.row(y,x0,x1-x0,cities=composed,patches=show_patches)
+                start=None
+                for x,value in enumerate([*row,None],x0):
+                    if value and tiles[value]['terrain']=='wall':
+                        if start is None:start=x
+                    elif start is not None:
+                        self.canvas.create_rectangle(start*z,y*z,x*z,(y+1)*z,fill='#ff4040',stipple='gray50',outline='',tags='wall')
+                        start=None
         for m in towns if composed else ():
             ox,oy=m['origin'];color='#ffff88' if m['id']==self.city else '#ffffff'
-            self.canvas.create_rectangle(ox*z,oy*z,(ox+len(m['rows'][0]))*z,(oy+len(m['rows']))*z,outline=color,width=2)
-            self.canvas.create_text(ox*z+3,oy*z+3,text=m['name'],fill=color,anchor='nw')
+            if guides:
+                self.canvas.create_rectangle(ox*z,oy*z,(ox+len(m['rows'][0]))*z,(oy+len(m['rows']))*z,outline=color,width=2)
+                self.canvas.create_text(ox*z+3,oy*z+3,text=m['name'],fill=color,anchor='nw')
             if self.markers.get():
                 for door in m['entrances']:
                     x=(ox+door['at'][0]/2)*z
@@ -664,7 +702,7 @@ class RuntimeWorldPreview:
                 px,py=xx*side,yy*side
                 if image:self.canvas.create_image(px,py,image=image,anchor='nw')
                 else:self.canvas.create_rectangle(px,py,px+side,py+side,fill='#558866',outline='')
-        for door in result['entrances']:
+        for door in result['entrances'] if self.owner.markers.get() else ():
             px,py=8*(door['at'][0]-2*x),8*(door['at'][1]-2*y)
             self.canvas.create_oval(px-4,py-4,px+4,py+4,fill='#80ddee',outline='#142029',tags='entrance')
         self.result=result
