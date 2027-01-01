@@ -1,5 +1,15 @@
 # Project status — 2027-01-01
 
+## M6 Batch 10
+
+**VERIFIED for two recorded journeys.** The Bell Run passed uninterrupted
+manual and computer-controlled routes through payday. CHI campaign
+entrances now keep the map visible behind the native confirmation box.
+The journal opens on the first active assignment. [Evidence and remaining
+playtest questions](TESTING.md#m6-batch-10) include a missed entrance,
+a passive defence win and measured sound ordering. Batch 11 is the
+independent architecture and compatibility audit.
+
 ## M6 Batch 9
 
 **VERIFIED for [The Bell Run](BELL_RUN.md).** Select **The Bell Run
@@ -12,7 +22,7 @@ reproduced the original. A rendering fix also removes stray letters after
 short authored pilot names. Original and Updated retained all 48 checked
 scenes. [Verification](TESTING.md#m6-batch-9)
 
-Next is [Batch 10](M6_CAMPAIGN_ROADMAP.md#work-after-batch-9), covering
+[Batch 10](M6_CAMPAIGN_ROADMAP.md#batch-10-visual-gameplay-acceptance) covers
 uninterrupted play, navigation by sight, UI, motion, sound and pacing.
 The remote wilderness on each world contains terrain with no extra missions.
 

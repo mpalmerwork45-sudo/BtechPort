@@ -2,6 +2,12 @@
 
 ## M6 campaign work
 
+* [Batch 10](TESTING.md#m6-batch-10) recovered a missed Eastport entrance
+  with two steps east. Can a new player see the bell signs at native size,
+  find the watch and retrace Dish Bend without hints? Try a physical
+  display and speakers. Check manual difficulty with the slower rescue
+  too. With Brass helping, Kel won once without selecting a weapon.
+
 * In [The Bell Run](TESTING.md#m6-batch-9), the focused refit and return
   checks took 1.89 seconds including a shared 2,890-input setup through
   travel, rescue, siege and settlement. Measure this again with a longer

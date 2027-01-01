@@ -1,5 +1,117 @@
 # Build, verification and original oracle — 2027-01-01
 
+## M6 Batch 10
+
+**VERIFIED for the two recorded journeys.** Local commit `d033669` includes
+the presentation fixes and a manual input regression. The Bell Run package
+fingerprint remains the Batch 9 value. No map, content, timing or save format
+changed. Private evidence lives in `work/b10/` on this checkout.
+
+### Visual review
+
+I inspected 320 × 200 frames and nearest-neighbour 640 × 400 enlargements
+from the player, including consecutive movement frames and combat stages.
+The local comparison was against the 48 Original/Updated pre-M6 port scenes
+from `tools/chi_fidelity.py`. This measures continuity with the port.
+No new DOSBox or physical XT comparison was made.
+
+* The old authored entry screen replaced the map with almost empty panels.
+  The CHI renderer now reuses the native 216 × 56 prompt at (104,72). The
+  Bell dispatch Yes frame matches the Original armour shop prompt pixel
+  for pixel outside the eight-pixel building-name row. Right highlights No.
+  The independent renderer keeps its existing layout.
+* Returning from Morrow, the journal showed the completed freight job on
+  page 1. It now opens on the first active assignment, page 3 of 5 here.
+  Left twice still finds the receipt. Saved page order is unchanged.
+* The detour left the eastbound road south past the tanks and approached
+  Eastport from below. I missed the packet office to the west. Its brass
+  sign was visible at 2× and two right inputs found the door. No second
+  miss occurred on the scripted return. The paired dishes mark the bend
+  on Morrow. The tanks survived the trip home and the mill changed visibly.
+  The sectors scrolled through both town edges without a departure prompt.
+  The map revealed a narrow explored corridor. The blue walker and bell
+  signs are small at 1×. Several roofs repeat and the grass between the
+  road and entrances leaves fewer cues than the dense Citadel frontage.
+* The Jenner changed gait across inputs 34–37. Holding at 34 and sampling
+  after 8, 12, 16 and 20 idle steps produced three distinct electric field
+  images at (248,0) in the 16 × 64 crop. The gap was visible in battle
+  and during exploration afterward. The dialogue and rescue choices fitted the panels
+  examined. The control question follows the breach and crew messages.
+  There is no training cockpit sequence on this field encounter.
+* **INFERRED** landmark legibility. I already knew the route from Batch 9.
+  The new southern approach tests recovering from a missed entrance.
+  **UNKNOWN** whether a first-time human can find both roads unaided.
+  The real-time runs used SDL dummy drivers. Visual inspection sampled
+  frames from the same inputs, without live human observation or listening.
+
+### Combat and audio
+
+| Route | Inputs before SDL tail | Real time | Seven-round interval | Result |
+| --- | ---: | ---: | ---: | --- |
+| Manual detour | 2,610 | 83.760 s | 66.336 s | 3,200 C-bills, assigned Jenner |
+| Computer, crew | 2,985 | 95.753 s | 76.160 s | 2,840 after refit and ammo, crossed breach |
+
+Each route ran from the opening to beyond payday without reloads. Both
+saved the miners together. The manual watch selected Walk, two steps east
+and Begin Fight, then advanced rounds without selecting weapons. The
+automatic mask stayed zero. Kel survived. **APPROXIMATE difficulty.** The
+volunteers and seven-round timer permit a passive win on this seed. Review
+that trade-off before extending the campaign. I left combat balance alone.
+
+At 32 ms per logical input the first round started at 501 and 475
+respectively. Victory text appeared at 2,574 and 2,855. The last active
+effect samples in the state trace occurred at 2,552 and 2,841. Neither
+queue exceeded one effect. The first computer-controlled beam ran at 484,
+strike at 514 and visible impact at 517. Reference inputs
+`ordinary-combat.actions` show the same 30-step beam-to-strike interval
+at 4,805 and 4,835. The computer run also exercised shot and destruction
+sounds. Both SDL reports showed 48 kHz, peak queue 4,096 bytes (about
+43 ms), with 2,037,576 and 2,316,090 nonzero samples respectively. Both
+recordings matched their inputs plus five trailing idle ticks, with exact
+headless final JSON and frame equality. Menu reading time was scripted.
+Speaker timbre, device latency and perceived pacing remain **UNKNOWN**.
+
+### Reproduce
+
+Run from the prepared checkout with a fresh private output. The manual
+fixture contains ordinary input names and repeat counts. The computer
+route comes from Batch 9. For an individual screenshot, replay a prefix
+with `build/btech-headless` and `--frame` in place of the SDL options.
+
+```sh
+env PATH=/usr/bin:/bin cmake --build build -j 4
+env PATH=/usr/bin:/bin cmake --build build-windows -j 4
+python3 tests/test_bell_run.py
+python3 tests/test_chi_bridge.py
+ctest --test-dir build -j 2 --output-on-failure
+python3 tools/windows_check.py --ctest -j 2
+python3 tools/chi_fidelity.py check --scenes-only
+python3 tools/author.py recipe build --file examples/authoring/bell-run/recipe.json \
+  --output work/b10-replay --check
+d=work/b10-replay
+python3 -c 'import json
+for key,n in json.load(open("tests/fixtures/bell-manual.json")):
+    for _ in range(n): print(key)' > "$d/manual"
+cp "$d/verification/case-crew/from-start/replay.actions" "$d/auto"
+for name in manual auto
+do
+  SDL_VIDEODRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIODRIVER=dummy \
+  ./build/btech-port --project "$d/game" --data "Original DOS" \
+    --combat-data work/combat-data.bin --dialogue-data work/talk-data.bin \
+    --world-data work/world-data.bin --smoke-replay --replay "$d/$name" \
+    --save-file "$d/$name.btp" --record "$d/$name.actual" \
+    --audio-report "$d/$name.report" --frame "$d/$name.ppm" > "$d/$name.state"
+done
+python3 tools/reference_guard.py verify --manifest work/m6-b10-entry.json
+python3 tools/reference_guard.py verify
+```
+
+All 8 Bell Run tests, 10 mixed CHI quest tests, 95 Linux CTests, 95
+Windows/Wine CTests and 48 scene checks passed. All 1,287 reference entries
+matched the local entry manifest. Historical differences remain confined to
+`UnBattletech/.git` and `UnBattletech/.git/config`. All three owner-edited
+Last Beacon files matched their entry hashes. No private art was staged.
+
 ## M6 Batch 9
 
 [Play and edit The Bell Run](BELL_RUN.md). The local commits are

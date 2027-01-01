@@ -1,6 +1,6 @@
 # M6 campaign architecture and production roadmap
 
-**Batches 1–9 delivered on 2027-01-01.** Runtime 0.6.0 supports
+**Batches 1–10 delivered on 2027-01-01.** Runtime 0.6.0 supports
 continuous 1,024 × 1,024 worlds, walkable settlements and independent
 exploration history. New campaigns can use the CHI presentation and combat
 engine with their own story and content. Try [The Last Freight](LIVING_WORLDS.md)
@@ -38,8 +38,8 @@ status and a proposed next action at every batch handoff.
 | 7 | M6g visual inspection tools | Terra 6.1 | XHigh | Complete for the inspection trial |
 | 8 | M6h automated testing and M6i narrative editor | Sol 6.2 | XHigh | Complete for the route trial |
 | 9 | M6j demonstration campaign | Astra 6.3 | Max | Complete for The Bell Run |
-| 10 | Visual gameplay acceptance | Terra 6.1 | XHigh | Next |
-| 11 | Independent architecture and compatibility audit | Astra 6.3 | Max | Planned |
+| 10 | Visual gameplay acceptance | Terra 6.1 | XHigh | Recorded runs complete, human review open |
+| 11 | Independent architecture and compatibility audit | Astra 6.3 | Max | Next |
 
 When splitting batches, use the following assignments. Reviews are recommendations.
 The automated checks in Batch 1 do not constitute an independent model review.
@@ -291,16 +291,17 @@ ordinary SDL inputs, checkpoint comparisons and Windows replay under Wine.
 world searches and the five-seed combat sample. Human recognition of the
 landmarks remains open.
 
-## Work after Batch 9
+## Batch 10. Visual gameplay acceptance
 
-**Batch 10.** Inspect uninterrupted play at native scale and integer zoom.
-Review UI, motion, art direction, readability, encounter pacing, audio order
-and transitions against local CHI evidence. Play an unfamiliar route and
-record both successes and deviations. First try The Bell Run from dispatch
-through payday without opening the route hints. Record wrong turns, missed
-entrances and whether a player can use the tank and dish landmarks on the
-return journey. Check a manual watch as well as computer control. Keep all
-captures private.
+**Verified for the recorded routes.** Two uninterrupted SDL runs reached
+payday. Native and double-size inspection found an entrance screen that
+obscured the map and a journal that opened on an old job. Both were fixed.
+The manual detour recovered from a missed door. Sound events finished
+before victory. The [acceptance record](TESTING.md#m6-batch-10) distinguishes
+frame and timing checks from outstanding first-time human navigation,
+listening and difficulty review. Keep all captures private.
+
+## Work after Batch 10
 
 **Batch 11.** Independently review file formats, memory, simulation determinism,
 version gates, migration, ownership, private asset handling, regression evidence
