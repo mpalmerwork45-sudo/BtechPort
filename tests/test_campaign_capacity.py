@@ -86,8 +86,20 @@ class CampaignCapacity(unittest.TestCase):
         self.assertEqual(data[160+20057+105],31)  # actor definition in party slot 2
         self.play(self.doc,'--load',save,'--save',copy_save)
         self.assertEqual(copy_save.read_bytes(),data)
+        # Corrupt a real actor reference while retaining a valid checksum.
+        # Duplicate a live member in both the party and its event reference.
+        for identity,person in ((32,31),(0,0),(30,31)):
+            bad=bytearray(data)
+            bad[160+2812+2+17]=identity
+            bad[160+20057+105]=person
+            struct.pack_into('<I',bad,8,zlib.crc32(bad[16:]))
+            path=self.root/'bad-actor.btp';path.write_bytes(bad)
+            self.play(self.doc,'--load',path,ok=False)
         with self.assertRaisesRegex(EditorError,'32'):available_identity(a,True)
         bundle=closure(self.doc,a['people'][-1]['id'],'Infantry')
+        from unit_library import preview_files
+        self.assertEqual(preview_files(bundle)['adventure.json']['people'][-1]['identity'],'actor:1')
+        self.assertEqual(bundle['person']['identity'],'actor:31')
         other=create_project(ROOT/'examples/beacon-demo',self.root/'other','other','Other',TOOL)
         upgrade_campaign(other,5)
         short=copy.deepcopy(a);short['people'].pop()
@@ -231,6 +243,13 @@ class CampaignCapacity(unittest.TestCase):
         self.assertEqual(a['schema_version'],3);self.doc.replace_adventure(a);self.doc.validate()
         caps=capabilities(TOOL)['runtime'];self.assertEqual(caps['format_requirements']['btp-adventure-v3']['save_version'],52)
         for key,maximum in EXPANDED.items():self.assertEqual(caps['limits'][key],maximum)
+        request.update(request_id='expand-people',expected_revision=revision(self.doc),
+                       operations=[dict(op='campaign.upgrade',version=5)])
+        apply_batch(self.doc,request)
+        self.assertEqual(self.doc.adventure['schema_version'],5)
+        self.assertEqual(summary(self.doc,TOOL)['capacity']['shops']['limit'],32)
+        self.doc.undo();self.assertEqual(self.doc.adventure,a)
+        self.assertEqual(summary(self.doc,TOOL)['capacity']['shops']['limit'],16)
 
     def test_unplaced_maps_get_distinct_discovery_without_planets(self):
         a=campaign(1);a.pop('worlds');a['start']['event']='capacity:end'

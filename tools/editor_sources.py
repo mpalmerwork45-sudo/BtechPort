@@ -75,7 +75,7 @@ class Sources:
             elif version>=4:
                 message='Campaign v4 supports 768 world sectors and independent exploration on up to three full-size planets.'
             else:
-                message+=' Enable large worlds for v4 (runtime 0.4.0+). Keep the earlier package for its saves.'
+                message+=' Enable large worlds for v4 (runtime 0.4.0+).'
             if version<5:message+=' Expand people and shops for 32 actors and 32 shops (v5, runtime 0.7.0+). Keep your previous package for its saves.'
             self.info.set(self.info.get()+'\n'+message)
 

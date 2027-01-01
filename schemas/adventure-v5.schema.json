@@ -331,7 +331,42 @@
           "skills",
           "weapon",
           "armor"
-        ]
+        ],
+        "if": {
+          "properties": {
+            "identity": {
+              "enum": [
+                "actor:10",
+                "actor:11",
+                "actor:12",
+                "actor:13",
+                "actor:14",
+                "actor:15",
+                "actor:16",
+                "actor:17",
+                "actor:18",
+                "actor:19",
+                "actor:20",
+                "actor:21",
+                "actor:22",
+                "actor:23",
+                "actor:24",
+                "actor:25",
+                "actor:26",
+                "actor:27",
+                "actor:28",
+                "actor:29",
+                "actor:30",
+                "actor:31"
+              ]
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "name"
+          ]
+        }
       },
       "minItems": 1,
       "maxItems": 32

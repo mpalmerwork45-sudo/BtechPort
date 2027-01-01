@@ -1210,7 +1210,17 @@ class AdventureEditor:
 
     def person_dialog(self,index=None):
         from campaign_limits import actor_choices,available_identity
-        old=copy.deepcopy(self.adventure["people"][index]) if index is not None else dict(id=new_id(self.document,"people","person"),identity=available_identity(self.adventure,self.document.manifest["requires"]=="none"),name="New companion",attributes=[8,8,8],skills=[1,1,1,1,1,1,1],weapon=0,armor=0)
+        if index is not None:
+            old=copy.deepcopy(self.adventure["people"][index])
+        else:
+            # Legacy enemy templates may share an identity once all ten
+            # names are taken. Only v5 requires a free slot for each person.
+            independent=self.document.manifest["requires"]=="none"
+            actor="actor:2" if independent else "chi:edward"
+            if self.adventure["schema_version"]>=5:
+                actor=available_identity(self.adventure,independent)
+            old=dict(id=new_id(self.document,"people","person"),identity=actor,name="New companion",
+                     attributes=[8,8,8],skills=[1,1,1,1,1,1,1],weapon=0,armor=0)
         form=Form(self,"Character template")
         form.field("id",old["id"]);form.field("name",old.get("name",""))
         form.field("identity",old["identity"],actor_choices(self.adventure,old["identity"]))

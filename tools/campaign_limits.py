@@ -10,6 +10,8 @@ CHI_NAMES = ('jason','rex','edward','russ','rick','zeke','possum','marco','rusty
 
 
 def actor_number(identity):
+    if not isinstance(identity,str):
+        raise EditorError('Actor identity must be a string.')
     if identity.startswith('chi:') and identity[4:] in CHI_NAMES:
         return CHI_NAMES.index(identity[4:])
     for i in range(32):
@@ -99,7 +101,10 @@ def schema(version=3):
     if version >= 5:
         for key in ('people','shops'):
             value['properties'][key]['maxItems'] = 32
-        identity = value['properties']['people']['items']['properties']['identity']
-        identity['enum'].extend(f'actor:{i}' for i in range(10,32))
+        person = value['properties']['people']['items']
+        high = [f'actor:{i}' for i in range(10,32)]
+        person['properties']['identity']['enum'].extend(high)
+        person['if'] = dict(properties=dict(identity=dict(enum=high)))
+        person['then'] = dict(required=['name'])
         value['$comment'] += ' V5 requires unique actor numbers including CHI aliases and a name for actors 10 through 31.'
     return value

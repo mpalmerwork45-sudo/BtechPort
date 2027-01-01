@@ -17,6 +17,7 @@ from campaign_limits import schema
 from campaign_routes import run_routes
 from cinder_recipe import RECIPE, DEFAULT
 from cinder_verify import budget
+from cinder_routes import BATTLE, PIC, READ, action, entrance, key, pick, see
 from editor_model import ProjectDocument
 
 TOOL = binary("btp-project")
@@ -205,6 +206,50 @@ class CinderLine(unittest.TestCase):
         )
         with self.assertRaises(AuthoringError):
             RECIPE.expand(read_json(DEFAULT), self.output, TOOL)
+
+    @unittest.skipIf(
+        dependencies(SETTINGS), "Local CHI 1.03 and prepared caches required"
+    )
+    def test_second_pilot_reloads_during_fight(self):
+        # The rail guards may target Kit (actor 16). Preserve both her slot
+        # and queued combat report names across a save during the battle.
+        plan = read_json(self.output / "routes.json")
+        plan["checkpoints"].append(
+            dict(
+                id="fighting",
+                after="pair",
+                steps=[
+                    *entrance("bunk"),
+                    pick("Cover the train"),
+                    action("battle", control="computer", until_round=4),
+                    PIC,
+                ],
+            )
+        )
+        plan["cases"] = [
+            dict(
+                id="fighting",
+                checkpoint="fighting",
+                steps=[
+                    BATTLE,
+                    see(battle_outcome="win"),
+                    READ,
+                    see(recruited=key("kit"), value=1),
+                    PIC,
+                ],
+            )
+        ]
+        result = run_routes(
+            self.doc,
+            plan,
+            self.root / "two-pilots",
+            binary("btp-author-playtest"),
+            SETTINGS,
+            compare=True,
+        )
+        case = result["cases"][0]
+        self.assertEqual(case["status"], "passed", case["diagnostics"])
+        self.assertTrue(case["comparison"]["exact_final_save"])
 
     @unittest.skipIf(
         dependencies(SETTINGS), "Local CHI 1.03 and prepared caches required"
