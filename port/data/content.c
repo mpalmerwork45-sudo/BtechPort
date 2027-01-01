@@ -42,7 +42,7 @@ int btp_content_select(BtpContent *content,BtpContentProfile profile,const char 
         content->resources->combat_profile=(BtpCombatProfile){0};
         memset(&content->resources->portraits,0,sizeof content->resources->portraits);
     } else return fail(error,"Unknown game edition");
-    content->resources->features=(uint8_t)(BTP_FEATURE_EXPLICIT | (profile==BTP_CONTENT_UPDATED ? BTP_FEATURE_BROKER|BTP_FEATURE_ENHANCED : 0));
+    content->resources->features=btp_edition_features(profile==BTP_CONTENT_UPDATED);
     btp_project_free(content->resources->project);content->resources->project=NULL;
     content->resources->combat.definitions=NULL;
     content->profile=profile;if (error) error->text[0]=0;return 1;
@@ -69,7 +69,7 @@ int btp_content_load_original(BtpContent *content,
     }
     btp_content_close(content);
     content->resources = candidate;
-    candidate->features=BTP_FEATURE_EXPLICIT;
+    candidate->features=btp_edition_features(0);
     content->profile = BTP_CONTENT_ORIGINAL_DOS_103;
     return 1;
 }
@@ -105,7 +105,7 @@ int btp_content_load_project(BtpContent *content,const char *directory,
         original.resources->roster=r->roster;original.resources->portraits=r->portraits;
         btp_content_close(&candidate);candidate=original;r=candidate.resources;
     }
-    if (!r->project->chi_edition) r->features=0; /* Preserve released authored-package behavior. */
+    r->features=r->project->gameplay.features;
     r->combat.definitions=&r->project->definitions;
     r->combat_profile=r->project->definitions.rules;
     candidate.profile=BTP_CONTENT_PROJECT;

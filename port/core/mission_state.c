@@ -1,5 +1,6 @@
 #include "core/mission_state.h"
 #include "core/battle_mission.h"
+#include "core/commands.h"
 #include <string.h>
 
 const char *btp_objective_name(unsigned state)
@@ -45,6 +46,9 @@ int btp_mission_check(const BtpState *s,const BtpAdventure *a,const BtpEventNode
         case BTP_CONDITION_OBJECTIVE:v=btp_objective_state(s,a,c->argument);break;
         case BTP_CONDITION_REGION:v=(unsigned)btp_mission_region(s,a,c->argument);break;
         case BTP_CONDITION_COMBAT_ROUND:v=s->battle_mission.round;break;
+        case BTP_CONDITION_CREDITS:v=s->credits;break;
+        case BTP_CONDITION_PARTY_SKILL:v=btp_party_skill(s,c->argument);break;
+        case BTP_CONDITION_HAS_KIT:v=(unsigned)btp_party_has_kit(s,c->argument!=0);break;
         default:v=btp_battle_group_value(s,a,c->argument,c->kind);break;
         }
         int match=c->compare==0 ? v==c->value : c->compare==1 ? v!=c->value :

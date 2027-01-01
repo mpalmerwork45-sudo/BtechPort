@@ -111,7 +111,7 @@ BtpResources *btp_chi_project_load(const char *root,BtpJson *manifest,
         !btp_combat_data_decode(files->bytes[77],files->size[77],&r->combat) ||
         !btp_world_data_decode(files->bytes[78],files->size[78],&r->world,e) ||
         !campaign(root,manifest,digest,r,edition,e)) goto done;
-    r->features=(uint8_t)(BTP_FEATURE_EXPLICIT | (*edition==2 ? BTP_FEATURE_BROKER|BTP_FEATURE_ENHANCED : 0));ok=1;
+    r->features=btp_edition_features(*edition==2);ok=1;
 done:
     if (files) { for (unsigned k=0;k<BTP_CHI_FILES;++k) free(files->bytes[k]);free(files); }
     if (!ok) { if (!e->text[0]) fail(e,"invalid resource/cache");free(r);return NULL; }return r;

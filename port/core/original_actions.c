@@ -67,8 +67,8 @@ void btp_original_services(BtpState *s,const BtpResources *r)
             unsigned index=s->script.money_amount&255u,threshold=s->script.money_amount>>8;int yes=s->script.money_kind==0xe8;
             if (s->script.money_kind==0xe8) yes=!btp_party_has_person(s,index);
             if (s->script.money_kind==0xed) yes=btp_party_has_skill(s,index,threshold);
-            if (s->script.money_kind==0xeb) yes=s->party.advanced_kit!=0;
-            if (s->script.money_kind==0xec) yes=s->party.medical_kit!=0;
+            if (s->script.money_kind==0xeb) yes=btp_party_has_kit(s,1);
+            if (s->script.money_kind==0xec) yes=btp_party_has_kit(s,0);
             btp_script_condition_return(&s->script,btp_state_bld(r,s),s->story_flags,yes);continue;
         }
         if (s->script.status==BTP_SCRIPT_EFFECT) {

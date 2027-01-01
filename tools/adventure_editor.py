@@ -1079,19 +1079,25 @@ class AdventureEditor:
         for key in ('story_index','program','film'):
             if key in e:field(key,e[key])
         if e['op']=='check':
+            from gameplay import SKILLS,KITS
             field('match',e['match'],['all','any'])
             field('condition_count',len(e['conditions']),[str(i) for i in range(1,9)])
             for i in range(8):
                 condition=e['conditions'][i] if i<len(e['conditions']) else dict(kind='flag',id='',compare='eq',value=1)
                 prefix=f'condition_{i+1}_'
-                kind=field(prefix+'kind',condition['kind'],['flag','variable','objective','region','group_alive','group_destroyed','group_deployed','group_arrived','combat_round'])
+                kind=field(prefix+'kind',condition['kind'],['flag','variable','objective','region','group_alive','group_destroyed','group_deployed','group_arrived','combat_round','party_skill','has_kit','credits'])
                 refs={'flag':'flags','variable':'variables','objective':'objectives','region':'regions',**{k:'combat_groups' for k in ('group_alive','group_destroyed','group_deployed','group_arrived')}}
-                def choices(k):return [v if isinstance(v,str) else v['id'] for v in self.adventure.get(refs.get(k,''),[])]
+                def choices(k):
+                    if k=='party_skill':return SKILLS
+                    if k=='has_kit':return KITS
+                    return [v if isinstance(v,str) else v['id'] for v in self.adventure.get(refs.get(k,''),[])]
                 ref=field(prefix+'id',condition.get('id',''),choices(condition['kind']))
-                compare=field(prefix+'compare',condition['compare'],['eq','ne','lt','le','gt','ge'])
+                ordered=['eq','ne','lt','le','gt','ge']
+                compare=field(prefix+'compare',condition['compare'],ordered[:2] if condition['kind']=='has_kit' else ordered)
                 field(prefix+'value',condition['value'])
-                def change_kind(_,p=prefix,control=ref):
+                def change_kind(_,p=prefix,control=ref,comparison=compare):
                     k=self.event_vars[p+'kind'].get();values=choices(k);control.configure(values=values)
+                    comparison.configure(values=ordered[:2] if k=='has_kit' else ordered)
                     self.event_vars[p+'id'].set(values[0] if values else '')
                     self.event_vars[p+'compare'].set('eq');self.event_vars[p+'value'].set('active' if k=='objective' else '1')
                 kind.bind('<<ComboboxSelected>>',change_kind)
@@ -1134,7 +1140,7 @@ class AdventureEditor:
             for i in range(integer('condition_count')):
                 p=f'condition_{i+1}_';c={k:values[p+k] for k in ('kind','id','compare','value')}
                 if c['kind']!='objective':c['value']=integer(p+'value')
-                if c['kind']=='combat_round':c.pop('id',None)
+                if c['kind'] in ('combat_round','credits'):c.pop('id',None)
                 e['conditions'].append(c)
         a=copy_adventure(self.document);index=next(i for i,v in enumerate(a["events"]) if v["id"]==self.event_id)
         if "image" in values:

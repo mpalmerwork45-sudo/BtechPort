@@ -224,7 +224,9 @@ void btp_initial_state_seeded(const BtpOptions *o,BtpState *s,const BtpResources
     btp_npc_init(s,&r->map);
     /* Fresh Updated campaigns opt in. Loading a save below replaces this
        state, preserving the saved policy (including old saves' Legacy). */
-    if (btp_resources_feature(r,BTP_FEATURE_ENHANCED) && r->combat_profile.fingerprint) (void)btp_set_combat_profile(s,r,1);
+    BtpGameplay profile=btp_gameplay_profile(r);
+    s->menu.steps=profile.steps;s->menu.speed=profile.speed;s->menu.outtakes=profile.outtakes;
+    if (profile.enhanced) (void)btp_set_combat_profile(s,r,1);
     if (o->play_map && r->project && r->project->chi_spatial) (void)btp_chi_preview(s,r,o->play_map,o->play_x,o->play_y);
     else if (o->play_map) (void)btp_events_preview(s,r,o->play_map,o->play_x,o->play_y);
     else btp_events_start_seeded(s,r,seed);

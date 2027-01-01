@@ -24,7 +24,7 @@ def native_dialogue_append(old,new):
 def compatible(old,new):
     """Preserve every existing ordinal and rule; permit presentation edits and
     append-only definitions. Reject ambiguous remaps rather than guessing."""
-    for key in ('package_id','requires','startup','rules_profile','save_policy'):
+    for key in ('package_id','requires','startup','rules_profile','gameplay','save_policy'):
         if old.manifest.get(key)!=new.manifest.get(key):raise EditorError(f'Migration changes {key}.')
     if old.manifest.get('requires')=='chi-local-dos-1.03':return native_dialogue_append(old,new)
     if old.adventure is None or new.adventure is None:raise EditorError('Migration currently supports authored adventures only.')

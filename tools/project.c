@@ -8,6 +8,7 @@
 #include "data/unit_data.h"
 #include "data/art.h"
 #include "core/animation.h"
+#include "core/commands.h"
 #include "chi_resources.h"
 #include <errno.h>
 #include <stdio.h>
@@ -41,7 +42,11 @@ static int capabilities(void)
         "\"format_requirements\":{\"btp-adventure-v3\":{\"minimum_runtime\":\"0.2.0\",\"save_version\":52,\"upgrade_operation\":\"campaign.upgrade\"}},"
         "\"memory_bytes\":{\"adventure\":%zu,\"project\":%zu,\"resources\":%zu,\"state\":%zu,\"save_payload\":%u},"
         "\"event_ops\":[\"end\",\"say\",\"choice\",\"if\",\"flag\",\"reward\",\"recruit\",\"transfer\",\"shop\",\"battle\",\"lua\",\"finish\",\"picture\",\"repair\",\"rearm\",\"heal\",\"salvage\",\"variable\",\"objective\",\"check\",\"reinforce\",\"battle_end\"],"
-        "\"lua_api\":[\"game.flag\",\"game.credits\",\"game.command\",\"game.variable\",\"game.objective\",\"game.in_region\",\"game.combat_round\",\"game.group_count\"],"
+        "\"lua_api\":[\"game.flag\",\"game.credits\",\"game.command\",\"game.variable\",\"game.objective\",\"game.in_region\",\"game.combat_round\",\"game.group_count\",\"game.party_skill\",\"game.has_kit\"],"
+        "\"gameplay\":{\"format\":\"" BTP_GAMEPLAY_FORMAT "\",\"minimum_runtime\":\"0.3.0\","
+        "\"profiles\":[\"chi:legacy-v1\",\"chi:updated-lrm-v1\"],\"movement_steps\":[1,2,4],"
+        "\"party_queries\":[\"credits\",\"party_skill\",\"has_kit\"],\"kits\":[\"medical\",\"surgery\"],"
+        "\"skills\":[\"%s\",\"%s\",\"%s\",\"%s\",\"%s\",\"%s\",\"%s\"]},"
         "\"coordinate_spaces\":{\"map_tile\":\"16 pixels; local origin; rows and overlays\","
         "\"movement\":\"8 pixels; local origin; entrances, start, enemies and transfers\","
         "\"world_tile\":\"16 pixels; planet origin; city origins and patches\","
@@ -51,8 +56,33 @@ static int capabilities(void)
         BTP_ART_IMAGES,BTP_ART_FRAMES,BTP_ART_PIXELS,BTP_ART_TRACKS,BTP_SCENES-BTP_LOCAL_SCENES,
         BTP_AUTHORED_DISCOVERY,BTP_SCENE_ENTRANCES,BTP_EVENT_OPTIONS-1,
         BTP_VARIABLES,BTP_REGIONS,BTP_CONDITIONS,BTP_COUNTER_MAX,BTP_COMBAT_GROUPS,BTP_COMBAT_HOOKS,BTP_ACTOR_WAYPOINTS,
-        sizeof(BtpAdventure),sizeof(BtpProject),sizeof(BtpResources),sizeof(BtpState),BTP_STATE_BYTES);
+        sizeof(BtpAdventure),sizeof(BtpProject),sizeof(BtpResources),sizeof(BtpState),BTP_STATE_BYTES,
+        btp_skill_names[0],btp_skill_names[1],btp_skill_names[2],btp_skill_names[3],btp_skill_names[4],btp_skill_names[5],btp_skill_names[6]);
     return ferror(stdout) ? 1 : 0;
+}
+
+/* Report the compiled package. Editable definitions alone cannot distinguish
+   imported CHI from an authored campaign using the same terrain and units. */
+static void describe_profile(const BtpProject *p)
+{
+    const BtpGameplay *g=&p->gameplay;
+    const char *campaign=p->chi_edition==1 ? "imported-original" : p->chi_edition==2 ? "imported-updated" :
+        p->independent.loaded ? "independent" : p->adventure.loaded ? "authored-chi" : "chi-training";
+    int native=p->chi_edition || !p->adventure.loaded;
+    int broker=native && (g->features&BTP_FEATURE_BROKER) &&
+        (!p->chi_spatial || !p->chi_spatial->broker_configured || p->chi_spatial->broker_enabled);
+    printf("{\"format\":\"" BTP_GAMEPLAY_FORMAT "\",\"campaign\":\"%s\",\"configured\":%u,"
+        "\"rules_profile\":\"%s\",\"combat_default\":\"%s\",\"allow_combat_change\":%u,"
+        "\"movement_steps\":%u,\"combat_speed\":%u,\"outtakes\":%u,"
+        "\"native_broker\":%d,\"authored_shops\":%u,\"native_bld\":%d,\"bridge\":%d,"
+        "\"event_graph\":%u,\"lua_scripts\":%u,\"worlds\":%u,\"presentation\":\"%s\","
+        "\"save_policy\":\"strict-content-v1\",\"save_envelope\":\"BTG1\",\"digest\":\"",
+        campaign,g->configured,p->definitions.rules.fingerprint ? "chi:updated-lrm-v1" : "chi:legacy-v1",
+        g->enhanced ? "enhanced" : "legacy",g->allow_change,g->steps,g->speed,g->outtakes,
+        broker,p->adventure.shop_count,native,p->chi_bridge!=NULL,p->adventure.version,p->script_count,
+        native ? 1u : p->adventure.world_count,p->independent.loaded ? "independent" : "chi");
+    for (unsigned i=0;i<32;++i) printf("%02x",p->digest[i]);
+    puts("\"}");
 }
 
 static BtpResources *preview_resources(const char *directory,int project,BtpContent *content,BtpError *error)
@@ -308,7 +338,7 @@ int main(int argc,char **argv)
     if (argc==4 && !strcmp(argv[1],"terrain-animations") && (!strcmp(argv[2],"--data") || !strcmp(argv[2],"--project")))
         return terrain_animations(argv[3],!strcmp(argv[2],"--project")) ? 0 : 1;
     if (argc<3) {
-        fputs("Usage:\n  btp-project validate DIRECTORY\n  btp-project validate-content FILE\n"
+        fputs("Usage:\n  btp-project validate DIRECTORY\n  btp-project profile DIRECTORY\n  btp-project validate-content FILE\n"
             "  btp-project export NEW_DIRECTORY --roster FILE --combat-data FILE\n"
             "  btp-project export-original-units NEW_FILE --combat-data FILE\n"
             "  btp-project preview-tiles --data DIRECTORY --sheet chi:land|chi:destroyed\n"
@@ -318,7 +348,10 @@ int main(int argc,char **argv)
     BtpError error={0};int ok=0;
     BtpRoster *r=calloc(1,sizeof *r);BtpPortraits *art=calloc(1,sizeof *art);BtpDefinitions *d=calloc(1,sizeof *d);
     if (!r || !art || !d) { free(r);free(art);free(d);return 1; }
-    if (!strcmp(argv[1],"validate") && argc==3) {
+    if (!strcmp(argv[1],"profile") && argc==3) {
+        BtpProject *p=btp_project_load(argv[2],r,art,&error);
+        if (p) { describe_profile(p);btp_project_free(p);ok=!ferror(stdout); }
+    } else if (!strcmp(argv[1],"validate") && argc==3) {
         BtpProject *p=btp_project_load(argv[2],r,art,&error);
         if (p) {
             printf("Valid project %s %s: %u mechs, %u weapons",p->id,p->version,r->count,p->definitions.weapon_count);

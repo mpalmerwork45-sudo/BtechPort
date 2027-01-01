@@ -255,9 +255,16 @@ BtpProject *btp_project_load(const char *root,BtpRoster *roster,BtpPortraits *po
         if (strcmp(relative,"chi-presentation.json")) { btp_json_error(&j,chi_art,"expected chi-presentation.json");goto done; }
         if (!btp_chi_presentation_load(root,relative,p,art,&digest,error)) goto done;
     }
+    unsigned gameplay=btp_json_optional(&j,1,"gameplay");
     if (!btp_json_done(&j,1) || !btp_definitions_compile(&p->definitions,r,error->text) || !btp_chi_bridge_resolve(p,error)) goto done;
     if (!btp_chi_services_stock(p->chi_services,r,error)) goto done;
     if (!btp_chi_missions_resolve(p->chi_missions,p->chi_resources,r,error)) goto done;
+    /* Resolve the old implicit roster policy once for ordinary projects.
+       Imports always use the declared edition, even with an empty roster. */
+    uint8_t features=p->chi_resources ? p->chi_resources->features : btp_edition_features(r->count!=0);
+    if (!p->definitions.rules.fingerprint) features&=(uint8_t)~BTP_FEATURE_ENHANCED;
+    p->gameplay=btp_gameplay_defaults(features,p->definitions.rules.fingerprint!=0);
+    if (!btp_gameplay_read(&j,gameplay,&p->gameplay)) goto done;
     btp_digest_finish(&digest,p->digest);*roster=*r;*portraits=*art;ok=1;
 done:
     btp_json_close(&j);free(r);free(art);

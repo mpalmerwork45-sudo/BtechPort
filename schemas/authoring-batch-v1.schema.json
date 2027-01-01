@@ -808,6 +808,49 @@
                       "chi:legacy-v1",
                       "chi:updated-lrm-v1"
                     ]
+                  },
+                  "gameplay": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "combat_default": {
+                            "enum": [
+                              "legacy",
+                              "enhanced"
+                            ]
+                          },
+                          "allow_combat_change": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          "movement_steps": {
+                            "type": "integer",
+                            "enum": [
+                              1,
+                              2,
+                              4
+                            ]
+                          },
+                          "combat_speed": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 5
+                          },
+                          "outtakes": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 2
+                          }
+                        },
+                        "required": [],
+                        "additionalProperties": false
+                      },
+                      {
+                        "const": "inherit"
+                      }
+                    ]
                   }
                 },
                 "required": [],

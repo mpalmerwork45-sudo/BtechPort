@@ -212,15 +212,8 @@ def apply_operation(doc, op, imports):
         else: doc.replace(data)
         return identity
     if name=='project.configure':
-        manifest=copy.deepcopy(doc.manifest);manifest.update(op['changes']);content=copy.deepcopy(doc.content)
-        content['content_version']=manifest['content_version']
-        # rules_profile in content is separate from the package field, and
-        # the shared loader diagnoses incompatible explicit overrides.
-        if 'rules_profile' in op['changes']:
-            # Selecting a built-in profile uses its native defaults. Fine
-            # tuning a new combat policy is outside this authoring pass.
-            content['rules']={'id':op['changes']['rules_profile']}
-        doc.replace_all(content,a,doc.art,manifest);return manifest['package_id']
+        from gameplay import configure
+        return configure(doc,op['changes'])
     if name=='asset.annotate':
         from asset_catalogue import annotate
         return annotate(doc,op['id'],op['changes'])
@@ -377,7 +370,7 @@ def check_capacity(document):
     This is a preflight diagnostic, not a replacement for semantic validation.
     """
     from authoring_inspect import summary
-    try:capacity=summary(document,document.validator)['capacity']
+    try:capacity=summary(document,document.validator,include_profile=False)['capacity']
     except (KeyError,TypeError,IndexError,ZeroDivisionError):return
     for key,value in capacity.items():
         if value['remaining']<0:

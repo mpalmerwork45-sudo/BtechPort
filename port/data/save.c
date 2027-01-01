@@ -99,11 +99,11 @@ int btp_save_write(const char *path, const BtpState *s, const BtpResources *r, B
     int project=r->project!=NULL;
     if (!!s->project!=project) return fail(e,"State and project context disagree");
     if (!btp_events_valid(s,r)) return fail(e,"Current authored state does not match its project");
-    if (s->combat_profile>1 || (!!s->combat_profile != !!s->combat_fingerprint) ||
+    if (!btp_combat_permitted(r,s->combat_profile) || (!!s->combat_profile != !!s->combat_fingerprint) ||
         (s->combat_profile && !btp_active_combat_profile(s,r)))
         return fail(e,"Current combat rules do not match the loaded Updated profile");
     if (s->campaign.ui>=BTP_MENU_UPDATED_SETTINGS && s->campaign.ui<=BTP_MENU_COMBAT_RULES &&
-        (!btp_resources_feature(r,BTP_FEATURE_ENHANCED) || !r->combat_profile.fingerprint))
+        !btp_combat_switchable(r))
         return fail(e,"Updated combat settings require their rule definition");
     size_t header=project ? PROJECT_HEADER_BYTES : updated ? UPDATED_HEADER_BYTES : HEADER_BYTES;
     uint8_t bytes[PROJECT_HEADER_BYTES+BTP_STATE_BYTES+BTP_BRIDGE_BYTES] = {'B','T','S','1'};
@@ -221,9 +221,9 @@ int btp_save_load(const char *path, BtpState *s, const BtpResources *r, BtpError
     unsigned rule_offset=project ? 112u : 84u;
     if (!!loaded.project!=project || (!v2 && (loaded.combat_profile || bytes[header+4]>=45)) ||
         (v2 && ((project ? bytes[header+4]<47 || bytes[header+4]>53 : bytes[header+4]!=45 && bytes[header+4]!=46) || get32(bytes+rule_offset)!=loaded.combat_profile || get32(bytes+rule_offset+4)!=loaded.combat_fingerprint)) ||
-        (loaded.combat_profile && !btp_active_combat_profile(&loaded,r)) ||
+        !btp_combat_permitted(r,loaded.combat_profile) || (loaded.combat_profile && !btp_active_combat_profile(&loaded,r)) ||
         (loaded.campaign.ui>=BTP_MENU_UPDATED_SETTINGS && loaded.campaign.ui<=BTP_MENU_COMBAT_RULES &&
-            (!updated || !r->combat_profile.fingerprint)))
+            (!updated || !btp_combat_switchable(r))))
         return fail(e,"Save requires its original Updated combat rule definition");
     if (updated && saved_count<r->roster.count && loaded.campaign.ui>=BTP_MENU_BROKER &&
         loaded.campaign.ui<=BTP_MENU_BROKER_RESULT) {

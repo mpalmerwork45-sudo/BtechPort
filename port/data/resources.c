@@ -121,6 +121,7 @@ int btp_resources_load(const char *dir,BtpResources *r,BtpError *e)
 { return btp_resources_load_reader(dir,r,disk_read,NULL,e); }
 int btp_resources_feature(const BtpResources *r,unsigned feature)
 {
+    if (feature!=BTP_FEATURE_BROKER && feature!=BTP_FEATURE_ENHANCED) return 0;
     if (r->features&BTP_FEATURE_EXPLICIT) return (r->features&feature)!=0;
     /* Preserve the released low-level resource API and authored projects.
        Edition loaders set explicit capabilities before starting gameplay. */

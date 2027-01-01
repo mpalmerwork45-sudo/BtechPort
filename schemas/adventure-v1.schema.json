@@ -1729,6 +1729,108 @@
                         "value"
                       ],
                       "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "const": "credits"
+                        },
+                        "compare": {
+                          "enum": [
+                            "eq",
+                            "ne",
+                            "lt",
+                            "le",
+                            "gt",
+                            "ge"
+                          ]
+                        },
+                        "value": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 4294967295
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "compare",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "const": "party_skill"
+                        },
+                        "id": {
+                          "enum": [
+                            "bow_blade",
+                            "pistol",
+                            "rifle",
+                            "gunnery",
+                            "piloting",
+                            "tech",
+                            "medical"
+                          ]
+                        },
+                        "compare": {
+                          "enum": [
+                            "eq",
+                            "ne",
+                            "lt",
+                            "le",
+                            "gt",
+                            "ge"
+                          ]
+                        },
+                        "value": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 4
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "id",
+                        "compare",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "const": "has_kit"
+                        },
+                        "id": {
+                          "enum": [
+                            "medical",
+                            "surgery"
+                          ]
+                        },
+                        "compare": {
+                          "enum": [
+                            "eq",
+                            "ne"
+                          ]
+                        },
+                        "value": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "id",
+                        "compare",
+                        "value"
+                      ],
+                      "additionalProperties": false
                     }
                   ]
                 },

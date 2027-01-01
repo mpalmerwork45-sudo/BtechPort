@@ -10,12 +10,14 @@
 #include "data/chi_services.h"
 #include "data/chi_missions.h"
 #include "data/chi_bridge.h"
+#include "data/gameplay.h"
 enum { BTP_LUA_SCRIPTS=16, BTP_LUA_SOURCE=8192 };
 typedef struct { char id[64],source[BTP_LUA_SOURCE+1];size_t length; } BtpLuaScript;
 typedef struct BtpProject {
     char id[32],version[32],title[96];
     uint8_t digest[32];
     BtpDefinitions definitions;
+    BtpGameplay gameplay;
     BtpAdventure adventure;
     BtpIndependent independent;
     BtpArt graphics;

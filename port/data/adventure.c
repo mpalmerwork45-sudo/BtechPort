@@ -1,6 +1,7 @@
 #include "data/adventure.h"
 #include "data/json.h"
 #include "data/unit_data.h"
+#include "core/commands.h"
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -86,9 +87,10 @@ static int mission_definitions(BtpJson *j,BtpAdventure *a)
 }
 static int mission_condition(BtpJson *j,unsigned n,const BtpAdventure *a,BtpMissionCondition *c)
 {
-    const char *const kinds[]={"flag","variable","objective","region","group_alive","group_destroyed","group_deployed","group_arrived","combat_round"};
+    const char *const kinds[]={"flag","variable","objective","region","group_alive","group_destroyed","group_deployed","group_arrived","combat_round",
+        "credits","party_skill","has_kit"};
     const char *const comparisons[]={"eq","ne","lt","le","gt","ge"};
-    if (!option(j,n,"kind",kinds,9,&c->kind) || !option(j,n,"compare",comparisons,6,&c->compare)) return 0;
+    if (!option(j,n,"kind",kinds,sizeof kinds/sizeof *kinds,&c->kind) || !option(j,n,"compare",comparisons,6,&c->compare)) return 0;
     unsigned maximum=1;
     switch (c->kind) {
     case BTP_CONDITION_FLAG:if (!REF(j,n,"id",a->flags,a->flag_count,&c->argument)) return 0;break;
@@ -101,6 +103,16 @@ static int mission_condition(BtpJson *j,unsigned n,const BtpAdventure *a,BtpMiss
         if (!REF(j,n,"id",a->variables,a->variable_count,&c->argument)) return 0;
         maximum=a->variables[c->argument].maximum;break;
     case BTP_CONDITION_COMBAT_ROUND:maximum=65535;break;
+    case BTP_CONDITION_CREDITS:maximum=UINT32_MAX;break;
+    case BTP_CONDITION_PARTY_SKILL:
+        if (!option(j,n,"id",btp_skill_names,BTP_PARTY_SKILLS,&c->argument)) return 0;
+        maximum=4;break;
+    case BTP_CONDITION_HAS_KIT: {
+        const char *const kits[]={"medical","surgery"};
+        if (!option(j,n,"id",kits,2,&c->argument)) return 0;
+        if (c->compare>1) return btp_json_error(j,n,"kit checks require eq or ne");
+        break;
+    }
     default:
         if (!REF(j,n,"id",a->groups,a->group_count,&c->argument)) return 0;
         maximum=c->kind==BTP_CONDITION_GROUP_DEPLOYED ? 1u : a->groups[c->argument].count;break;

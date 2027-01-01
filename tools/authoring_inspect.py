@@ -70,7 +70,8 @@ def inventory(doc):
         scripts=dict(count=len(doc.manifest.get('scripts',[])),analysis='Explicit routes only; Lua source is opaque to reference queries.'))
 
 
-def summary(doc, tool):
+def summary(doc, tool, include_profile=True):
+    from gameplay import profile
     caps=capabilities(tool)['runtime'];a=doc.adventure or {}
     limits=dict(caps['limits'],**caps.get('format_limits',{}).get(a.get('format'),{}))
     counts={key:len(a.get(key,[])) for key in ('maps','events','flags','tiles','jigsaws','people','shops','encounters','objectives','variables','regions','combat_groups','combat_hooks')}
@@ -93,6 +94,7 @@ def summary(doc, tool):
         capacity[key]=dict(used=count,limit=maximum,remaining=maximum-count)
     return dict(api_version=API_VERSION,project=dict(id=doc.manifest['package_id'],title=doc.manifest['title'],
         content_version=doc.manifest['content_version'],requires=doc.manifest['requires'],rules_profile=doc.manifest['rules_profile']),
+        gameplay=profile(doc) if include_profile and caps.get('gameplay') else None,
         revision=revision(doc),authoring=dict(mode='source' if doc.source is not None else 'package',
             index='SOURCE.json' if doc.source is not None else 'project.json'),
         capacity=capacity,start=a.get('start'),coordinate_spaces=caps['coordinate_spaces'],

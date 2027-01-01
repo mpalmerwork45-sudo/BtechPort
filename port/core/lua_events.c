@@ -1,6 +1,7 @@
 #include "core/lua_events.h"
 #include "data/project.h"
 #include "core/mission_state.h"
+#include "core/commands.h"
 #include "core/battle_mission.h"
 #include "lua.h"
 #include "lauxlib.h"
@@ -26,6 +27,20 @@ static int flag(lua_State *l)
     return luaL_error(l,"unknown flag: %s",id);
 }
 static int credits(lua_State *l) { lua_pushinteger(l,host(l)->s->credits);return 1; }
+static int party_skill(lua_State *l)
+{
+    const char *name=luaL_checkstring(l,1);
+    for (unsigned i=0;i<BTP_PARTY_SKILLS;++i) if (!strcmp(name,btp_skill_names[i])) {
+        lua_pushinteger(l,btp_party_skill(host(l)->s,i));return 1;
+    }
+    return luaL_error(l,"unknown party skill: %s",name);
+}
+static int has_kit(lua_State *l)
+{
+    const char *kind=luaL_checkstring(l,1);
+    if (strcmp(kind,"medical") && strcmp(kind,"surgery")) return luaL_error(l,"unknown kit: %s",kind);
+    lua_pushboolean(l,btp_party_has_kit(host(l)->s,!strcmp(kind,"surgery")));return 1;
+}
 static int variable(lua_State *l)
 {
     Host *h=host(l);const char *id=luaL_checkstring(l,1);const BtpAdventure *a=&h->r->project->adventure;
@@ -78,9 +93,11 @@ static int execute(lua_State *l)
     const BtpLuaScript *source=&p->scripts[e->argument];
     /* No standard libraries are opened: only immutable queries and declared
        command continuations enter the VM. A new bounded VM is used per call. */
-    lua_createtable(l,0,8);
+    lua_createtable(l,0,10);
     lua_pushcfunction(l,flag);lua_setfield(l,-2,"flag");
     lua_pushcfunction(l,credits);lua_setfield(l,-2,"credits");
+    lua_pushcfunction(l,party_skill);lua_setfield(l,-2,"party_skill");
+    lua_pushcfunction(l,has_kit);lua_setfield(l,-2,"has_kit");
     lua_pushcfunction(l,variable);lua_setfield(l,-2,"variable");
     lua_pushcfunction(l,objective);lua_setfield(l,-2,"objective");
     lua_pushcfunction(l,in_region);lua_setfield(l,-2,"in_region");

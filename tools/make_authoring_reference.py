@@ -10,6 +10,18 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 def main():
+    from gameplay import SCHEMA as gameplay_schema
+    from combat_mission_schema import extend
+    # The original schemas also have handwritten sections. Replace just the
+    # extension points before deriving v3 and the command reference.
+    for name in ('project-v1','adventure-v1','adventure-v2'):
+        path=ROOT/'schemas'/f'{name}.schema.json'
+        schema=json.loads(path.read_bytes())
+        if name=='project-v1':
+            schema['properties']['gameplay']=gameplay_schema
+        else:
+            extend(schema)
+        path.write_text(json.dumps(schema,indent=2)+'\n')
     from construction_library import schema as construction_schema
     from campaign_source import schema as source_schema
     from campaign_limits import schema as capacity_schema

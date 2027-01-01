@@ -526,13 +526,13 @@ Write scope: `selected object`.
 
 ## project.configure
 
-Change project title, version or rules; keep definition identity in sync.
+Change title, version or rules. Patch new-game defaults with gameplay, or use "inherit" to remove overrides. Retain the old package for existing saves.
 
 Write scope: `manifest`, `content`.
 
 | Field | Structural constraint |
 | --- | --- |
-| `changes` * | `{"type":"object","properties":{"title":{"type":"string","minLength":1,"maxLength":1024},"content_version":{"type":"string","minLength":1,"maxLength":1024},"rules_profile":{"enum":["chi:legacy-v1","chi:updated-lrm-v1"]}},"required":[],"additionalProperties":false}` |
+| `changes` * | `{"type":"object","properties":{"title":{"type":"string","minLength":1,"maxLength":1024},"content_version":{"type":"string","minLength":1,"maxLength":1024},"rules_profile":{"enum":["chi:legacy-v1","chi:updated-lrm-v1"]},"gameplay":{"oneOf":[{"type":"object","properties":{"combat_default":{"enum":["legacy","enhanced"]},"allow_combat_change":{"type":"integer","minimum":0,"maximum":1},"movement_steps":{"type":"integer","enum":[1,2,4]},"combat_speed":{"type":"integer","minimum":0,"maximum":5},"outtakes":{"type":"integer","minimum":0,"maximum":2}},"required":[],"additionalProperties":false},{"const":"inherit"}]}},"required":[],"additionalProperties":false}` |
 
 ```json
 {

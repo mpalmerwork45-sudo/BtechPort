@@ -6,6 +6,7 @@ The shared C loader remains authoritative for game semantics and references.
 import json
 import re
 from editor_model import EditorError
+from gameplay import FIELDS as GAMEPLAY_FIELDS
 
 API_VERSION = 1
 MAX_REQUEST_BYTES = 16 * 1024 * 1024
@@ -164,8 +165,9 @@ operation('object.patch','Update selected top-level fields; preserve every other
           dict(collection='events',id='demo:briefing',changes={'text':'Defend the relay.'}))
 operation('object.remove','Remove one object; complete batch must resolve all runtime and metadata references.',
           dict(collection=enum(*COLLECTIONS),id=ID),['collection','id'],['selected object'],dict(collection='events',id='demo:unused'))
-operation('project.configure','Change project title, version or rules; keep definition identity in sync.',
-          dict(changes=obj(dict(title=TEXT,content_version=TEXT,rules_profile=enum('chi:legacy-v1','chi:updated-lrm-v1')))),['changes'],['manifest','content'],dict(changes={'title':'Relay Contract'}))
+operation('project.configure','Change title, version or rules. Patch new-game defaults with gameplay, or use "inherit" to remove overrides. Retain the old package for existing saves.',
+          dict(changes=obj(dict(title=TEXT,content_version=TEXT,rules_profile=enum('chi:legacy-v1','chi:updated-lrm-v1'),
+                                gameplay=dict(oneOf=[obj(GAMEPLAY_FIELDS),dict(const='inherit')])))),['changes'],['manifest','content'],dict(changes={'title':'Relay Contract'}))
 operation('start.set','Patch the starting location, party, credits or briefing; movement coordinates.',
           dict(changes=RECORD),['changes'],['adventure.start'],dict(changes={'event':'demo:briefing'}))
 operation('campaign.upgrade','Opt into adventure v3 campaign budgets (runtime 0.2.0+). Changes save identity; retain the old package for its saves.',{},[],['adventure'],{})
