@@ -1,0 +1,9 @@
+{
+  "format": "btp-cinder-line-recipe-v1",
+  "package_id": "cinder-line",
+  "title": "BattleTech - The Cinder Line",
+  "starting_credits": 450,
+  "survey_pay": 1800,
+  "escort_pay": 4300,
+  "hold_rounds": 5
+}

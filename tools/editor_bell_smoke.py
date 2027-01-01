@@ -1,4 +1,4 @@
-"""Play, edit and rebuild The Bell Run on a private test desktop."""
+"""Play, edit and rebuild an editable campaign on a private test desktop."""
 
 from pathlib import Path
 import tempfile
@@ -12,12 +12,20 @@ from authoring_service import revision
 from campaign_source import build
 from editor_model import ProjectDocument, encoded
 from editor_sources import open_sources
-from launcher import Launcher, BELL_RUN
+from launcher import Launcher, BELL_RUN, CINDER_LINE
 from reference_session import WindowKeys
 
 
-def run(env, work, source=None):
-    with tempfile.TemporaryDirectory(prefix="bell-run-gui-", dir=work) as temporary:
+def run(env, work, source=None, *, cinder=False):
+    if cinder:
+        title_prefix,game,package="The Cinder Line",CINDER_LINE,"cinder-line"
+        first,decision,alternative="cinder:scales","cinder:copy","cinder:silence"
+        expected={"wire","sealed","delay"}
+    else:
+        title_prefix,game,package="The Bell Run",BELL_RUN,"bell-run"
+        first,decision,alternative="bell:bellwater","bell:rescue","bell:slow"
+        expected={"crew","steel","decline"}
+    with tempfile.TemporaryDirectory(prefix=package+"-gui-", dir=work) as temporary:
         folder = Path(temporary)
         window = tk.Tk()
         errors = []
@@ -41,7 +49,7 @@ def run(env, work, source=None):
 
         def player():
             return next(
-                (w for w, title in keys.windows() if title.startswith("BtechPort") or "The Bell Run" in title),
+                (w for w, title in keys.windows() if title.startswith("BtechPort") or title_prefix in title),
                 None,
             )
 
@@ -57,7 +65,7 @@ def run(env, work, source=None):
                 keys.key(handle, "space")
                 keys.key(handle, "Up")
                 keys.key(handle, "F5")
-                pump(lambda: any(desktop.state_dir.glob("games/bell-run/*/*.btp")))
+                pump(lambda: any(desktop.state_dir.glob(f"games/{package}/*/*.btp")))
             else:
                 assert "--load" in process.args
             keys.key(handle, "Ctrl+Shift+Escape")
@@ -84,18 +92,18 @@ def run(env, work, source=None):
                 pump()
                 assert settings(desktop.state_dir)["data"] == str(source)
                 setup.window.withdraw()
-            desktop.game.set(BELL_RUN)
+            desktop.game.set(game)
             desktop.game.event_generate("<<ComboboxSelected>>")
             pump()
-            assert BELL_RUN in desktop.game["values"]
+            assert game in desktop.game["values"]
             launch(False)
             if source:
                 assert all(path.is_file() for path in paths[1:])
-            save = next(desktop.state_dir.glob("games/bell-run/*/*.btp"))
+            save = next(desktop.state_dir.glob(f"games/{package}/*/*.btp"))
             data = save.read_bytes()
             assert len(data) > 160
             launch(True)
-            print("PASS Bell Run launcher, ordinary SDL input, F5 and Continue", flush=True)
+            print(f"PASS {title_prefix} launcher, ordinary SDL input, F5 and Continue", flush=True)
 
             app = desktop.edit()
             assert app.settings == desktop.paths
@@ -107,20 +115,20 @@ def run(env, work, source=None):
             initial = revision(doc)
             view = workspace.map_view()
             pump()
-            assert view.scene()["id"] == "bell:bellwater"
-            ImageGrab.grab(xdisplay=env["DISPLAY"]).save(work / "bell-run-map-gui.png")
+            assert view.scene()["id"] == first
+            ImageGrab.grab(xdisplay=env["DISPLAY"]).save(work / f"{package}-map-gui.png")
             story = workspace.invoke("Narrative")
             story.open_plan(doc.root.parent / "routes.json")
-            story.select_object("events", "bell:rescue")
+            story.select_object("events", decision)
             story.select_event_routes()
             pump()
-            assert set(story.cases.selection()) == {"crew", "steel", "decline"}
+            assert set(story.cases.selection()) == expected
             # Edit a real destination and persist it. Reopening through the
             # launcher must not overwrite it with the recipe's original choice.
             form = story.change_branch()
             pump()
             form.values["destination"].set(
-                next(label for label in form.widgets["destination"].ids if label.startswith("bell:slow  "))
+                next(label for label in form.widgets["destination"].ids if label.startswith(alternative+"  "))
             )
             form.apply_button.invoke()
             pump()
@@ -129,21 +137,21 @@ def run(env, work, source=None):
             workspace.invoke("Save project")
             pump(lambda: not workspace.tasks.jobs)
             changed = ProjectDocument(desktop.selected_project(), tool)
-            node = next(e for e in changed.adventure["events"] if e["id"] == "bell:rescue")
-            assert node["options"][0]["next"] == "bell:slow"
+            node = next(e for e in changed.adventure["events"] if e["id"] == decision)
+            assert node["options"][0]["next"] == alternative
             assert revision(changed) != initial
             workspace.edit_history(False)
             pump()
             workspace.invoke("Save project")
             pump(lambda: not workspace.tasks.jobs)
             assert revision(ProjectDocument(doc.root, tool)) == initial
-            story.select_object("events", "bell:rescue")
+            story.select_object("events", decision)
             story.select_event_routes()
             story.run_selected(compare=True)
             pump(lambda: story.job is None)
             assert story.result and story.result["status"] == "passed", story.status.get()
             assert all(c["comparison"]["exact_final_save"] for c in story.result["cases"])
-            ImageGrab.grab(xdisplay=env["DISPLAY"]).save(work / "bell-run-routes-gui.png")
+            ImageGrab.grab(xdisplay=env["DISPLAY"]).save(work / f"{package}-routes-gui.png")
             sources = open_sources(app)
             sources.build(folder / "rebuilt")
             pump(lambda: not workspace.tasks.jobs)
@@ -158,7 +166,7 @@ def run(env, work, source=None):
             workspace.play_session.stop()
             pump(lambda: workspace.play_session.process is None)
             assert not workspace.problems, workspace.problems
-            (work / "bell-run-gui-report.json").write_bytes(
+            (work / f"{package}-gui-report.json").write_bytes(
                 encoded(
                     dict(
                         status="passed",
@@ -170,7 +178,7 @@ def run(env, work, source=None):
                 )
             )
             print(
-                "PASS Bell Run map, rescue branch Save/reopen, Undo, three route comparisons, build and Play",
+                f"PASS {title_prefix} map, branch Save/reopen, Undo, three route comparisons, build and Play",
                 flush=True,
             )
         finally:

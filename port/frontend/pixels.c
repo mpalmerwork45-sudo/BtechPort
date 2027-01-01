@@ -2024,6 +2024,10 @@ void btp_render(const BtpResources *r, const BtpState *s, int debug, uint32_t f[
                     f[(8u+i/88u)*320u+8u+i%88u]=btp_palette[sprite_palette[value]];
                 }
             }
+            /* V5 exchanges can be anywhere on either planet. Purchases
+               join the party here, with no Starport exit or garage step. */
+            const BtpAdventure *adventure=btp_adventure(r);
+            int local=s->event.enabled && adventure && adventure->version>=5;
             unsigned owned=btp_broker_count(s);
             int selling=c->ui==BTP_MENU_BROKER_SELL || c->ui==BTP_MENU_BROKER_SELL_CONFIRM;
             unsigned catalogue[BTP_ROSTER_MAX];
@@ -2044,7 +2048,7 @@ void btp_render(const BtpResources *r, const BtpState *s, int debug, uint32_t f[
                 snprintf(line,sizeof line,"Run:  %u",model[49]+(model[49]+1u)/2u);text(r,f,8,152,line,7);
                 snprintf(line,sizeof line,"Jump: %u",model[50]);text(r,f,8,160,line,7);
             } else {
-                const char *description="Starport 'Mech Broker";
+                const char *description=local ? "Local unit exchange" : "Starport 'Mech Broker";
                 (void)wrapped_at(r,f,8,112,11,(const uint8_t *)description,strlen(description),15);
             }
             snprintf(line,sizeof line,"Bays: %u/4",owned);text(r,f,8,168,line,owned==4 ? 14u : 7u);
@@ -2076,7 +2080,7 @@ void btp_render(const BtpResources *r, const BtpState *s, int debug, uint32_t f[
                 text(r,f,112,184,"Enter/Space: select.",7);
             } else if (c->ui==BTP_MENU_BROKER || c->ui==BTP_MENU_BROKER_SELL) {
                 const char *message=selling ? "The broker eyes your 'Mechs. \"Let's see what they're worth, equipment included.\"" :
-                    "\"Take your pick. Delivery to the garage is included.\"";
+                    local ? "Take your pick. The price includes delivery here." : "\"Take your pick. Delivery to the garage is included.\"";
                 int y=wrapped(r,f,8,(const uint8_t *)message,strlen(message),15)+8;
                 if (selling && !owned) {
                     text(r,f,112,y,"No owned units to sell.",15);y+=16;
@@ -2127,10 +2131,12 @@ void btp_render(const BtpResources *r, const BtpState *s, int debug, uint32_t f[
                 int y=wrapped(r,f,top,(const uint8_t *)line,strlen(line),15)+8;
                 rectangle(f,c->selected ? 144 : 112,y,c->selected ? 16 : 24,8,14);
                 text(r,f,112,y,"Yes",c->selected ? 15u : 0u);text(r,f,144,y,"No",c->selected ? 0u : 15u);
-                const char *notice=selling ? "Its equipment is included. Its crew stays with you." : "Delivery is outside Starport. Assign a pilot when you leave.";
+                const char *notice=selling ? "Its equipment is included. Its crew stays with you." :
+                    local ? "Delivery here. Use Allocate men in 'Mechs from the Space menu." : "Delivery is outside Starport. Assign a pilot when you leave.";
                 (void)wrapped(r,f,y+24,(const uint8_t *)notice,strlen(notice),7);
             } else {
-                const char *message=s->menu.notice==BTP_BROKER_BOUGHT ? "Purchased. Your 'Mech is parked outside Starport. Assign its crew when you leave." :
+                const char *message=s->menu.notice==BTP_BROKER_BOUGHT ?
+                    (local ? "Purchased. Assign a pilot with Allocate men in 'Mechs from the Space menu." : "Purchased. Your 'Mech is parked outside Starport. Assign its crew when you leave.") :
                     s->menu.notice==BTP_BROKER_NO_FUNDS ? "You do not have enough C-bills. No money was taken." :
                     s->menu.notice==BTP_BROKER_FULL ? "All four bays are occupied. No money was taken. Sell a 'Mech to make room." :
                     s->menu.notice==BTP_BROKER_SOLD ? "Sale completed. The bay is now free. Your crew stays with you." :
@@ -2143,6 +2149,8 @@ void btp_render(const BtpResources *r, const BtpState *s, int debug, uint32_t f[
             /* 0C67:0002 keeps the full allocation table on the right while
                the per-person vehicle/seat choices occupy the two left boxes. */
             rectangle(f,104,0,216,200,0);border_panel(r,f,104,0,216,200,0);
+            const BtpAdventure *adventure=btp_adventure(r);
+            int expanded=adventure && adventure->version>=5;
             text(r,f,112,8,"Assign pilots and",10);text(r,f,112,16,"passengers:",10);
             unsigned n=btp_party_count(&s->party);
             for (unsigned i=0;i<=n;++i) {
@@ -2157,7 +2165,14 @@ void btp_render(const BtpResources *r, const BtpState *s, int debug, uint32_t f[
                         for (unsigned end=15;end && model[end-1]==' ';--end) model[end-1]=0;
                         role=m[121]==member ? "pilot" : "rider";
                     }
-                    snprintf(assignment,sizeof assignment,"%s %s%s%s",btp_content_party_name(r,s,member),model,mount<4 ? " " : "",role);
+                    const char *person=btp_content_party_name(r,s,member);
+                    snprintf(assignment,sizeof assignment,"%s %s%s%s",person,model,mount<4 ? " " : "",role);
+                    /* A long call sign or chassis can push the role beyond
+                       column 25. Bay numbers also disambiguate twins. */
+                    if (expanded && strlen(assignment)>25) {
+                        if (mount<4) snprintf(assignment,sizeof assignment,"%.13s Bay %u %s",person,mount+1,role);
+                        else snprintf(assignment,sizeof assignment,"%.17s on foot",person);
+                    }
                 }
                 unsigned selected=c->ui==BTP_MENU_ALLOCATE ? c->selected : btp_party_ordinal(&s->party,c->member);
                 if (i==selected) rectangle(f,112,y,200,8,14);
@@ -2166,7 +2181,18 @@ void btp_render(const BtpResources *r, const BtpState *s, int debug, uint32_t f[
             int y=8*(int)(n+7u);
             for (unsigned i=0;i<4;++i) {
                 const uint8_t *m=btp_party_mech((BtpState *)s,i);if (m[0]==255) continue;
-                char model[16];memcpy(model,m,15);model[15]=0;text(r,f,112,y,model,15);
+                char model[16];memcpy(model,m,15);model[15]=0;
+                if (expanded) {
+                    char bay[26],pilot[19],rider[19];
+                    snprintf(bay,sizeof bay,"Bay %u  %s",i+1,model);
+                    snprintf(pilot,sizeof pilot,"%.18s",m[121]<8 ? btp_content_party_name(r,s,m[121]) : "None");
+                    snprintf(rider,sizeof rider,"%.18s",m[122]<8 ? btp_content_party_name(r,s,m[122]) : "None");
+                    text(r,f,112,y,bay,15);
+                    text(r,f,112,y+8,"Pilot:",15);text(r,f,168,y+8,pilot,2);
+                    text(r,f,112,y+16,"Rider:",15);text(r,f,168,y+16,rider,2);y+=24;
+                    continue;
+                }
+                text(r,f,112,y,model,15);
                 text(r,f,112,y+8,"Pilot:",15);text(r,f,168,y+8,m[121]<8 ? btp_content_party_name(r,s,m[121]) : "None",2);
                 text(r,f,112,y+16,"Rider:",15);text(r,f,168,y+16,m[122]<8 ? btp_content_party_name(r,s,m[122]) : "None",2);y+=24;
             }

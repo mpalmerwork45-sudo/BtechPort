@@ -1327,6 +1327,7 @@ def main():
     parser.add_argument('--editor-review-selection-only',action='store_true',help='Check explained scenario selection, retained inputs and native selected/full checks')
     parser.add_argument('--editor-district-only',action='store_true',help='Review district recipes, run generated routes and undo a scoped correction')
     parser.add_argument('--editor-visual-report-only',action='store_true',help='Inspect checkpoint pictures and navigate their visual findings')
+    parser.add_argument('--editor-cinder-only',action='store_true',help='Launch, edit, replay and rebuild The Cinder Line')
     parser.add_argument('--editor-bell-run-only',action='store_true',help='Launch, edit, replay and rebuild The Bell Run')
     parser.add_argument('--editor-narrative-only',action='store_true',help='Edit a narrative branch, replay its paths, and navigate failures')
     parser.add_argument('--editor-suites-only',action='store_true',help='Check suite authoring, recovery, native runs and coverage navigation')
@@ -1393,7 +1394,7 @@ def main():
     read_fd, write_fd = os.pipe()
     with (work / "native-xvfb.log").open("w") as log:
         xvfb = subprocess.Popen([str(ROOT / "local-deps/xvfb/usr/bin/Xvfb"),
-            "-displayfd", str(write_fd), "-screen", "0", "1600x1000x24" if args.world_paint_only or args.editor_bell_run_only or args.delivery_only or args.saved_games_only or args.editor_usability_only or args.editor_focus_only or args.editor_mission_only or args.editor_combat_mission_only or args.editor_style_only or args.editor_source_only or args.editor_capacity_only or args.editor_campaign_demo_only or args.editor_world_routes_only or args.editor_checkpoints_only or args.construction_library_only or args.editor_canvas_only or args.editor_paint_only or args.editor_tile_animation_only or args.editor_authoring_only or args.editor_collaboration_only else "1024x768x24", "-nolisten", "tcp"],
+            "-displayfd", str(write_fd), "-screen", "0", "1600x1000x24" if args.world_paint_only or args.editor_cinder_only or args.editor_bell_run_only or args.delivery_only or args.saved_games_only or args.editor_usability_only or args.editor_focus_only or args.editor_mission_only or args.editor_combat_mission_only or args.editor_style_only or args.editor_source_only or args.editor_capacity_only or args.editor_campaign_demo_only or args.editor_world_routes_only or args.editor_checkpoints_only or args.construction_library_only or args.editor_canvas_only or args.editor_paint_only or args.editor_tile_animation_only or args.editor_authoring_only or args.editor_collaboration_only else "1024x768x24", "-nolisten", "tcp"],
             pass_fds=(write_fd,), stdout=log, stderr=subprocess.STDOUT)
         os.close(write_fd)
         try:
@@ -1522,9 +1523,9 @@ def main():
                 from editor_visual_report_smoke import run
                 run(env,work)
                 return
-            if args.editor_bell_run_only:
+            if args.editor_bell_run_only or args.editor_cinder_only:
                 from editor_bell_smoke import run
-                run(env,work)
+                run(env,work,cinder=args.editor_cinder_only)
                 return
             if args.editor_narrative_only:
                 from editor_narrative_smoke import run

@@ -1,0 +1,22 @@
+{
+  "format": "btp-campaign-budget-v1",
+  "planned_total": {
+    "worlds": 2,
+    "world_sectors_total": 512,
+    "discovery_cells": 33920,
+    "maps": 24,
+    "people": 29,
+    "shops": 18,
+    "regions": 26,
+    "contracts": 12,
+    "objectives": 36,
+    "combat_groups": 13,
+    "combat_hooks": 27,
+    "encounters": 12,
+    "events": 780,
+    "flags": 44,
+    "terrain_changes": 42,
+    "travel_links": 8,
+    "tactical_units": 12
+  }
+}

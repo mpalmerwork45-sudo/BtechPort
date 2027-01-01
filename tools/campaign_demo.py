@@ -89,10 +89,12 @@ def verify(doc, output, runner, analyzer, settings, cancelled=lambda:False):
 
 def run(params, output, validator, runner, analyzer, settings, checks=False, play=False, player=None, cancelled=lambda:False):
     if cancelled():raise AuthoringError('job.cancelled','Recipe cancelled before creating output.')
-    from bell_recipe import FORMAT as BELL
+    import bell_recipe, cinder_recipe
     builder,verifier=build,verify
-    if isinstance(params,dict) and params.get('format')==BELL:
-        from bell_recipe import build as builder,verify as verifier
+    chapters = {recipe.FORMAT:recipe.RECIPE for recipe in (bell_recipe,cinder_recipe)}
+    chapter = chapters.get(params['format']) if isinstance(params,dict) and isinstance(params.get('format'),str) else None
+    if chapter:
+        builder, verifier = chapter.build, chapter.verify
         # A user may have chosen an alternate DOS directory for play.
         if settings.get('data'):
             from chi_import import output_path

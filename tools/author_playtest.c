@@ -286,9 +286,13 @@ static void state(const BtpState *s,const BtpResources *r)
     printf(",\"mode\":\"%s\",\"rng\":[%u,%u,%u],\"owned_mechs\":%u,\"party\":[",btp_mode_name(s->mode),s->npc.rng[0],s->npc.rng[1],s->npc.rng[2],btp_broker_count(s));
     unsigned comma=0;
     for(unsigned i=0;i<8;++i)if(s->event.people[i]<a->person_count) {
+        /* A mounted pilot's foot coordinates stop updating at embarkation.
+           Resolve the bay for reports, leaving the simulation untouched. */
+        unsigned bay=s->party.people[i][12];
+        int riding=a->version>=5 && s->party.people[i][0]!=255 && bay<4;
         printf("%s{\"id\":\"%s\",\"slot\":%u,\"alive\":%s,\"health\":%u,\"on_foot\":%s,\"world_at\":[%u,%u]}",comma++?",":"",a->people[s->event.people[i]].id,i,
             s->party.people[i][0]!=255 ? "true":"false",s->party.people[i][0]!=255 ? s->party.people[i][15] : 0,
-            s->party.people[i][12]>=8?"true":"false",s->party.x[i],s->party.y[i]);
+            bay>=8?"true":"false",riding ? s->party.mech_x[bay] : s->party.x[i],riding ? s->party.mech_y[bay] : s->party.y[i]);
     }
     fputs("],\"units\":[",stdout);comma=0;
     for(unsigned i=0;i<4;++i) {
