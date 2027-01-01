@@ -1,3 +1,5 @@
+#include "data/unit_data.h"
+#include "core/living_world.h"
 #include "data/chi_services.h"
 #include "core/events.h"
 #include "data/project.h"
@@ -107,6 +109,8 @@ static int battle(BtpState *s,const BtpResources *r,const BtpSceneBattle *b)
     mech=person=0;
     for (unsigned i=0;i<b->count;++i) {
         const BtpSceneEnemy *e=&b->enemies[i];
+        if (s->living.enabled && !btp_living_stand(btp_adventure(r),s,m,e->x,e->y,
+            e->infantry ? 0u : 1u+btp_vehicle_kind(r->roster.mechs[e->definition].record))) return 0;
         for (unsigned k=0;k<c->friends;++k) if (abs((int)e->x-c->unit[k].x)<3 && abs((int)e->y-c->unit[k].y)<3) return 0;
         unsigned slot=c->count++;BtpCombatUnit *u=&c->unit[slot];u->x=e->x;u->y=e->y;u->direction=6;u->infantry=e->infantry;
         if (e->infantry) { memcpy(u->record,btp_adventure(r)->people[e->definition].record,17);c->ids[slot]=(uint8_t)(16+person++); }
@@ -126,7 +130,7 @@ static void run(BtpState *s,const BtpResources *r)
     const BtpAdventure *a=btp_adventure(r);BtpEventState *v=&s->event;
     /* Bounded synchronous commands. Pure-branch cycles fault visibly instead
        of hanging the player/editor; all UI and combat yield explicitly. */
-    for (unsigned budget=0;budget<64;++budget) {
+    for (unsigned budget=0;budget<(a->living ? 512u : 64u);++budget) {
         const BtpEventNode *e=&a->nodes[v->node];unsigned n=v->node;
         unsigned done=v->done[n/8u]&(1u<<(n%8u)),target=e->next[0];
         if (observer) observer(observer_context,s,r,e);
@@ -193,6 +197,21 @@ static void run(BtpState *s,const BtpResources *r)
                 if (!slot) { target=e->next[1];break; }
                 v->people[(unsigned)slot-1u]=(uint8_t)e->argument;v->done[n/8u]|=(uint8_t)(1u<<(n%8u));
             }break;
+        case BTP_EVENT_TERRAIN:case BTP_EVENT_ACTOR:
+            if (!btp_living_edit(s,r,e)) target=e->next[1];
+            break;
+        case BTP_EVENT_WAIT:
+            if (!btp_living_advance(s,r,e->value)) target=e->next[1];
+            break;
+        case BTP_EVENT_TRAVEL: {
+            const BtpTravelLink *link=&a->links[e->argument];
+            /* Charge only after an atomic landing. Timetables then advance
+               with the arriving formation protected from moving scenery. */
+            if (v->planet!=link->from || link->minutes>BTP_TIME_LIMIT-s->living.minutes ||
+                !place(s,r,link->map,link->x,link->y)) target=e->next[1];
+            else btp_living_advance(s,r,link->minutes);
+            break;
+        }
         case BTP_EVENT_TRANSFER:
             if (!place(s,r,e->argument,e->x,e->y)) target=e->next[1];
             break;
@@ -310,10 +329,15 @@ void btp_events_tick(BtpState *s,const BtpResources *r,BtpAction action)
                 v->origin_map=(uint16_t)door_map;v->origin_entry=(uint8_t)entrance;
                 advance(s,a->maps[door_map].entrances[entrance].event);v->phase=BTP_EVENT_ENTRY;s->mode=BTP_EVENT;break;
             }
+            if (s->living.enabled) {
+                unsigned contact=btp_living_contact(&probe,r,x,y);
+                if (contact<BTP_EVENT_NODES) { advance(s,contact);run(s,r);break; }
+            }
             if (!btp_party_can_stand(s,r,wx,wy)) { s->blocked=BTP_WALL;break; }
             uint16_t ox=s->campaign.world_x,oy=s->campaign.world_y;
             position(s,m,map,(unsigned)x,(unsigned)y);s->blocked=BTP_CLEAR;
             btp_party_follow(s,r,ox,oy);btp_world_reveal(s);
+            btp_living_advance(s,r,1);
             unsigned trigger=btp_mission_trigger(s,a);
             if (trigger<BTP_EVENT_NODES) { advance(s,trigger);run(s,r);break; }
         }
@@ -344,6 +368,7 @@ void btp_events_tick(BtpState *s,const BtpResources *r,BtpAction action)
                 } else position(s,m,s->event.map,(unsigned)x,(unsigned)y);
                 s->blocked=BTP_CLEAR;
                 btp_party_recover(s,r,1);btp_world_reveal(s);
+                btp_living_advance(s,r,1);
                 unsigned trigger=btp_mission_trigger(s,a);
                 if (trigger<BTP_EVENT_NODES) { advance(s,trigger);run(s,r); }
             } else s->blocked=BTP_WALL;
@@ -430,7 +455,7 @@ int btp_events_valid(const BtpState *s,const BtpResources *r)
         (v->origin_entry!=255 && v->origin_entry>=a->maps[v->origin_map].entrance_count) || !s->party.enabled || s->npc.enabled ||
         s->campaign.invasion || s->cache.active || s->yard.active || s->checkpoint_valid || s->script.status ||
         s->script.pc || s->mission.phase || s->campaign.building || s->entry_slot) return 0;
-    if (!btp_mission_valid(s,a) || !btp_battle_mission_valid(s,a)) return 0;
+    if (!btp_living_valid(s,a) || !btp_mission_valid(s,a) || !btp_battle_mission_valid(s,a)) return 0;
     /* A package allocates one discovery range per planet or interior.
        Reject bits outside those ranges, including in the last partial byte. */
     if (v->large_world) {

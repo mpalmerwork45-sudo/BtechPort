@@ -1,3 +1,4 @@
+#include "core/living_world.h"
 #include "frontend/art.h"
 #include "data/project.h"
 #include "core/events.h"
@@ -120,7 +121,7 @@ static void detailed_map(const BtpAdventure *a,const BtpScene *m,const BtpState 
         int tx=left+x,ty=top+y;
         const BtpSceneTile *tile=NULL;
         if (tx>=0 && ty>=0 && btp_world_seen(s,(unsigned)tx/8,(unsigned)ty/8))
-            tile=btp_scene_tile(a,m,tx-(int)m->origin_x,ty-(int)m->origin_y);
+            tile=btp_living_tile(a,s,m,tx-(int)m->origin_x,ty-(int)m->origin_y);
         f[(16+y)*320+x]=palette[tile ? tile->color : 0];
     }
     int px=s->campaign.world_x/2-left,py=s->campaign.world_y/2-top;
@@ -144,7 +145,7 @@ int btp_art_world_map(const BtpResources *r,const BtpState *s,uint32_t f[BTP_PIX
     const uint32_t *palette=r->project->independent.loaded ? r->project->independent.palette : btp_palette;
     if (a->version>=4) { detailed_map(a,m,s,palette,f);return 1; }
     for (unsigned y=0;y<h;++y) for (unsigned x=0;x<w;++x) {
-        const BtpSceneTile *t=btp_scene_tile(a,m,(int)(8*x+4)-(int)m->origin_x,(int)(8*y+4)-(int)m->origin_y);
+        const BtpSceneTile *t=btp_living_tile(a,s,m,(int)(8*x+4)-(int)m->origin_x,(int)(8*y+4)-(int)m->origin_y);
         uint32_t color=t && btp_world_seen(s,x,y) ? palette[t->color] : palette[0];
         for (unsigned yy=0;yy<scale;++yy) for (unsigned xx=0;xx<scale;++xx) f[(oy+(int)(y*scale+yy))*320+ox+(int)(x*scale+xx)]=color;
     }

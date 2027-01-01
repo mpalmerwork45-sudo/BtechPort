@@ -1,3 +1,4 @@
+#include "core/living_world.h"
 #include "data/file.h"
 #include "data/chi_services.h"
 #include "core/battle_mission.h"
@@ -1685,7 +1686,7 @@ void btp_render(const BtpResources *r, const BtpState *s, int debug, uint32_t f[
                     int ox=s->campaign.encounter || s->campaign.invasion ? s->campaign.battle_x/2 : s->map_id ? (int)(map->entrance_x[0]>>8)*64 : 0;
                     int oy=s->campaign.encounter || s->campaign.invasion ? s->campaign.battle_y/2 : s->map_id ? (int)(map->entrance_y[0]>>12)*64 : 0;
                     unsigned tile;
-                    const BtpSceneTile *authored=scene ? btp_scene_tile(btp_adventure(r),scene,tx,ty) : NULL;
+                    const BtpSceneTile *authored=scene ? btp_living_tile(btp_adventure(r),s,scene,tx,ty) : NULL;
                     if (authored) tile=authored->graphic;
                     else if (scene) tile=255; /* Finite authored maps never leak CHI world tiles. */
                     else if (s->cache.active) tile=btp_cache_tile(r,s,tx,ty);
@@ -2316,7 +2317,7 @@ void btp_world_preview(const BtpResources *r,const BtpState *s,uint32_t f[BTP_PI
     const BtpScene *scene=btp_scene(r,s);
     if (scene) {
         if (btp_art_world_map(r,s,f)) {
-            text(r,f,8,8,btp_adventure(r)->worlds[scene->world-1].name,15);
+            char title[64];text(r,f,8,8,btp_living_title(btp_adventure(r),s,btp_adventure(r)->worlds[scene->world-1].name,title),15);
             text(r,f,8,192,s->event.large_world ? "Arrows to move, space to exit." : "Space: return to game",15);
             return;
         }
@@ -2324,7 +2325,7 @@ void btp_world_preview(const BtpResources *r,const BtpState *s,uint32_t f[BTP_PI
         const BtpAdventure *a=btp_adventure(r);
         for (unsigned y=0;y<scene->visual.height;++y) for (unsigned x=0;x<scene->visual.width;++x) {
             if (!btp_world_seen(s,(scene->origin_x+x)/8,(scene->origin_y+y)/8)) continue;
-            rectangle(f,ox+scale*(int)x,oy+scale*(int)y,scale,scale,a->tiles[scene->cells[y*64+x]].color);
+            rectangle(f,ox+scale*(int)x,oy+scale*(int)y,scale,scale,btp_living_tile(a,s,scene,(int)x,(int)y)->color);
         }
         rectangle(f,ox+s->x_half,oy+s->y_half,2,2,15);
         text(r,f,8,8,scene->name,15);text(r,f,8,192,"Space: return to game",15);return;

@@ -144,6 +144,14 @@ typedef struct {
     uint32_t fired,seen_dead;
     uint8_t pending[32],units[12],waypoint[12],sides[12];
 } BtpBattleMissionState;
+/* Indices are bound to the immutable adventure by the BTG1 content digest.
+   A due but undispatched world event has minute <= minutes and fired == 0. */
+typedef struct {
+    uint32_t minutes;
+    uint8_t enabled,changed[BTP_TERRAIN_CHANGES],active[BTP_WORLD_ACTORS],
+        stop[BTP_WORLD_ACTORS],fired[BTP_WORLD_EVENTS];
+    uint16_t stock[BTP_COMBAT_GROUPS];
+} BtpLivingState;
 enum { BTP_BRIDGE_DEPTH=4, BTP_BRIDGE_BYTES=8192 };
 typedef struct {
     uint16_t x,y,world_x,world_y,map;
@@ -222,6 +230,7 @@ typedef struct {
     uint8_t project; /* Requires the package-bound save envelope, including before owning a custom mech. */
     BtpEventState event;
     BtpBattleMissionState battle_mission;
+    BtpLivingState living;
     BtpBridgeState bridge;
     /* Content-derived CHI coordinate frame, reconstructed after loading.
        Plus one permits an origin at zero. These are not save payload fields;
@@ -230,6 +239,8 @@ typedef struct {
 } BtpState;
 enum { BTP_STATE_BYTES=20480, BTP_LARGE_WORLD_SAVE_VERSION=54,
     BTP_LARGE_STATE_BYTES=BTP_STATE_BYTES+BTP_EXTRA_DISCOVERY_BYTES,
+    BTP_LIVING_SAVE_VERSION=55, BTP_LIVING_BYTES=296,
+    BTP_LIVING_STATE_BYTES=BTP_LARGE_STATE_BYTES+BTP_LIVING_BYTES,
     BTP_MAX_STATE_BYTES=BTP_STATE_BYTES+BTP_BRIDGE_BYTES };
 
 void btp_start(BtpState *state);

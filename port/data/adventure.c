@@ -40,6 +40,113 @@ static int reference(BtpJson *j,unsigned field,const void *base,size_t stride,un
 static int next(BtpJson *j,unsigned n,const char *key,const BtpAdventure *a,uint16_t *out)
 { unsigned v;if (!REF(j,n,key,a->nodes,a->node_count,&v)) return 0;*out=(uint16_t)v;return 1; }
 static const char *const objective_states[]={"inactive","active","complete","failed"};
+static int pair(BtpJson *j,unsigned node,unsigned max,unsigned *x,unsigned *y);
+
+/* Translate town-relative areas once. Sector crossings and return journeys
+   then use the same rectangle, even where the city straddles a seam. */
+static int area(BtpJson *j,unsigned n,BtpAdventure *a,BtpArea *r)
+{
+    unsigned width,height,ox=0,oy=0;
+    if (btp_json_optional(j,n,"world")) {
+        if (!REF(j,n,"world",a->worlds,a->world_count,&r->world)) return 0;
+        const BtpAuthoredWorld *w=&a->worlds[r->world++];
+        width=w->width;height=w->height;r->map=BTP_SCENES;a->living=1;
+    } else {
+        if (!REF(j,n,"map",a->maps,a->local_count,&r->map)) return 0;
+        const BtpScene *m=&a->maps[r->map];
+        width=m->visual.width;height=m->visual.height;r->world=m->world;
+        ox=m->origin_x;oy=m->origin_y;
+    }
+    unsigned rect=btp_json_field(j,n,"rect"),v[4],i=0;
+    if (!btp_json_type(j,rect,'[')) return 0;
+    for (unsigned k=j->nodes[rect].first;k;k=j->nodes[k].next) {
+        if (i==4 || !btp_json_uint(j,k,i<2 ? 0u : 1u,1024,&v[i])) return 0;
+        ++i;
+    }
+    if (i!=4 || v[0]+v[2]>width || v[1]+v[3]>height)
+        return btp_json_error(j,rect,"region rectangle must fit its local map or world");
+    r->x=ox+v[0];r->y=oy+v[1];r->width=v[2];r->height=v[3];return 1;
+}
+static int overlaps(const BtpArea *p,const BtpArea *q)
+{
+    return p->world==q->world && (p->world || p->map==q->map) &&
+        p->x<q->x+q->width && q->x<p->x+p->width && p->y<q->y+q->height && q->y<p->y+p->height;
+}
+static int free_site(BtpJson *j,unsigned n,const BtpAdventure *a,const BtpArea *p,unsigned changes,unsigned actors)
+{
+    for (unsigned k=0;k<changes;++k) if (overlaps(p,&a->changes[k].area))
+        return btp_json_error(j,n,"overlapping terrain changes or actor tracks");
+    for (unsigned i=0;i<actors;++i) {
+        const BtpWorldActor *actor=&a->actors[i];
+        for (unsigned k=0;k<actor->count;++k) {
+            BtpArea q={BTP_SCENES,actor->world,actor->stops[k][0],actor->stops[k][1],1,1};
+            if (overlaps(p,&q)) return btp_json_error(j,n,"actor tracks overlap");
+        }
+    }
+    for (unsigned i=0;i<a->local_count;++i) {
+        const BtpScene *m=&a->maps[i];
+        for (unsigned k=0;k<m->entrance_count;++k) {
+            BtpArea q={i,m->world,m->origin_x+(m->entrances[k].x+1u)/2,m->origin_y+m->entrances[k].y/2,1,1};
+            if (overlaps(p,&q)) return btp_json_error(j,n,"site covers an entrance");
+        }
+    }
+    return 1;
+}
+static int living_definitions(BtpJson *j,BtpAdventure *a)
+{
+    unsigned records[BTP_TERRAIN_CHANGES];
+    if (btp_json_optional(j,1,"terrain_changes")) {
+        if (!ids(j,"terrain_changes",a->changes,sizeof *a->changes,BTP_TERRAIN_CHANGES,&a->change_count,records)) return 0;
+        for (unsigned i=0;i<a->change_count;++i) {
+            BtpTerrainChange *c=&a->changes[i];unsigned n=records[i];
+            if (!string(j,n,"name",c->name,sizeof c->name) || !area(j,n,a,&c->area) ||
+                !REF(j,n,"tile",a->tiles,a->tile_count,&c->tile) || !free_site(j,n,a,&c->area,i,0) || !btp_json_done(j,n)) return 0;
+        }
+    }
+    if (btp_json_optional(j,1,"world_actors")) {
+        const char *const kinds[]={"npc","vehicle","train","post"};
+        if (!ids(j,"world_actors",a->actors,sizeof *a->actors,BTP_WORLD_ACTORS,&a->actor_count,records)) return 0;
+        for (unsigned i=0;i<a->actor_count;++i) {
+            BtpWorldActor *c=&a->actors[i];unsigned n=records[i],stops=btp_json_field(j,n,"stops");
+            if (!string(j,n,"name",c->name,sizeof c->name) || !option(j,n,"kind",kinds,4,&c->kind) ||
+                !REF(j,n,"world",a->worlds,a->world_count,&c->world) || !REF(j,n,"tile",a->tiles,a->tile_count,&c->tile) ||
+                !number(j,n,"period",1,BTP_COUNTER_MAX,&c->period) || !btp_json_type(j,stops,'[')) return 0;
+            const BtpAuthoredWorld *w=&a->worlds[c->world++];
+            c->event=BTP_EVENT_NODES;
+            if (btp_json_optional(j,n,"event") && !next(j,n,"event",a,&c->event)) return 0;
+            for (unsigned z=j->nodes[stops].first;z;z=j->nodes[z].next) {
+                BtpArea q={BTP_SCENES,c->world,0,0,1,1};
+                if (c->count==BTP_WORLD_STOPS || !pair(j,z,1023,&q.x,&q.y) || q.x>=w->width || q.y>=w->height)
+                    return btp_json_error(j,z,"expected up to 64 stops within the planet");
+                if (!free_site(j,z,a,&q,a->change_count,i)) return 0;
+                c->stops[c->count][0]=(uint16_t)q.x;c->stops[c->count++][1]=(uint16_t)q.y;
+            }
+            if (!c->count) return btp_json_error(j,n,"actor needs at least one stop");
+            if (!btp_json_done(j,n)) return 0;
+        }
+    }
+    if (btp_json_optional(j,1,"travel_links")) {
+        if (!ids(j,"travel_links",a->links,sizeof *a->links,BTP_TRAVEL_LINKS,&a->link_count,records)) return 0;
+        for (unsigned i=0;i<a->link_count;++i) {
+            BtpTravelLink *c=&a->links[i];unsigned n=records[i];
+            if (!string(j,n,"name",c->name,sizeof c->name) || !REF(j,n,"from",a->worlds,a->world_count,&c->from) ||
+                !REF(j,n,"map",a->maps,a->local_count,&c->map) || !pair(j,btp_json_field(j,n,"at"),127,&c->x,&c->y) ||
+                !number(j,n,"minutes",1,BTP_COUNTER_MAX,&c->minutes) || !btp_json_done(j,n)) return 0;
+            const BtpScene *m=&a->maps[c->map];++c->from;
+            if (!m->world || c->from==m->world || !btp_scene_stand(m,(int)c->x,(int)c->y,0))
+                return btp_json_error(j,n,"travel must land on clear ground on another planet");
+        }
+    }
+    if (btp_json_optional(j,1,"world_events")) {
+        if (!ids(j,"world_events",a->schedule,sizeof *a->schedule,BTP_WORLD_EVENTS,&a->schedule_count,records)) return 0;
+        for (unsigned i=0;i<a->schedule_count;++i) {
+            BtpWorldEvent *c=&a->schedule[i];unsigned n=records[i];
+            if (!number(j,n,"minute",1,BTP_TIME_LIMIT,&c->minute) || !next(j,n,"event",a,&c->event) || !btp_json_done(j,n)) return 0;
+        }
+    }
+    if (a->change_count || a->actor_count || a->link_count || a->schedule_count) a->living=1;
+    return 1;
+}
 static int mission_definitions(BtpJson *j,BtpAdventure *a)
 {
     unsigned records[BTP_VARIABLES],count=0;
@@ -62,20 +169,17 @@ static int mission_definitions(BtpJson *j,BtpAdventure *a)
         for (unsigned i=0;i<count;++i) {
             unsigned n=records[i];BtpMissionRegion *r=&a->regions[i];
             const char *const repeats[]={"once","always"};
-            if (!string(j,n,"name",r->name,sizeof r->name) ||
-                !REF(j,n,"map",a->maps,a->local_count,&r->map) ||
+            const char *const kinds[]={"district","road","terrain","encounter","settlement"};
+            if (!string(j,n,"name",r->name,sizeof r->name) || !area(j,n,a,&r->area) ||
                 !option(j,n,"repeat",repeats,2,&r->repeat)) return 0;
-            unsigned rectangle=btp_json_field(j,n,"rect"),values[4],index=0;
-            if (!btp_json_type(j,rectangle,'[')) return 0;
-            for (unsigned p=j->nodes[rectangle].first;p;p=j->nodes[p].next) {
-                if (index==4 || !btp_json_uint(j,p,index<2 ? 0u : 1u,64,&values[index])) return 0;
-                ++index;
+            if (btp_json_optional(j,n,"kind")) {
+                if (!option(j,n,"kind",kinds,5,&r->kind)) return 0;
+                a->living=1;
             }
-            if (index!=4) return btp_json_error(j,rectangle,"expected [x, y, width, height] in map tiles");
-            r->x=values[0];r->y=values[1];r->width=values[2];r->height=values[3];
-            const BtpScene *m=&a->maps[r->map];
-            if (r->x+r->width>m->visual.width || r->y+r->height>m->visual.height)
-                return btp_json_error(j,rectangle,"region rectangle must fit its local map");
+            if (btp_json_optional(j,n,"change")) {
+                if (!REF(j,n,"change",a->changes,a->change_count,&r->change) || !number(j,n,"active",0,1,&r->active)) return 0;
+                ++r->change;
+            }
             r->enter=r->leave=BTP_EVENT_NODES;
             if (btp_json_optional(j,n,"enter") && !next(j,n,"enter",a,&r->enter)) return 0;
             if (btp_json_optional(j,n,"leave") && !next(j,n,"leave",a,&r->leave)) return 0;
@@ -85,10 +189,10 @@ static int mission_definitions(BtpJson *j,BtpAdventure *a)
     if (a->variable_count || a->region_count) a->mission_state=1;
     return 1;
 }
-static int mission_condition(BtpJson *j,unsigned n,const BtpAdventure *a,BtpMissionCondition *c)
+static int mission_condition(BtpJson *j,unsigned n,BtpAdventure *a,BtpMissionCondition *c)
 {
     const char *const kinds[]={"flag","variable","objective","region","group_alive","group_destroyed","group_deployed","group_arrived","combat_round",
-        "credits","party_skill","has_kit"};
+        "credits","party_skill","has_kit","minutes","changed","enabled","stop","stock"};
     const char *const comparisons[]={"eq","ne","lt","le","gt","ge"};
     if (!option(j,n,"kind",kinds,sizeof kinds/sizeof *kinds,&c->kind) || !option(j,n,"compare",comparisons,6,&c->compare)) return 0;
     unsigned maximum=1;
@@ -103,6 +207,16 @@ static int mission_condition(BtpJson *j,unsigned n,const BtpAdventure *a,BtpMiss
         if (!REF(j,n,"id",a->variables,a->variable_count,&c->argument)) return 0;
         maximum=a->variables[c->argument].maximum;break;
     case BTP_CONDITION_COMBAT_ROUND:maximum=65535;break;
+    case BTP_CONDITION_MINUTES:a->living=1;maximum=BTP_TIME_LIMIT;break;
+    case BTP_CONDITION_CHANGED:if (!REF(j,n,"id",a->changes,a->change_count,&c->argument)) return 0;break;
+    case BTP_CONDITION_ENABLED:case BTP_CONDITION_STOP:
+        if (!REF(j,n,"id",a->actors,a->actor_count,&c->argument)) return 0;
+        if (c->kind==BTP_CONDITION_STOP) maximum=a->actors[c->argument].count-1;
+        break;
+    case BTP_CONDITION_STOCK:
+        if (!REF(j,n,"id",a->groups,a->group_count,&c->argument)) return 0;
+        if (!a->groups[c->argument].finite) return btp_json_error(j,n,"stock requires a finite reserve");
+        maximum=65535;break;
     case BTP_CONDITION_CREDITS:maximum=UINT32_MAX;break;
     case BTP_CONDITION_PARTY_SKILL:
         if (!option(j,n,"id",btp_skill_names,BTP_PARTY_SKILLS,&c->argument)) return 0;
@@ -180,13 +294,17 @@ const BtpSceneTile *btp_scene_tile(const BtpAdventure *a,const BtpScene *m,int x
     if (x<0 || y<0 || x>=m->visual.width || y>=m->visual.height) return NULL;
     return &a->tiles[m->cells[y*64+x]];
 }
+uint8_t btp_scene_rule(const BtpSceneTile *tile)
+{
+    static const uint8_t rules[]={0,31,15,47,85};
+    return rules[tile->terrain];
+}
 static void compile_map(BtpAdventure *a,BtpScene *m)
 {
     m->rules.width=m->visual.width;m->rules.height=m->visual.height;m->rules.authored=1;
-    const unsigned rule[]={0,31,15,47,85};
     for (unsigned y=0;y<m->visual.height;++y) for (unsigned x=0;x<m->visual.width;++x) {
         BtpSceneTile *t=&a->tiles[m->cells[y*64+x]];unsigned at=y*m->visual.width+x;
-        m->visual.tiles[at]=(uint8_t)(t->graphic&255u);m->rules.tiles[at]=(uint8_t)rule[t->terrain];
+        m->visual.tiles[at]=(uint8_t)(t->graphic&255u);m->rules.tiles[at]=btp_scene_rule(t);
     }
 }
 static int jigsaws(BtpJson *j,BtpAdventure *a)
@@ -333,6 +451,11 @@ static int combat_definitions(BtpJson *j,BtpAdventure *a,const BtpDefinitions *d
             const char *const sides[]={"hostile","friendly","neutral"};
             if (!string(j,n,"name",g->name,sizeof g->name) || !REF(j,n,"encounter",a->battles,a->battle_count,&g->battle) ||
                 !option(j,n,"affiliation",sides,3,&g->side) || !number(j,n,"reserve",0,1,&g->reserve)) return 0;
+            if (btp_json_optional(j,n,"stock")) {
+                if (!g->reserve) return btp_json_error(j,n,"only a reserve group can have stock");
+                if (!number(j,n,"stock",0,65535,&g->stock)) return 0;
+                g->finite=a->living=1;
+            }
             const BtpScene *map=&a->maps[a->battles[g->battle].map];
             unsigned units=btp_json_field(j,n,"units");if (!btp_json_type(j,units,'[')) return 0;
             for (unsigned z=j->nodes[units].first;z;z=j->nodes[z].next) {
@@ -410,7 +533,7 @@ static int combat_hook_routes(BtpJson *j,const BtpAdventure *a,const unsigned *n
         case BTP_EVENT_END:break;
         case BTP_EVENT_SAY:case BTP_EVENT_PICTURE:case BTP_EVENT_FLAG:edges[length++]=0;break;
         case BTP_EVENT_REWARD:case BTP_EVENT_IF:case BTP_EVENT_VARIABLE:case BTP_EVENT_OBJECTIVE:
-        case BTP_EVENT_CHECK:case BTP_EVENT_REINFORCE:case BTP_EVENT_BATTLE_END:edges[length++]=0;edges[length++]=1;break;
+        case BTP_EVENT_TERRAIN:case BTP_EVENT_ACTOR:case BTP_EVENT_CHECK:case BTP_EVENT_REINFORCE:case BTP_EVENT_BATTLE_END:edges[length++]=0;edges[length++]=1;break;
         case BTP_EVENT_CHOICE:case BTP_EVENT_LUA:
             for (unsigned i=0;i<e->count;++i) edges[length++]=i;
             edges[length++]=5;break;
@@ -624,12 +747,12 @@ int btp_adventure_load(const char *path,const BtpDefinitions *d,BtpAdventure *ou
         }
         if (!btp_json_done(&j,n)) goto done;
     }
-    if (!mission_definitions(&j,a) || !combat_definitions(&j,a,d)) goto done;
+    if (!living_definitions(&j,a) || !mission_definitions(&j,a) || !combat_definitions(&j,a,d)) goto done;
     for (unsigned i=0;i<a->node_count;++i) {
         unsigned n=nodes[i];BtpEventNode *e=&a->nodes[i];
         const char *const ops[]={"end","say","choice","if","flag","reward","recruit","transfer","shop","battle","lua","finish","picture","repair","rearm","heal","salvage","variable","objective","check","reinforce","battle_end",
-            "call","return","chi_native","chi_if","chi_sound","chi_film"};
-        if (!option(&j,n,"op",ops,28,&e->op)) goto done;
+            "call","return","chi_native","chi_if","chi_sound","chi_film","terrain","actor","travel","wait"};
+        if (!option(&j,n,"op",ops,sizeof ops/sizeof *ops,&e->op)) goto done;
         if (a->version==1 && e->op==BTP_EVENT_PICTURE) { btp_json_error(&j,n,"picture requires adventure v2");goto done; }
         e->picture=65535;unsigned image=btp_json_optional(&j,n,"image");
         if (image && (a->version<2 || !btp_json_string(&j,image,e->image,sizeof e->image) ||
@@ -653,6 +776,20 @@ int btp_adventure_load(const char *path,const BtpDefinitions *d,BtpAdventure *ou
             if (!next(&j,n,"next",a,&e->next[0])) goto done;
         }
         switch (e->op) {
+        case BTP_EVENT_TERRAIN:case BTP_EVENT_ACTOR:case BTP_EVENT_TRAVEL:case BTP_EVENT_WAIT:
+            a->living=1;
+            if (!next(&j,n,"failure",a,&e->next[1])) goto done;
+            if (e->op==BTP_EVENT_WAIT) {
+                if (!number(&j,n,"minutes",1,BTP_COUNTER_MAX,&e->value)) goto done;
+            } else if (e->op==BTP_EVENT_TRAVEL) {
+                if (!REF(&j,n,"link",a->links,a->link_count,&e->argument)) goto done;
+            } else {
+                if (!number(&j,n,"value",0,1,&e->value)) goto done;
+                if (e->op==BTP_EVENT_ACTOR) {
+                    if (!REF(&j,n,"actor",a->actors,a->actor_count,&e->argument)) goto done;
+                } else if (!REF(&j,n,"change",a->changes,a->change_count,&e->argument)) goto done;
+            }
+            break;
         case BTP_EVENT_CALL:
             if (!REF(&j,n,"event",a->nodes,a->node_count,&e->argument) || !next(&j,n,"cancel",a,&e->next[2]) ||
                 !next(&j,n,"failure",a,&e->next[1])) goto done;
@@ -759,6 +896,8 @@ int btp_adventure_load(const char *path,const BtpDefinitions *d,BtpAdventure *ou
         }
         if (!btp_json_done(&j,n)) goto done;
     }
+    if (a->living && a->version<4) { btp_json_error(&j,1,"living worlds require adventure v4");goto done; }
+    if (a->living) a->mission_state=1;
     if (!combat_hook_routes(&j,a,nodes)) goto done;
     unsigned start=btp_json_field(&j,1,"start");
     if (!REF(&j,start,"map",a->maps,a->map_count,&a->start_map) || !pair(&j,btp_json_field(&j,start,"at"),127,&a->start_x,&a->start_y) ||

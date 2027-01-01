@@ -1,3 +1,4 @@
+#include "core/living_world.h"
 #include "core/mission_state.h"
 #include "core/battle_mission.h"
 #include "core/commands.h"
@@ -24,11 +25,9 @@ int btp_mission_region(const BtpState *s,const BtpAdventure *a,unsigned i)
     if (s->event.phase==BTP_EVENT_FIGHTING || s->battle_mission.active) {
         map=s->event.return_map;x=s->campaign.return_x;y=s->campaign.return_y;
     }
-    const BtpScene *current=&a->maps[map],*base=&a->maps[r->map];
-    if (map!=r->map && (!base->world || base->world!=current->world)) return 0;
-    unsigned wx=current->origin_x*2+x,wy=current->origin_y*2+y;
-    unsigned rx=(base->origin_x+r->x)*2,ry=(base->origin_y+r->y)*2;
-    return wx>=rx && wy>=ry && wx<rx+r->width*2 && wy<ry+r->height*2;
+    const BtpScene *current=&a->maps[map];
+    if (r->change && s->living.changed[r->change-1]!=r->active) return 0;
+    return btp_area_contains(a,&r->area,current,current->origin_x+x/2,current->origin_y+y/2);
 }
 static uint32_t membership(const BtpState *s,const BtpAdventure *a)
 {
@@ -46,6 +45,11 @@ int btp_mission_check(const BtpState *s,const BtpAdventure *a,const BtpEventNode
         case BTP_CONDITION_OBJECTIVE:v=btp_objective_state(s,a,c->argument);break;
         case BTP_CONDITION_REGION:v=(unsigned)btp_mission_region(s,a,c->argument);break;
         case BTP_CONDITION_COMBAT_ROUND:v=s->battle_mission.round;break;
+        case BTP_CONDITION_MINUTES:v=s->living.minutes;break;
+        case BTP_CONDITION_CHANGED:v=s->living.changed[c->argument];break;
+        case BTP_CONDITION_ENABLED:v=s->living.active[c->argument];break;
+        case BTP_CONDITION_STOP:v=s->living.stop[c->argument];break;
+        case BTP_CONDITION_STOCK:v=s->living.stock[c->argument];break;
         case BTP_CONDITION_CREDITS:v=s->credits;break;
         case BTP_CONDITION_PARTY_SKILL:v=btp_party_skill(s,c->argument);break;
         case BTP_CONDITION_HAS_KIT:v=(unsigned)btp_party_has_kit(s,c->argument!=0);break;
@@ -82,6 +86,10 @@ int btp_mission_objective(BtpState *s,const BtpAdventure *a,const BtpEventNode *
 }
 void btp_mission_initialize(BtpState *s,const BtpAdventure *a)
 {
+    memset(&s->living,0,sizeof s->living);
+    s->living.enabled=(uint8_t)a->living;
+    memset(s->living.active,1,a->actor_count);
+    for (unsigned i=0;i<a->group_count;++i) s->living.stock[i]=(uint16_t)a->groups[i].stock;
     s->event.mission_state=(uint8_t)a->mission_state;
     s->event.capacity=(uint8_t)(a->version>=3);
     s->event.large_world=(uint8_t)(a->version>=4);
@@ -112,7 +120,7 @@ unsigned btp_mission_trigger(BtpState *s,const BtpAdventure *a)
         if (node==BTP_EVENT_NODES || (!r->repeat && (*fired&bit))) continue;
         *fired|=bit;return node;
     }
-    return BTP_EVENT_NODES;
+    return btp_living_due(s,a);
 }
 int btp_mission_valid(const BtpState *s,const BtpAdventure *a)
 {

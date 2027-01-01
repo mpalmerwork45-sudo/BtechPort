@@ -1,3 +1,4 @@
+#include "core/living_world.h"
 #include "data/chi_missions.h"
 #include "data/unit_data.h"
 #include "data/definitions.h"
@@ -187,7 +188,7 @@ void btp_combat_plan_actor(const BtpMap *map,const BtpState *s,unsigned actor,
 }
 void btp_combat_map(const BtpResources *r,const BtpState *s,BtpMap *m)
 {
-    const BtpScene *scene=btp_scene(r,s);if (scene) { *m=scene->rules;return; }
+    const BtpScene *scene=btp_scene(r,s);if (scene) { btp_living_rules(btp_adventure(r),s,scene,m);return; }
     if (s->campaign.invasion) {
         *m=(BtpMap){.width=128,.height=128};
         for (int y=0;y<128;++y) for (int x=0;x<128;++x) {
@@ -534,9 +535,12 @@ static void begin_round(BtpState *s, const BtpResources *r, int enemy_ai)
 {
     if (s->battle_mission.active && s->battle_mission.stage!=1) {
         if (s->combat.round==65535) { s->battle_mission.outcome=2;s->combat.lost=1;finish(s,r);return; }
+        btp_living_advance(s,r,1);
         s->battle_mission.stage=1;s->battle_mission.round=++s->combat.round;
         btp_battle_signal(s,btp_adventure(r),BTP_HOOK_ROUND_START,BTP_COMBAT_GROUPS);return;
     }
+    /* A round resumed after its start hook has already paid the minute. */
+    if (!s->battle_mission.active) btp_living_advance(s,r,1);
     s->battle_mission.stage=0;
     BtpMap terrain;btp_combat_map(r,s,&terrain);
     BtpCombatState *c=&s->combat;

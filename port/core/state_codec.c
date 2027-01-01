@@ -206,12 +206,13 @@ void btp_state_encode(const BtpState *s, uint8_t b[BTP_STATE_BYTES])
     memcpy(b+19308+sizeof s->yard,s->service.damaged,sizeof s->service.damaged);
     for (unsigned i=0;i<4;++i) b[19325+sizeof s->yard+i]=(uint8_t)(s->service.quote_credits>>(8u*i));
     if (s->bridge.enabled) { memcpy(b,"BTPr",4);b[4]=53; }
+    else if (s->living.enabled) { memcpy(b,"BTPt",4);b[4]=BTP_LIVING_SAVE_VERSION; }
     else if (s->event.large_world) { memcpy(b,"BTPs",4);b[4]=BTP_LARGE_WORLD_SAVE_VERSION; }
 }
 
 size_t btp_state_encode_payload(const BtpState *s,uint8_t b[BTP_MAX_STATE_BYTES])
 {
-    _Static_assert(BTP_LARGE_STATE_BYTES<=BTP_MAX_STATE_BYTES,"large world save buffer");
+    _Static_assert(BTP_LIVING_STATE_BYTES<=BTP_MAX_STATE_BYTES,"large world save buffer");
     btp_state_encode(s,b);
     if (s->bridge.enabled) {
         btp_bridge_encode(s,b+BTP_STATE_BYTES);
@@ -219,6 +220,18 @@ size_t btp_state_encode_payload(const BtpState *s,uint8_t b[BTP_MAX_STATE_BYTES]
     }
     if (s->event.large_world) {
         memcpy(b+BTP_STATE_BYTES,s->explored_extra,sizeof s->explored_extra);
+        if (s->living.enabled) {
+            /* Fixed little-endian extension. The base v54 discovery area
+               remains byte-for-byte identical and contains no clock. */
+            const BtpLivingState *v=&s->living;uint8_t *p=b+BTP_LARGE_STATE_BYTES;
+            _Static_assert(BTP_LIVING_BYTES==8+sizeof v->changed+sizeof v->active+sizeof v->stop+
+                           sizeof v->fired+2*BTP_COMBAT_GROUPS,"living world layout");
+            put32(p,v->minutes);put32(p+4,0);
+            memcpy(p+8,v->changed,128);memcpy(p+136,v->active,32);
+            memcpy(p+168,v->stop,32);memcpy(p+200,v->fired,64);
+            for (unsigned i=0;i<BTP_COMBAT_GROUPS;++i) put16(p+264+i*2,v->stock[i]);
+            return BTP_LIVING_STATE_BYTES;
+        }
         return BTP_LARGE_STATE_BYTES;
     }
     return BTP_STATE_BYTES;
@@ -280,6 +293,7 @@ int btp_state_decode_resources(const uint8_t *b, size_t n, const BtpMap *m, cons
         n == BTP_STATE_BYTES && !memcmp(b,"BTPp",4) && b[4]==51 ? 51 :
         n == BTP_STATE_BYTES && !memcmp(b,"BTPq",4) && b[4]==52 ? 52 :
         n == BTP_STATE_BYTES+BTP_BRIDGE_BYTES && !memcmp(b,"BTPr",4) && b[4]==53 ? 53 :
+        n == BTP_LIVING_STATE_BYTES && !memcmp(b,"BTPt",4) && b[4]==BTP_LIVING_SAVE_VERSION ? BTP_LIVING_SAVE_VERSION :
         n == BTP_LARGE_STATE_BYTES && !memcmp(b,"BTPs",4) && b[4]==BTP_LARGE_WORLD_SAVE_VERSION ? BTP_LARGE_WORLD_SAVE_VERSION : 0;
     if (!version) return 0;
     if (version>=18 && version<38 && b[10232]) return 0; /* v38 critical report count. */
@@ -307,9 +321,17 @@ int btp_state_decode_resources(const uint8_t *b, size_t n, const BtpMap *m, cons
         }
     }
     BtpState result = {.credits=35,.allowance_cap=50};
+    if (version==BTP_LIVING_SAVE_VERSION) {
+        BtpLivingState *v=&result.living;const uint8_t *p=b+BTP_LARGE_STATE_BYTES;
+        if (get32(p+4)) return 0;
+        v->enabled=1;v->minutes=get32(p);
+        memcpy(v->changed,p+8,128);memcpy(v->active,p+136,32);
+        memcpy(v->stop,p+168,32);memcpy(v->fired,p+200,64);
+        for (unsigned i=0;i<BTP_COMBAT_GROUPS;++i) v->stock[i]=get16(p+264+i*2);
+    }
     if (version==53 && !btp_bridge_decode(&result,b+BTP_STATE_BYTES)) return 0;
     if (version>=48 && !btp_events_decode(&result,b+20057)) return 0;
-    if (result.event.large_world!=(version==BTP_LARGE_WORLD_SAVE_VERSION)) return 0;
+    if (result.event.large_world!=(version>=BTP_LARGE_WORLD_SAVE_VERSION)) return 0;
     if (version>=50 && (version!=53 || b[20185]) && !btp_mission_decode(&result,b+20185)) return 0;
     if (version>=52 && (version!=53 || b[BTP_CAPACITY_OFFSET]) && !btp_capacity_decode(&result,b+BTP_CAPACITY_OFFSET)) return 0;
     if ((version==51 || (version>=52 && b[BTP_CAPACITY_OFFSET+1])) &&
@@ -342,7 +364,7 @@ int btp_state_decode_resources(const uint8_t *b, size_t n, const BtpMap *m, cons
     if (result.spy_discovered>1) return 0;
     if (version>=25) {
         memcpy(result.explored,b+16384,sizeof result.explored);
-        if (version==BTP_LARGE_WORLD_SAVE_VERSION)
+        if (version>=BTP_LARGE_WORLD_SAVE_VERSION)
             memcpy(result.explored_extra,b+BTP_STATE_BYTES,sizeof result.explored_extra);
         for (unsigned i=version>=40 ? 16032u : version>=39 ? 16010u : version>=38 ? 15985u : version>=37 ? 15735u : 15702u;i<16384;++i) if (b[i]) return 0;
     }

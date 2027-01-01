@@ -82,10 +82,12 @@ done:
 int btp_chi_bridge_resolve(BtpProject *p,BtpError *error)
 {
     if (!p->chi_bridge) {
-        for (unsigned i=0;i<p->adventure.node_count;++i) if (p->adventure.nodes[i].op>=BTP_EVENT_CALL)
+        for (unsigned i=0;i<p->adventure.node_count;++i) if (p->adventure.nodes[i].op>=BTP_EVENT_CALL &&
+            p->adventure.nodes[i].op<=BTP_EVENT_CHI_FILM)
             return fail(error,p->adventure.nodes[i].id,"bridge operations require an imported campaign with chi_bridge");
         return 1;
     }
+    if (p->adventure.living) return fail(error,"capabilities","living worlds require a standalone campaign");
     if (!p->chi_edition || !p->chi_spatial || !p->chi_scripts || !p->adventure.loaded)
         return fail(error,"capabilities","bridge requires CHI maps, labelled scripts and quest events");
     BtpChiBridge *b=p->chi_bridge;

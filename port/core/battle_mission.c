@@ -1,3 +1,4 @@
+#include "core/living_world.h"
 #include "core/battle_mission.h"
 #include "core/combat.h"
 #include "data/unit_data.h"
@@ -54,12 +55,9 @@ static BtpCombatUnit actor_unit(const BtpResources *r,const BtpMissionActor *act
     }
     return unit;
 }
-static int vacant(const BtpState *s,const BtpScene *scene,const BtpCombatUnit *u,int x,int y)
+static int vacant(const BtpAdventure *a,const BtpState *s,const BtpScene *scene,const BtpCombatUnit *u,int x,int y)
 {
-    if (!btp_scene_stand(scene,x,y,!u->infantry)) return 0;
-    unsigned vehicle=u->infantry ? 0u : btp_vehicle_kind(u->record);
-    if (vehicle && (!btp_vehicle_terrain(vehicle,btp_map_tile(&scene->rules,x/2,y/2)) ||
-        !btp_vehicle_terrain(vehicle,btp_map_tile(&scene->rules,x/2+1,y/2)))) return 0;
+    if (!btp_living_stand(a,s,scene,x,y,u->infantry ? 0u : 1u+btp_vehicle_kind(u->record))) return 0;
     for (unsigned i=0;i<s->combat.count;++i) {
         const BtpCombatUnit *other=&s->combat.unit[i];
         if (other->record[0]!=255 && y==other->y && abs(x-other->x)<1+!u->infantry+!other->infantry) return 0;
@@ -72,6 +70,7 @@ int btp_battle_reinforce(BtpState *s,const BtpResources *r,unsigned group,unsign
     if (!a || !m->active || group>=a->group_count || radius>8 ||
         a->groups[group].battle!=m->encounter || (m->deployed&(1u<<group))) return 0;
     const BtpCombatGroup *g=&a->groups[group];const BtpScene *scene=&a->maps[a->battles[g->battle].map];
+    if (g->finite && s->living.stock[group]<g->count) return 0;
     /* Stage every unit in a copy so a blocked final spawn cannot leave a
        partially deployed wave. No RNG draws or mutable script stack involved. */
     BtpState *candidate=malloc(sizeof *candidate);if (!candidate) return 0;*candidate=*s;
@@ -83,14 +82,17 @@ int btp_battle_reinforce(BtpState *s,const BtpResources *r,unsigned group,unsign
             for (int dy=-distance;dy<=distance && !found;++dy) for (int dx=-distance;dx<=distance && !found;++dx) {
                 if (abs(dx)!=distance && abs(dy)!=distance) continue;
                 int x=(int)u.x+dx,y=(int)u.y+dy;
-                if (vacant(candidate,scene,&u,x,y)) {
+                if (vacant(a,candidate,scene,&u,x,y)) {
                     u.x=(uint8_t)x;u.y=(uint8_t)y;candidate->combat.unit[slot]=u;
                     candidate->battle_mission.units[first+i-12]=1;found=1;
                 }
             }
         if (!found) ok=0;
     }
-    if (ok) { candidate->battle_mission.deployed|=(uint16_t)(1u<<group);*s=*candidate; }
+    if (ok) {
+        if (g->finite) candidate->living.stock[group]=(uint16_t)(s->living.stock[group]-g->count);
+        candidate->battle_mission.deployed|=(uint16_t)(1u<<group);*s=*candidate;
+    }
     free(candidate);return ok;
 }
 void btp_battle_signal(BtpState *s,const BtpAdventure *a,unsigned when,unsigned group)

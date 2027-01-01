@@ -67,6 +67,31 @@ static int in_region(lua_State *l)
     }
     return luaL_error(l,"unknown region: %s",id);
 }
+static int minutes(lua_State *l) { lua_pushinteger(l,host(l)->s->living.minutes);return 1; }
+static int changed(lua_State *l)
+{
+    Host *h=host(l);const char *id=luaL_checkstring(l,1);const BtpAdventure *a=&h->r->project->adventure;
+    for (unsigned i=0;i<a->change_count;++i) if (!strcmp(a->changes[i].id,id)) {
+        lua_pushboolean(l,h->s->living.changed[i]);return 1;
+    }
+    return luaL_error(l,"unknown change: %s",id);
+}
+static int actor(lua_State *l)
+{
+    Host *h=host(l);const char *id=luaL_checkstring(l,1);const BtpAdventure *a=&h->r->project->adventure;
+    for (unsigned i=0;i<a->actor_count;++i) if (!strcmp(a->actors[i].id,id)) {
+        lua_pushboolean(l,h->s->living.active[i]);lua_pushinteger(l,h->s->living.stop[i]);return 2;
+    }
+    return luaL_error(l,"unknown actor: %s",id);
+}
+static int stock(lua_State *l)
+{
+    Host *h=host(l);const char *id=luaL_checkstring(l,1);const BtpAdventure *a=&h->r->project->adventure;
+    for (unsigned i=0;i<a->group_count;++i) if (a->groups[i].finite && !strcmp(a->groups[i].id,id)) {
+        lua_pushinteger(l,h->s->living.stock[i]);return 1;
+    }
+    return luaL_error(l,"unknown finite reserve: %s",id);
+}
 static int command(lua_State *l)
 {
     Host *h=host(l);const BtpAdventure *a=&h->r->project->adventure;const BtpEventNode *e=&a->nodes[h->s->event.node];
@@ -100,6 +125,12 @@ static int execute(lua_State *l)
     lua_pushcfunction(l,has_kit);lua_setfield(l,-2,"has_kit");
     lua_pushcfunction(l,variable);lua_setfield(l,-2,"variable");
     lua_pushcfunction(l,objective);lua_setfield(l,-2,"objective");
+    if (p->adventure.living) {
+        lua_pushcfunction(l,minutes);lua_setfield(l,-2,"minutes");
+        lua_pushcfunction(l,changed);lua_setfield(l,-2,"changed");
+        lua_pushcfunction(l,actor);lua_setfield(l,-2,"actor");
+        lua_pushcfunction(l,stock);lua_setfield(l,-2,"stock");
+    }
     lua_pushcfunction(l,in_region);lua_setfield(l,-2,"in_region");
     lua_pushcfunction(l,combat_round);lua_setfield(l,-2,"combat_round");
     lua_pushcfunction(l,group_count);lua_setfield(l,-2,"group_count");

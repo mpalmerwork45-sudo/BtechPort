@@ -1,3 +1,4 @@
+#include "core/living_world.h"
 #include "data/chi_services.h"
 #include "core/party.h"
 #include "core/roster_game.h"
@@ -196,15 +197,14 @@ int btp_party_walkable(const BtpState *s,const BtpResources *r,int x,int y,int m
     const BtpScene *scene=btp_scene(r,s);
     if (scene) {
         const BtpAdventure *a=btp_adventure(r);
-        if (!scene->world && !btp_scene_stand(scene,x-(int)(2*scene->origin_x),y-(int)(2*scene->origin_y),mech!=0)) return 0;
-        if (!scene->world && mech<=1) return 1;
+        if (!scene->world) return btp_living_stand(a,s,scene,x-(int)(2*scene->origin_x),
+            y-(int)(2*scene->origin_y),(unsigned)mech);
         const BtpAuthoredWorld *world=scene->world ? &a->worlds[scene->world-1] : NULL;
         if (scene->world && (x<0 || y<0 || x>=(int)(2*world->width)-2 || y>=(int)(2*world->height)-(mech ? 2 : 0))) return 0;
-        const BtpSceneTile *first=btp_scene_tile(a,scene,(mech ? x/2 : (x+1)/2)-(int)scene->origin_x,y/2-(int)scene->origin_y);
-        const BtpSceneTile *second=mech ? btp_scene_tile(a,scene,x/2+1-(int)scene->origin_x,y/2-(int)scene->origin_y) : first;
-        static const unsigned terrain[]={0,31,15,47,85};
+        const BtpSceneTile *first=btp_living_tile(a,s,scene,(mech ? x/2 : (x+1)/2)-(int)scene->origin_x,y/2-(int)scene->origin_y);
+        const BtpSceneTile *second=mech ? btp_living_tile(a,s,scene,x/2+1-(int)scene->origin_x,y/2-(int)scene->origin_y) : first;
         return first && second && first->terrain!=4 && second->terrain!=4 &&
-            (mech<=1 || (btp_vehicle_terrain((unsigned)mech-1,terrain[first->terrain]) && btp_vehicle_terrain((unsigned)mech-1,terrain[second->terrain])));
+            (mech<=1 || (btp_vehicle_terrain((unsigned)mech-1,btp_scene_rule(first)) && btp_vehicle_terrain((unsigned)mech-1,btp_scene_rule(second))));
     }
     if (x<0 || y<0 || x>=2048 || y>=2048) return 0;
     /* Cache corridors use their own tile gate and origin. Testing the

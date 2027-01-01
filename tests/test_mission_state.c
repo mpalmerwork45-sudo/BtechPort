@@ -32,7 +32,7 @@ int main(int argc,char **argv)
     strcpy(a->variables[0].id,"test:count");
     a->objectives[0]=(BtpObjective){.explicit_state=1,.initial=BTP_OBJECTIVE_ACTIVE};
     strcpy(a->objectives[0].id,"test:objective");
-    a->regions[0]=(BtpMissionRegion){.map=0,.x=7,.y=12,.width=1,.height=3,.enter=1,.leave=5,.repeat=0};
+    a->regions[0]=(BtpMissionRegion){.area={0,0,a->maps[0].origin_x+7,a->maps[0].origin_y+12,1,3},.enter=1,.leave=5,.repeat=0};
     a->regions[1]=a->regions[0];a->regions[1].enter=2;a->regions[1].leave=BTP_EVENT_NODES;a->regions[1].repeat=1;
     strcpy(a->regions[0].id,"test:region");
     a->nodes[0]=(BtpEventNode){.op=BTP_EVENT_END};
@@ -101,6 +101,8 @@ int main(int argc,char **argv)
        planet with the same coordinates is outside the region. */
     CHECK(a->map_count>1);
     a->maps[0].world=1;a->maps[0].origin_x=20;a->maps[0].origin_y=10;
+    /* Match the loader's normalized planet rectangle after placing the city. */
+    a->regions[0].area=(BtpArea){0,1,27,22,1,3};
     a->maps[1].world=1;a->maps[1].origin_x=0;a->maps[1].origin_y=0;
     s->event.map=1;s->x_half=54;s->y_half=44;
     CHECK(btp_mission_region(s,a,0));

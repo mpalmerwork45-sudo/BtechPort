@@ -1,3 +1,4 @@
+#include "core/living_world.h"
 #include "frontend/independent.h"
 #include "frontend/art.h"
 #include "data/project.h"
@@ -85,7 +86,7 @@ static void overview(Canvas *c,const BtpResources *r,const BtpState *s)
 {
     const BtpScene *m=btp_scene(r,s);if (!m) return;
     if (btp_art_world_map(r,s,c->f)) {
-        const char *name=r->project->adventure.worlds[m->world-1].name;
+        char title[64];const char *name=btp_living_title(btp_adventure(r),s,r->project->adventure.worlds[m->world-1].name,title);
         if (s->event.large_world) {
             box(c,0,0,320,11,1);text(c,5,2,name,15);
             box(c,0,184,320,16,0);text(c,5,187,"Arrows to pan   SPACE to return",7);
@@ -95,7 +96,7 @@ static void overview(Canvas *c,const BtpResources *r,const BtpState *s)
     unsigned scale=2;int left=96,top=28;
     text(c,100,16,m->name,15);
     for (unsigned y=0;y<m->visual.height;++y) for (unsigned x=0;x<m->visual.width;++x) {
-        const BtpSceneTile *tile=&r->project->adventure.tiles[m->cells[y*64+x]];
+        const BtpSceneTile *tile=btp_living_tile(&r->project->adventure,s,m,(int)x,(int)y);
         unsigned color=btp_world_seen(s,(m->origin_x+x)/8u,(m->origin_y+y)/8u) ? tile->color : 0;
         box(c,left+(int)(x*scale),top+(int)(y*scale),(int)scale,(int)scale,color);
     }
@@ -107,7 +108,7 @@ static void map(Canvas *c,const BtpResources *r,const BtpState *s)
     const BtpScene *m=btp_scene(r,s);if (!m) return;
     int cx=(int)s->x_half*8-108,cy=(int)s->y_half*8-76;
     for (int y=cy/16-1;y<=cy/16+11;++y) for (int x=cx/16-1;x<=cx/16+15;++x) {
-        const BtpSceneTile *t=btp_scene_tile(&r->project->adventure,m,x,y);if (!t) continue;
+        const BtpSceneTile *t=btp_living_tile(&r->project->adventure,s,m,x,y);if (!t) continue;
         int px=x*16-cx,py=y*16-cy;
         if (px<=-16 || px>=224 || py<=-16 || py>=150) continue;
         if (t->sheet==3) (void)btp_art_draw(r,t->graphic,
