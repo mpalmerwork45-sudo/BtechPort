@@ -364,6 +364,8 @@ class Workspace:
         from editor_sources import open_sources
         self.action('Campaign sources and build',lambda:open_sources(self.app),groups['Project'])
         self.action('Check mission',lambda:check_mission(self),groups['Project'])
+        from editor_visual_inspection import open_visual
+        self.action('Visual inspection',lambda:open_visual(self.active_scope().owner),groups['Project'])
         from editor_suites import open_suites
         self.action('Test suites and coverage',lambda:open_suites(self.active_scope().owner),groups['Play'])
         from editor_changes import open_changes
