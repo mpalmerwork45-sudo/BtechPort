@@ -206,13 +206,14 @@ void btp_state_encode(const BtpState *s, uint8_t b[BTP_STATE_BYTES])
     memcpy(b+19308+sizeof s->yard,s->service.damaged,sizeof s->service.damaged);
     for (unsigned i=0;i<4;++i) b[19325+sizeof s->yard+i]=(uint8_t)(s->service.quote_credits>>(8u*i));
     if (s->bridge.enabled) { memcpy(b,"BTPr",4);b[4]=53; }
+    else if (s->progress.enabled) { memcpy(b,"BTPu",4);b[4]=BTP_PROGRESS_SAVE_VERSION; }
     else if (s->living.enabled) { memcpy(b,"BTPt",4);b[4]=BTP_LIVING_SAVE_VERSION; }
     else if (s->event.large_world) { memcpy(b,"BTPs",4);b[4]=BTP_LARGE_WORLD_SAVE_VERSION; }
 }
 
 size_t btp_state_encode_payload(const BtpState *s,uint8_t b[BTP_MAX_STATE_BYTES])
 {
-    _Static_assert(BTP_LIVING_STATE_BYTES<=BTP_MAX_STATE_BYTES,"large world save buffer");
+    _Static_assert(BTP_PROGRESS_STATE_BYTES<=BTP_MAX_STATE_BYTES,"large world save buffer");
     btp_state_encode(s,b);
     if (s->bridge.enabled) {
         btp_bridge_encode(s,b+BTP_STATE_BYTES);
@@ -230,6 +231,21 @@ size_t btp_state_encode_payload(const BtpState *s,uint8_t b[BTP_MAX_STATE_BYTES]
             memcpy(p+8,v->changed,128);memcpy(p+136,v->active,32);
             memcpy(p+168,v->stop,32);memcpy(p+200,v->fired,64);
             for (unsigned i=0;i<BTP_COMBAT_GROUPS;++i) put16(p+264+i*2,v->stock[i]);
+            if (s->progress.enabled) {
+                const BtpProgressState *q=&s->progress;
+                p=b+BTP_LIVING_STATE_BYTES;
+                put32(p,q->debt);p+=4;
+                for (unsigned i=0;i<BTP_CONTRACTS;++i,p+=4) put32(p,q->damage[i]);
+                memcpy(p,q->contracts,BTP_CONTRACTS);p+=BTP_CONTRACTS;
+                memcpy(p,q->loan,BTP_CONTRACTS);p+=BTP_CONTRACTS;
+                memcpy(p,q->units,BTP_TACTICAL_UNITS);p+=BTP_TACTICAL_UNITS;
+                memcpy(p,q->repair,BTP_TACTICAL_UNITS);p+=BTP_TACTICAL_UNITS;
+                _Static_assert(sizeof(BtpTacticalCondition)==9+BTP_TACTICAL_HULL_BYTES+
+                    BTP_TACTICAL_TUNING_BYTES+BTP_TACTICAL_BINS,
+                    "tactical condition consists of bytes");
+                memcpy(p,q->condition,sizeof q->condition);
+                return BTP_PROGRESS_STATE_BYTES;
+            }
             return BTP_LIVING_STATE_BYTES;
         }
         return BTP_LARGE_STATE_BYTES;
@@ -293,6 +309,7 @@ int btp_state_decode_resources(const uint8_t *b, size_t n, const BtpMap *m, cons
         n == BTP_STATE_BYTES && !memcmp(b,"BTPp",4) && b[4]==51 ? 51 :
         n == BTP_STATE_BYTES && !memcmp(b,"BTPq",4) && b[4]==52 ? 52 :
         n == BTP_STATE_BYTES+BTP_BRIDGE_BYTES && !memcmp(b,"BTPr",4) && b[4]==53 ? 53 :
+        n == BTP_PROGRESS_STATE_BYTES && !memcmp(b,"BTPu",4) && b[4]==BTP_PROGRESS_SAVE_VERSION ? BTP_PROGRESS_SAVE_VERSION :
         n == BTP_LIVING_STATE_BYTES && !memcmp(b,"BTPt",4) && b[4]==BTP_LIVING_SAVE_VERSION ? BTP_LIVING_SAVE_VERSION :
         n == BTP_LARGE_STATE_BYTES && !memcmp(b,"BTPs",4) && b[4]==BTP_LARGE_WORLD_SAVE_VERSION ? BTP_LARGE_WORLD_SAVE_VERSION : 0;
     if (!version) return 0;
@@ -321,13 +338,25 @@ int btp_state_decode_resources(const uint8_t *b, size_t n, const BtpMap *m, cons
         }
     }
     BtpState result = {.credits=35,.allowance_cap=50};
-    if (version==BTP_LIVING_SAVE_VERSION) {
+    if (version>=BTP_LIVING_SAVE_VERSION) {
         BtpLivingState *v=&result.living;const uint8_t *p=b+BTP_LARGE_STATE_BYTES;
         if (get32(p+4)) return 0;
         v->enabled=1;v->minutes=get32(p);
         memcpy(v->changed,p+8,128);memcpy(v->active,p+136,32);
         memcpy(v->stop,p+168,32);memcpy(v->fired,p+200,64);
         for (unsigned i=0;i<BTP_COMBAT_GROUPS;++i) v->stock[i]=get16(p+264+i*2);
+    }
+    if (version==BTP_PROGRESS_SAVE_VERSION) {
+        BtpProgressState *q=&result.progress;
+        const uint8_t *p=b+BTP_LIVING_STATE_BYTES;
+        q->enabled=1;
+        q->debt=get32(p);p+=4;
+        for (unsigned i=0;i<BTP_CONTRACTS;++i,p+=4) q->damage[i]=get32(p);
+        memcpy(q->contracts,p,BTP_CONTRACTS);p+=BTP_CONTRACTS;
+        memcpy(q->loan,p,BTP_CONTRACTS);p+=BTP_CONTRACTS;
+        memcpy(q->units,p,BTP_TACTICAL_UNITS);p+=BTP_TACTICAL_UNITS;
+        memcpy(q->repair,p,BTP_TACTICAL_UNITS);p+=BTP_TACTICAL_UNITS;
+        memcpy(q->condition,p,sizeof q->condition);
     }
     if (version==53 && !btp_bridge_decode(&result,b+BTP_STATE_BYTES)) return 0;
     if (version>=48 && !btp_events_decode(&result,b+20057)) return 0;

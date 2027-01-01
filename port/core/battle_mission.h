@@ -9,6 +9,10 @@ void btp_battle_signal(BtpState *s,const BtpAdventure *a,unsigned when,unsigned 
 void btp_battle_observe(BtpState *s,const BtpAdventure *a);
 unsigned btp_battle_hook(BtpState *s,const BtpAdventure *a);
 int btp_battle_reinforce(BtpState *s,const BtpResources *r,unsigned group,unsigned radius);
+unsigned btp_battle_unit_command(BtpState *s,const BtpResources *r,const BtpEventNode *event);
+void btp_battle_repair_round(BtpState *s,const BtpResources *r);
+void btp_battle_end_units(BtpState *s,const BtpAdventure *a,int retreat);
+int btp_battle_unit_condition(const BtpState *s,const BtpAdventure *a,unsigned index,BtpTacticalCondition *condition);
 unsigned btp_battle_group_value(const BtpState *s,const BtpAdventure *a,unsigned group,unsigned kind);
 unsigned btp_battle_side(const BtpState *s,const BtpAdventure *a,unsigned index);
 int btp_battle_hostile(const BtpState *s,unsigned actor,unsigned target);

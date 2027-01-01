@@ -1,12 +1,13 @@
 #include "core/living_world.h"
 #include "core/battle_mission.h"
 #include "core/combat.h"
+#include "core/contracts.h"
 #include "data/unit_data.h"
 #include <stdlib.h>
 #include <string.h>
 
-/* Stable identities are allocated once, including reserves. Empty reserve
-   records cannot fight or occupy terrain, and are never recycled casualties. */
+/* Groups own fixed combat IDs. Repeatable reserves reuse their own defeated
+   slots. Persistent named units are bound to initial groups. */
 static unsigned first_id(const BtpAdventure *a,unsigned group)
 {
     unsigned battle=a->groups[group].battle,id=12+a->battles[battle].count;
@@ -64,36 +65,164 @@ static int vacant(const BtpAdventure *a,const BtpState *s,const BtpScene *scene,
     }
     return 1;
 }
-int btp_battle_reinforce(BtpState *s,const BtpResources *r,unsigned group,unsigned radius)
+static void reset_slot(BtpState *s,unsigned slot,unsigned id)
 {
-    const BtpAdventure *a=btp_adventure(r);BtpBattleMissionState *m=&s->battle_mission;
-    if (!a || !m->active || group>=a->group_count || radius>8 ||
-        a->groups[group].battle!=m->encounter || (m->deployed&(1u<<group))) return 0;
-    const BtpCombatGroup *g=&a->groups[group];const BtpScene *scene=&a->maps[a->battles[g->battle].map];
-    if (g->finite && s->living.stock[group]<g->count) return 0;
-    /* Stage every unit in a copy so a blocked final spawn cannot leave a
-       partially deployed wave. No RNG draws or mutable script stack involved. */
-    BtpState *candidate=malloc(sizeof *candidate);if (!candidate) return 0;*candidate=*s;
-    unsigned first=first_id(a,group);int ok=1;
-    for (unsigned i=0;i<g->count && ok;++i) {
-        BtpCombatUnit u=actor_unit(r,&g->actors[i]);unsigned slot=btp_combat_target(&candidate->combat,first+i);int found=0;
-        if (slot>=candidate->combat.count) { ok=0;break; }
-        for (int distance=0;distance<=(int)radius && !found;++distance)
-            for (int dy=-distance;dy<=distance && !found;++dy) for (int dx=-distance;dx<=distance && !found;++dx) {
+    BtpCombatState *c=&s->combat;
+    btp_combat_forget_target(c,id);
+    memset(c->enemy_orders[slot-1],255,12);
+    if (slot==1) c->enemy_movement=255;
+    else c->enemy_modes[slot-2]=255;
+    c->enemy_fired[slot-1]=0;
+    memset(c->path[slot],2,sizeof c->path[slot]);
+    c->moved[slot]=c->path_index[slot]=c->walk[slot]=c->fallback[slot]=0;
+    c->plan_direction[slot]=255;
+    if (c->last_target==slot || c->last_attacker==slot) {
+        c->last_event=c->flash=0;
+        c->shot=(BtpShot){0};
+    }
+    s->battle_mission.seen_dead&=~(UINT32_C(1)<<id);
+    s->battle_mission.waypoint[id-12]=0;
+    s->aftermath.wrecks[id]=0;
+}
+
+static int place_actor(BtpState *s,const BtpResources *r,const BtpCombatGroup *g,unsigned member,
+                       unsigned id,unsigned radius,int fresh)
+{
+    const BtpAdventure *a=btp_adventure(r);
+    const BtpScene *scene=&a->maps[a->battles[g->battle].map];
+    const BtpMissionActor *actor=&g->actors[member];
+    BtpCombatUnit u=actor_unit(r,actor);
+    unsigned resume_waypoint=0;
+    if (actor->named && !fresh) {
+        unsigned named=actor->named-1;
+        const BtpTacticalCondition *c=&s->progress.condition[named];
+        if (s->progress.units[named]==BTP_UNIT_WITHDRAWN && c->saved) {
+            u.x=c->x;u.y=c->y;
+            if (u.infantry) {
+                u.record[14]=c->hull[0];u.record[15]=c->hull[1];
+            } else {
+                memcpy(u.record+17,c->hull,sizeof c->hull);
+                memcpy(u.record+36,c->tuning,2);
+                memcpy(u.record+117,c->tuning+2,3);
+                memcpy(u.record+39,c->ammo,sizeof c->ammo);
+                for (unsigned j=0;j<35;++j)
+                    if (c->criticals[j/8]&(1u<<(j%8))) u.record[51+j]|=128;
+            }
+            /* Waypoints are local landmarks. A retreat resumes from the
+               saved position and preserves every completed waypoint. */
+            resume_waypoint=c->waypoint;
+        }
+    }
+    unsigned slot=btp_combat_target(&s->combat,id);
+    if (slot>=s->combat.count || s->combat.unit[slot].record[0]!=255) return 0;
+    for (int distance=0;distance<=(int)radius;++distance)
+        for (int dy=-distance;dy<=distance;++dy)
+            for (int dx=-distance;dx<=distance;++dx) {
                 if (abs(dx)!=distance && abs(dy)!=distance) continue;
                 int x=(int)u.x+dx,y=(int)u.y+dy;
-                if (vacant(a,candidate,scene,&u,x,y)) {
-                    u.x=(uint8_t)x;u.y=(uint8_t)y;candidate->combat.unit[slot]=u;
-                    candidate->battle_mission.units[first+i-12]=1;found=1;
+                if (!vacant(a,s,scene,&u,x,y)) continue;
+                if (fresh) reset_slot(s,slot,id);
+                u.x=(uint8_t)x;u.y=(uint8_t)y;
+                s->combat.unit[slot]=u;
+                s->battle_mission.units[id-12]=BTP_MEMBER_ALIVE;
+                s->battle_mission.waypoint[id-12]=(uint8_t)resume_waypoint;
+                if (actor->named) {
+                    s->progress.units[actor->named-1]=BTP_UNIT_ACTIVE;
+                    s->progress.condition[actor->named-1]=(BtpTacticalCondition){0};
                 }
+                return 1;
             }
-        if (!found) ok=0;
+    return 0;
+}
+
+static int recycled_wave_ready(const BtpState *s,const BtpCombatGroup *g,unsigned first)
+{
+    /* Round hooks have no partially executed orders. Wait for that
+       boundary before assigning the previous wave's IDs to new units. */
+    if (!g->repeatable || !s->battle_mission.in_hook || !s->battle_mission.stage) return 0;
+    for (unsigned i=0;i<g->count;++i)
+        if (s->battle_mission.units[first+i-12]!=BTP_MEMBER_DESTROYED) return 0;
+    return 1;
+}
+
+int btp_battle_reinforce(BtpState *s,const BtpResources *r,unsigned group,unsigned radius)
+{
+    const BtpAdventure *a=btp_adventure(r);
+    BtpBattleMissionState *m=&s->battle_mission;
+    if (!a || !m->active || group>=a->group_count || radius>8 || a->groups[group].battle!=m->encounter) return 0;
+    const BtpCombatGroup *g=&a->groups[group];
+    unsigned first=first_id(a,group);
+    int reuse=(m->deployed&(1u<<group))!=0;
+    if (reuse && !recycled_wave_ready(s,g,first)) return 0;
+    if (g->finite && s->living.stock[group]<g->count) return 0;
+    /* A blocked final spawn cannot publish a partial wave or spend stock. */
+    BtpState *candidate=malloc(sizeof *candidate);
+    if (!candidate) return 0;
+    *candidate=*s;
+    int ok=1;
+    for (unsigned i=0;i<g->count && ok;++i) {
+        unsigned named=g->actors[i].named;
+        if (named) {
+            unsigned state=s->progress.units[named-1];
+            if (state==BTP_UNIT_DISABLED) {
+                candidate->battle_mission.units[first+i-12]=BTP_MEMBER_DISABLED;
+                continue;
+            }
+            if (state==BTP_UNIT_ARRIVED || state==BTP_UNIT_DESTROYED) continue;
+        }
+        unsigned search=radius;
+        if (named && s->progress.units[named-1]==BTP_UNIT_WITHDRAWN) search=4;
+        ok=place_actor(candidate,r,g,i,first+i,search,reuse);
     }
     if (ok) {
         if (g->finite) candidate->living.stock[group]=(uint16_t)(s->living.stock[group]-g->count);
-        candidate->battle_mission.deployed|=(uint16_t)(1u<<group);*s=*candidate;
+        candidate->battle_mission.deployed|=(uint16_t)(1u<<group);
+        *s=*candidate;
     }
-    free(candidate);return ok;
+    free(candidate);
+    return ok;
+}
+
+unsigned btp_battle_unit_command(BtpState *s,const BtpResources *r,const BtpEventNode *e)
+{
+    const BtpAdventure *a=btp_adventure(r);
+    if (!s->progress.enabled || !s->battle_mission.in_hook || e->argument>=a->tactical_count)
+        return BTP_TRANSACTION_FAILED;
+    const BtpTacticalUnit *u=&a->tactical[e->argument];
+    const BtpCombatGroup *g=&a->groups[u->group];
+    if (g->battle!=s->battle_mission.encounter || !u->rounds) return BTP_TRANSACTION_FAILED;
+    unsigned id=first_id(a,u->group)+u->member;
+    uint8_t *state=&s->progress.units[e->argument],*repair=&s->progress.repair[e->argument];
+    if (e->value==BTP_UNIT_REPAIR) {
+        if (*state!=BTP_UNIT_DISABLED) return BTP_TRANSACTION_FAILED;
+        if (*repair) return BTP_TRANSACTION_UNCHANGED;
+        *repair=(uint8_t)u->rounds;
+    } else {
+        if (*state==BTP_UNIT_DISABLED) return BTP_TRANSACTION_UNCHANGED;
+        if (*state!=BTP_UNIT_ACTIVE) return BTP_TRANSACTION_FAILED;
+        unsigned slot=btp_combat_target(&s->combat,id);
+        if (slot>=s->combat.count || s->combat.unit[slot].record[0]==255) return BTP_TRANSACTION_FAILED;
+        s->combat.unit[slot].record[0]=255;
+        reset_slot(s,slot,id);
+        s->battle_mission.units[id-12]=BTP_MEMBER_DISABLED;
+        *state=BTP_UNIT_DISABLED;
+    }
+    return BTP_TRANSACTION_OK;
+}
+
+void btp_battle_repair_round(BtpState *s,const BtpResources *r)
+{
+    const BtpAdventure *a=btp_adventure(r);
+    for (unsigned i=0;i<a->tactical_count;++i) {
+        const BtpTacticalUnit *u=&a->tactical[i];
+        uint8_t *left=&s->progress.repair[i];
+        if (!*left || u->group>=a->group_count) continue;
+        const BtpCombatGroup *g=&a->groups[u->group];
+        if (g->battle!=s->battle_mission.encounter) continue;
+        /* At one round left, hold if restoration would overlap a
+           combatant or changed terrain. The other rounds are already paid. */
+        if (*left>1 || place_actor(s,r,g,u->member,first_id(a,u->group)+u->member,0,1)) --*left;
+    }
 }
 void btp_battle_signal(BtpState *s,const BtpAdventure *a,unsigned when,unsigned group)
 {
@@ -139,34 +268,79 @@ unsigned btp_battle_group_value(const BtpState *s,const BtpAdventure *a,unsigned
     unsigned count=0,first=first_id(a,group)-12;
     for (unsigned i=0;i<a->groups[group].count;++i) {
         unsigned value=m->units[first+i];
-        if (kind==BTP_CONDITION_GROUP_ALIVE ? value==1 || value==3 :
-            kind==BTP_CONDITION_GROUP_DESTROYED ? value==2 : value==3) ++count;
+        if (kind==BTP_CONDITION_GROUP_ALIVE ? value==BTP_MEMBER_ALIVE || value==BTP_MEMBER_ARRIVED :
+            kind==BTP_CONDITION_GROUP_DESTROYED ? value==BTP_MEMBER_DESTROYED : value==BTP_MEMBER_ARRIVED) ++count;
     }
     return count;
 }
 void btp_battle_observe(BtpState *s,const BtpAdventure *a)
 {
-    BtpBattleMissionState *m=&s->battle_mission;if (!m->active) return;
+    BtpBattleMissionState *m=&s->battle_mission;
+    if (!m->active) return;
     for (unsigned i=0;i<s->combat.count;++i) {
         unsigned id=btp_combat_id(&s->combat,i),group=group_for(a,m->encounter,id);
         if (id>=24) continue;
+        const BtpMissionActor *actor=group<BTP_COMBAT_GROUPS ? &a->groups[group].actors[id-first_id(a,group)] : NULL;
         if (s->combat.unit[i].record[0]==255 && !(m->seen_dead&(UINT32_C(1)<<id)) &&
-            (id<12 || m->units[id-12]==1 || m->units[id-12]==3)) {
-            m->seen_dead|=UINT32_C(1)<<id;if (id>=12) m->units[id-12]=2;
+            (id<12 || m->units[id-12]==BTP_MEMBER_ALIVE || m->units[id-12]==BTP_MEMBER_ARRIVED)) {
+            m->seen_dead|=UINT32_C(1)<<id;
+            if (id>=12) m->units[id-12]=BTP_MEMBER_DESTROYED;
+            if (actor && actor->named) s->progress.units[actor->named-1]=BTP_UNIT_DESTROYED;
             btp_battle_signal(s,a,BTP_HOOK_DESTROYED,group);
         }
-        if (id>=12 && m->units[id-12]==1 && group<BTP_COMBAT_GROUPS) {
-            const BtpMissionActor *actor=&a->groups[group].actors[id-first_id(a,group)];
+        if (actor && m->units[id-12]==BTP_MEMBER_ALIVE) {
             unsigned step=m->waypoint[id-12];
             while (step<actor->waypoint_count && s->combat.unit[i].x==actor->waypoints[step][0] &&
                 s->combat.unit[i].y==actor->waypoints[step][1]) ++step;
             m->waypoint[id-12]=(uint8_t)step;
             if (actor->waypoint_count && step==actor->waypoint_count) {
-                /* Arriving does not despawn a transport or make it immortal.
-                   Authors can finish combat or require continued survival. */
-                m->units[id-12]=3;btp_battle_signal(s,a,BTP_HOOK_ARRIVAL,group);
+                /* Arrival is only final after the battle. Surviving transports
+                   can still take damage or be destroyed before withdrawal. */
+                m->units[id-12]=BTP_MEMBER_ARRIVED;
+                if (actor->named) s->progress.units[actor->named-1]=BTP_UNIT_ARRIVED;
+                btp_battle_signal(s,a,BTP_HOOK_ARRIVAL,group);
             }
         }
+    }
+}
+
+int btp_battle_unit_condition(const BtpState *s,const BtpAdventure *a,unsigned index,BtpTacticalCondition *condition)
+{
+    *condition=s->progress.condition[index];
+    if (condition->saved) return 1;
+    const BtpTacticalUnit *definition=&a->tactical[index];
+    if (!s->battle_mission.active || definition->group>=a->group_count ||
+        a->groups[definition->group].battle!=s->battle_mission.encounter) return 0;
+    unsigned slot=btp_combat_target(&s->combat,first_id(a,definition->group)+definition->member);
+    if (slot>=s->combat.count || s->combat.unit[slot].record[0]==255) return 0;
+    const BtpCombatUnit *u=&s->combat.unit[slot];
+    unsigned id=btp_combat_id(&s->combat,slot);
+    *condition=(BtpTacticalCondition){.saved=1,.x=u->x,.y=u->y,.waypoint=s->battle_mission.waypoint[id-12]};
+    if (u->infantry) {
+        condition->hull[0]=u->record[14];condition->hull[1]=u->record[15];
+    } else {
+        memcpy(condition->hull,u->record+17,sizeof condition->hull);
+        memcpy(condition->tuning,u->record+36,2);
+        memcpy(condition->tuning+2,u->record+117,3);
+        memcpy(condition->ammo,u->record+39,sizeof condition->ammo);
+        for (unsigned i=0;i<35;++i) if (u->record[51+i]&128)
+            condition->criticals[i/8]|=(uint8_t)(1u<<(i%8));
+    }
+    return 1;
+}
+
+void btp_battle_end_units(BtpState *s,const BtpAdventure *a,int retreat)
+{
+    if (!s->battle_mission.active) return;
+    btp_battle_observe(s,a);
+    for (unsigned i=0;i<a->tactical_count;++i) if (s->progress.units[i]==BTP_UNIT_ACTIVE) {
+        BtpTacticalCondition *condition=&s->progress.condition[i];
+        if (btp_battle_unit_condition(s,a,i,condition) && !retreat) {
+            const BtpTacticalUnit *definition=&a->tactical[i];
+            const BtpSceneEnemy *anchor=&a->groups[definition->group].actors[definition->member].unit;
+            condition->x=anchor->x;condition->y=anchor->y;condition->waypoint=0;
+        }
+        s->progress.units[i]=BTP_UNIT_WITHDRAWN;
     }
 }
 unsigned btp_battle_hook(BtpState *s,const BtpAdventure *a)
@@ -183,10 +357,13 @@ int btp_battle_actor_plan(BtpState *s,const BtpResources *r,const BtpMap *map,un
 {
     const BtpAdventure *a=btp_adventure(r);BtpCombatState *c=&s->combat;
     unsigned id=btp_combat_id(c,index),group=group_for(a,s->battle_mission.encounter,id);
-    if (group==BTP_COMBAT_GROUPS || a->groups[group].side==BTP_SIDE_HOSTILE) return 0;
+    if (group==BTP_COMBAT_GROUPS) return 0;
     const BtpMissionActor *actor=&a->groups[group].actors[id-first_id(a,group)];
+    int emplacement=actor->named && a->tactical[actor->named-1].rounds && !actor->waypoint_count;
+    unsigned side=a->groups[group].side;
+    if (!emplacement && side==BTP_SIDE_HOSTILE) return 0;
     unsigned step=s->battle_mission.waypoint[id-12];
-    if (!actor->waypoint_count && a->groups[group].side==BTP_SIDE_FRIENDLY) return 0; /* ordinary allied guard */
+    if (!actor->waypoint_count && !emplacement && side==BTP_SIDE_FRIENDLY) return 0; /* ordinary allied guard */
     uint8_t *mode=index==1 ? &c->enemy_movement : &c->enemy_modes[index-2];*mode=255;
     memset(c->enemy_orders[index-1],255,12);memset(c->path[index],2,sizeof c->path[index]);
     if (step<actor->waypoint_count) {
@@ -195,7 +372,7 @@ int btp_battle_actor_plan(BtpState *s,const BtpResources *r,const BtpMap *map,un
     }
     /* Friendly escorts follow their route while returning fire; neutral
        transports move only. Neither is a selectable owned party member. */
-    if (a->groups[group].side==BTP_SIDE_FRIENDLY) {
+    if (side!=BTP_SIDE_NEUTRAL) {
         unsigned target=BTP_COMBAT_UNITS,distance=UINT32_MAX;
         for (unsigned i=0;i<c->count;++i) if (btp_battle_hostile(s,index,i) && c->unit[i].record[0]!=255) {
             unsigned next=btp_combat_distance(c->unit[index].x,c->unit[index].y,c->unit[i].x,c->unit[i].y);
@@ -228,16 +405,24 @@ int btp_battle_mission_valid(const BtpState *s,const BtpAdventure *a)
     if (m->deployed&~groups || m->fired&~hooks || m->seen_dead&UINT32_C(0xff000000)) return 0;
     for (unsigned i=0;i<12;++i) {
         unsigned group=group_for(a,m->encounter,12+i);
-        if (m->units[i]>3 || m->sides[i]!=(group<BTP_COMBAT_GROUPS ? a->groups[group].side : 0u) ||
+        if (m->units[i]>BTP_MEMBER_DISABLED || m->sides[i]!=(group<BTP_COMBAT_GROUPS ? a->groups[group].side : 0u) ||
             (i>=total && (m->units[i] || m->waypoint[i]))) return 0;
         if (group<BTP_COMBAT_GROUPS) {
             unsigned member=i+12-first_id(a,group);
-            if (m->waypoint[i]>a->groups[group].actors[member].waypoint_count ||
-                (!!m->units[i]!=!!(m->deployed&(1u<<group)))) return 0;
-        } else if (m->waypoint[i]) return 0;
+            const BtpMissionActor *actor=&a->groups[group].actors[member];
+            if (m->waypoint[i]>actor->waypoint_count ||
+                (!actor->named && (!!m->units[i]!=!!(m->deployed&(1u<<group)))) ||
+                (!actor->named && m->units[i]==BTP_MEMBER_DISABLED)) return 0;
+            if (actor->named && m->active) {
+                unsigned state=s->progress.units[actor->named-1];
+                const unsigned states[]={BTP_UNIT_READY,BTP_UNIT_ACTIVE,BTP_UNIT_DESTROYED,BTP_UNIT_ARRIVED,BTP_UNIT_DISABLED};
+                if (m->units[i] ? state!=states[m->units[i]] : state!=BTP_UNIT_DESTROYED && state!=BTP_UNIT_ARRIVED)
+                    return 0;
+            }
+        } else if (m->waypoint[i] || m->units[i]==BTP_MEMBER_DISABLED) return 0;
         if (m->active && i<total) {
             unsigned slot=btp_combat_target(&s->combat,12+i);if (slot>=s->combat.count) return 0;
-            if ((m->units[i]==0 || m->units[i]==2) && s->combat.unit[slot].record[0]!=255) return 0;
+            if ((m->units[i]!=BTP_MEMBER_ALIVE && m->units[i]!=BTP_MEMBER_ARRIVED) && s->combat.unit[slot].record[0]!=255) return 0;
         }
     }
     return !m->active || m->round==s->combat.round;

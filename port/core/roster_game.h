@@ -9,6 +9,7 @@ void btp_broker_open(BtpState *state);
 int btp_broker_page(unsigned page);
 unsigned btp_broker_owned(const BtpState *state,unsigned bay);
 unsigned btp_broker_count(const BtpState *state);
+unsigned btp_broker_sale_count(const BtpState *state);
 unsigned btp_broker_slot(const BtpState *state,unsigned ordinal);
 uint32_t btp_broker_offer(const BtpState *state,const BtpResources *resources,unsigned bay);
 unsigned btp_broker_sell(BtpState *state,const BtpResources *resources,unsigned bay);

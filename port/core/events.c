@@ -15,6 +15,7 @@
 #include "core/authored_services.h"
 #include "core/mission_state.h"
 #include "core/battle_mission.h"
+#include "core/contracts.h"
 #include "core/chi_bridge.h"
 #include "core/audio.h"
 #include <stdio.h>
@@ -32,6 +33,10 @@ unsigned btp_journal_count(const BtpState *s,const BtpResources *r)
 {
     const BtpAdventure *a=btp_adventure(r);unsigned count=0;
     if (a) for (unsigned i=0;i<a->objective_count;++i) count+=btp_objective_state(s,a,i)!=BTP_OBJECTIVE_INACTIVE;
+    if (s->progress.enabled) {
+        ++count;
+        for (unsigned i=0;i<a->contract_count;++i) count+=s->progress.contracts[i]!=BTP_CONTRACT_OFFERED;
+    }
     return count;
 }
 void btp_journal_text(const BtpState *s,const BtpResources *r,unsigned page,char out[1024])
@@ -39,12 +44,27 @@ void btp_journal_text(const BtpState *s,const BtpResources *r,unsigned page,char
     const BtpAdventure *a=btp_adventure(r);unsigned count=btp_journal_count(s,r),at=0;
     strcpy(out,"No objectives discovered.");
     if (!a || !count) return;
+    page%=count;
     for (unsigned i=0;i<a->objective_count;++i) {
         const BtpObjective *o=&a->objectives[i];
         unsigned state=btp_objective_state(s,a,i);
         if (!state) continue;
-        if (at++==page%count) { snprintf(out,1024,"%u/%u %s. %s. %s",page%count+1u,count,state==BTP_OBJECTIVE_COMPLETE ? "Complete" : state==BTP_OBJECTIVE_FAILED ? "Failed" : "Active",o->title,o->text);return; }
+        if (at++==page) { snprintf(out,1024,"%u/%u %s. %s. %s",page+1u,count,state==BTP_OBJECTIVE_COMPLETE ? "Complete" : state==BTP_OBJECTIVE_FAILED ? "Failed" : "Active",o->title,o->text);return; }
     }
+    if (!s->progress.enabled) return;
+    for (unsigned i=0;i<a->contract_count;++i) {
+        unsigned status=s->progress.contracts[i];
+        if (status==BTP_CONTRACT_OFFERED || at++!=page) continue;
+        const BtpContract *c=&a->contracts[i];
+        unsigned damage=btp_progress_value(s,r,BTP_CONDITION_LOAN_CHARGE,i);
+        snprintf(out,1024,"%u/%u %s (%s)\nPay %u C-bills\nEntry fee %u\nSettlement deduction %u\n%s %u",
+            page+1,count,c->name,btp_contract_status(status),c->pay,c->fee,c->deduction,
+            s->progress.loan[i] ? "Current damage charge" : "Final damage charge",damage);
+        return;
+    }
+    snprintf(out,1024,"%u/%u Contract account\nGross paid %u C-bills\nFees and charges %u\nOutstanding debt %u",
+        page+1,count,btp_progress_value(s,r,BTP_CONDITION_EARNINGS,0),
+        btp_progress_value(s,r,BTP_CONDITION_DEDUCTIONS,0),s->progress.debt);
 }
 
 const BtpAdventure *btp_adventure(const BtpResources *r)
@@ -153,7 +173,10 @@ static void run(BtpState *s,const BtpResources *r)
                 (s->battle_mission.outcome && s->battle_mission.outcome!=e->value+1 && e->value!=1)) target=e->next[1];
             else s->battle_mission.outcome=(uint8_t)(e->value+1);
             break;
-        case BTP_EVENT_CHECK:target=e->next[btp_mission_check(s,a,e) ? 0 : 1];break;
+        case BTP_EVENT_CHECK:target=e->next[btp_mission_check(s,r,e) ? 0 : 1];break;
+        case BTP_EVENT_CONTRACT:target=e->next[btp_contract_command(s,r,e)];break;
+        case BTP_EVENT_PAY_DEBT:target=e->next[btp_pay_debt(s,e->value)];break;
+        case BTP_EVENT_TACTICAL_UNIT:target=e->next[btp_battle_unit_command(s,r,e)];break;
         case BTP_EVENT_OBJECTIVE:if (!btp_mission_objective(s,a,e)) target=e->next[1];break;
         case BTP_EVENT_VARIABLE:
             if (!e->y || !done) {
@@ -193,8 +216,15 @@ static void run(BtpState *s,const BtpResources *r)
             }break;
         case BTP_EVENT_RECRUIT:
             if (!done) {
+                if (s->credits<e->value) { target=e->next[1];break; }
+                BtpPartyState party=s->party;
                 int slot=btp_recruit_person(s,a->people[e->argument].record);
                 if (!slot) { target=e->next[1];break; }
+                if (s->progress.enabled && !btp_party_can_stand(s,r,s->campaign.world_x,s->campaign.world_y)) {
+                    s->party=party;
+                    target=e->next[1];break;
+                }
+                s->credits-=e->value;
                 v->people[(unsigned)slot-1u]=(uint8_t)e->argument;v->done[n/8u]|=(uint8_t)(1u<<(n%8u));
             }break;
         case BTP_EVENT_TERRAIN:case BTP_EVENT_ACTOR:
@@ -268,6 +298,7 @@ static void result(BtpState *s,const BtpResources *r)
 {
     BtpCombatState *c=&s->combat;const BtpEventNode *e=&btp_adventure(r)->nodes[s->event.node];
     unsigned next_node=e->next[c->fled ? 2 : c->lost ? 1 : 0];
+    if (s->progress.enabled) btp_battle_end_units(s,btp_adventure(r),c->fled);
     if(battle_observer)battle_observer(battle_observer_context,s,r,&btp_adventure(r)->battles[e->argument]);
     for (unsigned i=0;i<c->friends;++i) {
         unsigned id=c->ids[i];
@@ -277,6 +308,7 @@ static void result(BtpState *s,const BtpResources *r)
     unsigned map=s->event.return_map,x=s->campaign.return_x,y=s->campaign.return_y;
     s->campaign.encounter=0;s->combat=(BtpCombatState){0};s->effects=(BtpEffectsState){0};s->aftermath=(BtpAftermathState){0};
     s->battle_mission.active=s->battle_mission.in_hook=s->battle_mission.stage=0;
+    if (s->progress.enabled) memset(s->battle_mission.pending,0,sizeof s->battle_mission.pending);
     aliases(s);
     if (s->bridge.enabled) btp_bridge_restore(s,&s->bridge.battle_return);
     else position(s,&btp_adventure(r)->maps[map],map,x,y);
@@ -455,7 +487,8 @@ int btp_events_valid(const BtpState *s,const BtpResources *r)
         (v->origin_entry!=255 && v->origin_entry>=a->maps[v->origin_map].entrance_count) || !s->party.enabled || s->npc.enabled ||
         s->campaign.invasion || s->cache.active || s->yard.active || s->checkpoint_valid || s->script.status ||
         s->script.pc || s->mission.phase || s->campaign.building || s->entry_slot) return 0;
-    if (!btp_living_valid(s,a) || !btp_mission_valid(s,a) || !btp_battle_mission_valid(s,a)) return 0;
+    if (!btp_living_valid(s,a) || !btp_mission_valid(s,a) || !btp_battle_mission_valid(s,a) ||
+        !btp_progress_valid(s,r)) return 0;
     /* A package allocates one discovery range per planet or interior.
        Reject bits outside those ranges, including in the last partial byte. */
     if (v->large_world) {

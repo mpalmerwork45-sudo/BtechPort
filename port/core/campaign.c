@@ -289,6 +289,19 @@ void btp_salvage_copy(BtpState *s,unsigned slot,unsigned pilot,const uint8_t m[1
     } else { dest[117]=dest[118]=1;if (!dest[31]) dest[31]=1;if (!dest[32]) dest[32]=1; }
     s->party.mech_types[slot]=(uint8_t)kind;s->campaign.owned=1;
 }
+void btp_combat_forget_target(BtpCombatState *c,unsigned id)
+{
+    for (unsigned i=0;i<c->count;++i) {
+        for (unsigned j=0;j<11;++j) {
+            if (c->plans[i].orders[j]==id) c->plans[i].orders[j]=255;
+            if (i && c->enemy_orders[i-1][j]==id) c->enemy_orders[i-1][j]=255;
+            if (c->orders[j]==id) c->orders[j]=255;
+        }
+        if (c->plans[i].kick==id) c->plans[i].kick=255;
+        if (i && c->enemy_orders[i-1][11]==id) c->enemy_orders[i-1][11]=255;
+    }
+    if (c->kick_target==id) c->kick_target=255;
+}
 void btp_campaign_destroy_resources(BtpState *s,unsigned unit,const BtpResources *r)
 {
     BtpCombatState *c=&s->combat;BtpCombatUnit *u=&c->unit[unit];unsigned id=c->ids[unit];
@@ -303,16 +316,7 @@ void btp_campaign_destroy_resources(BtpState *s,unsigned unit,const BtpResources
     /* 12E8:1BD1 treats either of the first two character slots as an
        essential party member, including Rex after he joins Jason. */
     if (id==4 || (id==5 && btp_chi_mission(r,BTP_MIS_ENCOUNTER_ESSENTIAL_PEOPLE)>1)) s->effects.pending=2;
-    for (unsigned i=0;i<c->count;++i) {
-        for (unsigned j=0;j<11;++j) {
-            if (c->plans[i].orders[j]==id) c->plans[i].orders[j]=255;
-            if (i && c->enemy_orders[i-1][j]==id) c->enemy_orders[i-1][j]=255;
-            if (c->orders[j]==id) c->orders[j]=255;
-        }
-        if (c->plans[i].kick==id) c->plans[i].kick=255;
-        if (i && c->enemy_orders[i-1][11]==id) c->enemy_orders[i-1][11]=255;
-    }
-    if (c->kick_target==id) c->kick_target=255;
+    btp_combat_forget_target(c,id);
 }
 void btp_campaign_eject(BtpState *s)
 {

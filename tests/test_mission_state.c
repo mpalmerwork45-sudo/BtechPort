@@ -69,8 +69,8 @@ int main(int argc,char **argv)
         {.kind=BTP_CONDITION_VARIABLE,.argument=1,.compare=5,.value=2},
         {.kind=BTP_CONDITION_OBJECTIVE,.argument=0,.value=BTP_OBJECTIVE_FAILED},
         {.kind=BTP_CONDITION_REGION,.argument=0,.value=1}}};
-    CHECK(btp_mission_check(s,a,&test));test.conditions[0].value=3;
-    CHECK(!btp_mission_check(s,a,&test));test.value=1;CHECK(btp_mission_check(s,a,&test));
+    CHECK(btp_mission_check(s,r,&test));test.conditions[0].value=3;
+    CHECK(!btp_mission_check(s,r,&test));test.value=1;CHECK(btp_mission_check(s,r,&test));
     checkpoint(s,r);char text[1024];btp_journal_text(s,r,0,text);CHECK(strstr(text,"Failed."));
     /* Raw codec rejects unknown tail versions/reserved bytes; package checks
        reject undeclared slots even if a raw save is otherwise well formed. */

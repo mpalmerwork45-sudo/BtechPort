@@ -1,4 +1,5 @@
 #include "core/living_world.h"
+#include "core/contracts.h"
 #include "core/mission_state.h"
 #include "core/battle_mission.h"
 #include "core/commands.h"
@@ -35,8 +36,9 @@ static uint32_t membership(const BtpState *s,const BtpAdventure *a)
     for (unsigned i=0;i<a->region_count;++i) if (btp_mission_region(s,a,i)) mask|=UINT32_C(1)<<i;
     return mask;
 }
-int btp_mission_check(const BtpState *s,const BtpAdventure *a,const BtpEventNode *e)
+int btp_mission_check(const BtpState *s,const BtpResources *r,const BtpEventNode *e)
 {
+    const BtpAdventure *a=btp_adventure(r);
     for (unsigned i=0;i<e->count;++i) {
         const BtpMissionCondition *c=&e->conditions[i];unsigned v=0;
         switch (c->kind) {
@@ -53,7 +55,10 @@ int btp_mission_check(const BtpState *s,const BtpAdventure *a,const BtpEventNode
         case BTP_CONDITION_CREDITS:v=s->credits;break;
         case BTP_CONDITION_PARTY_SKILL:v=btp_party_skill(s,c->argument);break;
         case BTP_CONDITION_HAS_KIT:v=(unsigned)btp_party_has_kit(s,c->argument!=0);break;
-        default:v=btp_battle_group_value(s,a,c->argument,c->kind);break;
+        case BTP_CONDITION_GROUP_ALIVE:case BTP_CONDITION_GROUP_DESTROYED:
+        case BTP_CONDITION_GROUP_DEPLOYED:case BTP_CONDITION_GROUP_ARRIVED:
+            v=btp_battle_group_value(s,a,c->argument,c->kind);break;
+        default:v=btp_progress_value(s,r,c->kind,c->argument);break;
         }
         int match=c->compare==0 ? v==c->value : c->compare==1 ? v!=c->value :
             c->compare==2 ? v<c->value : c->compare==3 ? v<=c->value :
@@ -76,16 +81,19 @@ int btp_mission_variable(BtpState *s,const BtpAdventure *a,const BtpEventNode *e
 }
 int btp_mission_objective(BtpState *s,const BtpAdventure *a,const BtpEventNode *e)
 {
-    (void)a;uint8_t *state=&s->event.objectives[e->argument];
+    uint8_t *state=&s->event.objectives[e->argument];
     /* Repeating the same state is idempotent. Terminal objectives cannot
        silently restart; authors use a new objective for a new contract. */
     if (*state==e->value) return 1;
+    for (unsigned i=0;i<a->contract_count;++i)
+        if (a->contracts[i].objective==e->argument && s->progress.contracts[i]!=BTP_CONTRACT_ACTIVE) return 0;
     if (*state==BTP_OBJECTIVE_COMPLETE || *state==BTP_OBJECTIVE_FAILED ||
         e->value==BTP_OBJECTIVE_INACTIVE) return 0;
     *state=(uint8_t)e->value;return 1;
 }
 void btp_mission_initialize(BtpState *s,const BtpAdventure *a)
 {
+    btp_progress_initialize(s,a);
     memset(&s->living,0,sizeof s->living);
     s->living.enabled=(uint8_t)a->living;
     memset(s->living.active,1,a->actor_count);

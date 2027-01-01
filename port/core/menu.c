@@ -44,7 +44,7 @@ unsigned btp_actions_count(const BtpState *s)
     case BTP_MENU_BROKER_CONFIRM:case BTP_MENU_BROKER_SELL_CONFIRM:return 2;
     case BTP_MENU_BROKER_HUB:return 4;
     case BTP_MENU_BROKER_CLASSES:return 5;
-    case BTP_MENU_BROKER_SELL:return btp_broker_count(s)+1u;
+    case BTP_MENU_BROKER_SELL:return btp_broker_sale_count(s)+1u;
     case BTP_MENU_ROOT:return (btp_menu_mech_count(s) ? 8u : 7u)+s->event.enabled;
     case BTP_MENU_ALLOCATE:return btp_party_count(&s->party)+1u;
     case BTP_MENU_CREW:return btp_menu_mech_count(s)+1u;

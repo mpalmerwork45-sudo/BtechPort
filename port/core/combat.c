@@ -650,6 +650,7 @@ static void end_round(BtpState *s,const BtpResources *r)
     }
     if (s->battle_mission.active) {
         s->battle_mission.stage=2;btp_battle_observe(s,btp_adventure(r));
+        btp_battle_repair_round(s,r);
         btp_battle_signal(s,btp_adventure(r),BTP_HOOK_ROUND_END,BTP_COMBAT_GROUPS);return;
     }
 resolved_hooks:

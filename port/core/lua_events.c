@@ -3,6 +3,7 @@
 #include "core/mission_state.h"
 #include "core/commands.h"
 #include "core/battle_mission.h"
+#include "core/contracts.h"
 #include "lua.h"
 #include "lauxlib.h"
 #include <stdlib.h>
@@ -92,6 +93,38 @@ static int stock(lua_State *l)
     }
     return luaL_error(l,"unknown finite reserve: %s",id);
 }
+static int contract(lua_State *l)
+{
+    Host *h=host(l);
+    const char *id=luaL_checkstring(l,1);
+    const BtpAdventure *a=btp_adventure(h->r);
+    for (unsigned i=0;i<a->contract_count;++i) if (!strcmp(a->contracts[i].id,id)) {
+        lua_pushstring(l,btp_contract_status(h->s->progress.contracts[i]));
+        lua_pushinteger(l,btp_progress_value(h->s,h->r,BTP_CONDITION_LOAN_CHARGE,i));
+        return 2;
+    }
+    return luaL_error(l,"unknown contract: %s",id);
+}
+static int account(lua_State *l)
+{
+    Host *h=host(l);
+    lua_pushinteger(l,h->s->progress.debt);
+    lua_pushinteger(l,btp_progress_value(h->s,h->r,BTP_CONDITION_EARNINGS,0));
+    lua_pushinteger(l,btp_progress_value(h->s,h->r,BTP_CONDITION_DEDUCTIONS,0));
+    return 3;
+}
+static int tactical_unit(lua_State *l)
+{
+    Host *h=host(l);
+    const char *id=luaL_checkstring(l,1);
+    const BtpAdventure *a=btp_adventure(h->r);
+    for (unsigned i=0;i<a->tactical_count;++i) if (!strcmp(a->tactical[i].id,id)) {
+        lua_pushstring(l,btp_tactical_status(h->s->progress.units[i]));
+        lua_pushinteger(l,h->s->progress.repair[i]);
+        return 2;
+    }
+    return luaL_error(l,"unknown named tactical unit: %s",id);
+}
 static int command(lua_State *l)
 {
     Host *h=host(l);const BtpAdventure *a=&h->r->project->adventure;const BtpEventNode *e=&a->nodes[h->s->event.node];
@@ -130,6 +163,11 @@ static int execute(lua_State *l)
         lua_pushcfunction(l,changed);lua_setfield(l,-2,"changed");
         lua_pushcfunction(l,actor);lua_setfield(l,-2,"actor");
         lua_pushcfunction(l,stock);lua_setfield(l,-2,"stock");
+    }
+    if (p->adventure.progress) {
+        lua_pushcfunction(l,contract);lua_setfield(l,-2,"contract");
+        lua_pushcfunction(l,account);lua_setfield(l,-2,"account");
+        lua_pushcfunction(l,tactical_unit);lua_setfield(l,-2,"tactical_unit");
     }
     lua_pushcfunction(l,in_region);lua_setfield(l,-2,"in_region");
     lua_pushcfunction(l,combat_round);lua_setfield(l,-2,"combat_round");

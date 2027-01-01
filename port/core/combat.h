@@ -14,6 +14,7 @@ void btp_combat_plan(const BtpMap *map, unsigned gate, const BtpCombatUnit *unit
 unsigned btp_combat_cover(const BtpMap *map, const BtpCombatUnit *unit, unsigned *terrain);
 unsigned btp_combat_id(const BtpCombatState *combat, unsigned unit);
 unsigned btp_combat_target(const BtpCombatState *combat, unsigned id);
+void btp_combat_forget_target(BtpCombatState *combat,unsigned id);
 void btp_combat_ignite(BtpState *state, const BtpCombatUnit *target);
 int btp_combat_waypoint(BtpCombatState *combat, unsigned x, unsigned y, unsigned movement);
 void btp_combat_route(const BtpMap *map, unsigned gate, const BtpCombatState *combat, int8_t steps[12][2]);

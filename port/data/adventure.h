@@ -30,6 +30,12 @@ typedef struct {
 } BtpWorldActor;
 typedef struct { char id[64],name[64];unsigned from,map,x,y,minutes; } BtpTravelLink;
 typedef struct { char id[64];unsigned minute;uint16_t event; } BtpWorldEvent;
+enum { BTP_CONTRACT_OFFERED, BTP_CONTRACT_ACTIVE, BTP_CONTRACT_PAID, BTP_CONTRACT_ABANDONED };
+enum { BTP_CONTRACT_ACCEPT, BTP_CONTRACT_SETTLE, BTP_CONTRACT_ABANDON };
+typedef struct {
+    char id[64],name[64];
+    unsigned objective,license,evidence,fee,pay,deduction,mech,damage_fee;
+} BtpContract;
 typedef struct {
     char id[64],name[64];BtpArea area;unsigned repeat,kind,change,active;
     uint16_t enter,leave; /* BTP_EVENT_NODES means no trigger. */
@@ -39,7 +45,9 @@ enum { BTP_CONDITION_FLAG, BTP_CONDITION_VARIABLE, BTP_CONDITION_OBJECTIVE, BTP_
     BTP_CONDITION_GROUP_ARRIVED, BTP_CONDITION_COMBAT_ROUND,
     BTP_CONDITION_CREDITS, BTP_CONDITION_PARTY_SKILL, BTP_CONDITION_HAS_KIT,
     BTP_CONDITION_MINUTES, BTP_CONDITION_CHANGED, BTP_CONDITION_ENABLED,
-    BTP_CONDITION_STOP, BTP_CONDITION_STOCK };
+    BTP_CONDITION_STOP, BTP_CONDITION_STOCK, BTP_CONDITION_CONTRACT, BTP_CONDITION_LOAN_CHARGE,
+    BTP_CONDITION_DEBT, BTP_CONDITION_EARNINGS, BTP_CONDITION_DEDUCTIONS, BTP_CONDITION_OWNS,
+    BTP_CONDITION_RECRUITED, BTP_CONDITION_UNIT_STATE, BTP_CONDITION_REPAIR_LEFT };
 typedef struct { unsigned kind,argument,compare,value; } BtpMissionCondition;
 typedef struct { uint8_t x,y,infantry;uint16_t definition; } BtpSceneEnemy;
 typedef struct {
@@ -47,12 +55,16 @@ typedef struct {
 } BtpSceneBattle;
 enum { BTP_SIDE_HOSTILE, BTP_SIDE_FRIENDLY, BTP_SIDE_NEUTRAL };
 enum { BTP_HOOK_START, BTP_HOOK_ROUND_START, BTP_HOOK_ROUND_END, BTP_HOOK_DESTROYED, BTP_HOOK_ARRIVAL };
+enum { BTP_UNIT_READY, BTP_UNIT_ACTIVE, BTP_UNIT_ARRIVED, BTP_UNIT_DESTROYED, BTP_UNIT_DISABLED, BTP_UNIT_WITHDRAWN };
+enum { BTP_UNIT_DISABLE, BTP_UNIT_REPAIR };
+enum { BTP_MEMBER_EMPTY, BTP_MEMBER_ALIVE, BTP_MEMBER_DESTROYED, BTP_MEMBER_ARRIVED, BTP_MEMBER_DISABLED };
+typedef struct { char id[64],name[64];unsigned group,member,disabled,rounds; } BtpTacticalUnit;
 typedef struct {
     BtpSceneEnemy unit;
-    unsigned waypoint_count,movement;uint8_t waypoints[BTP_ACTOR_WAYPOINTS][2];
+    unsigned waypoint_count,movement,named;uint8_t waypoints[BTP_ACTOR_WAYPOINTS][2];
 } BtpMissionActor;
 typedef struct {
-    char id[64],name[64];unsigned battle,side,reserve,count,finite,stock;
+    char id[64],name[64];unsigned battle,side,reserve,count,finite,stock,repeatable;
     BtpMissionActor actors[12];
 } BtpCombatGroup;
 typedef struct {
@@ -66,7 +78,8 @@ typedef enum { BTP_EVENT_END, BTP_EVENT_SAY, BTP_EVENT_CHOICE, BTP_EVENT_IF,
     BTP_EVENT_REINFORCE, BTP_EVENT_BATTLE_END,
     BTP_EVENT_CALL, BTP_EVENT_RETURN, BTP_EVENT_CHI_NATIVE, BTP_EVENT_CHI_IF,
     BTP_EVENT_CHI_SOUND, BTP_EVENT_CHI_FILM,
-    BTP_EVENT_TERRAIN, BTP_EVENT_ACTOR, BTP_EVENT_TRAVEL, BTP_EVENT_WAIT } BtpEventOp;
+    BTP_EVENT_TERRAIN, BTP_EVENT_ACTOR, BTP_EVENT_TRAVEL, BTP_EVENT_WAIT,
+    BTP_EVENT_CONTRACT, BTP_EVENT_PAY_DEBT, BTP_EVENT_TACTICAL_UNIT } BtpEventOp;
 typedef struct {
     char id[64],text[1024],labels[BTP_EVENT_OPTIONS][25];
     char image[64];uint16_t picture;
@@ -86,6 +99,9 @@ typedef struct {
     BtpWorldActor actors[BTP_WORLD_ACTORS];
     BtpTravelLink links[BTP_TRAVEL_LINKS];
     BtpWorldEvent schedule[BTP_WORLD_EVENTS];
+    unsigned progress,contract_count,tactical_count;
+    BtpContract contracts[BTP_CONTRACTS];
+    BtpTacticalUnit tactical[BTP_TACTICAL_UNITS];
     unsigned combat_missions,group_count,hook_count;
     BtpCombatGroup groups[BTP_COMBAT_GROUPS];BtpCombatHook hooks[BTP_COMBAT_HOOKS];
     BtpAuthoredWorld worlds[BTP_WORLDS];

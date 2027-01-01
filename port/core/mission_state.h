@@ -8,7 +8,7 @@ enum { BTP_CAPACITY_OFFSET=512, BTP_CAPACITY_BYTES=1024 };
 unsigned btp_objective_state(const BtpState *s,const BtpAdventure *a,unsigned index);
 const char *btp_objective_name(unsigned state);
 int btp_mission_region(const BtpState *s,const BtpAdventure *a,unsigned index);
-int btp_mission_check(const BtpState *s,const BtpAdventure *a,const BtpEventNode *e);
+int btp_mission_check(const BtpState *s,const BtpResources *r,const BtpEventNode *e);
 int btp_mission_variable(BtpState *s,const BtpAdventure *a,const BtpEventNode *e);
 int btp_mission_objective(BtpState *s,const BtpAdventure *a,const BtpEventNode *e);
 void btp_mission_initialize(BtpState *s,const BtpAdventure *a);

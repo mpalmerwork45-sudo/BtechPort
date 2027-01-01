@@ -152,6 +152,20 @@ typedef struct {
         stop[BTP_WORLD_ACTORS],fired[BTP_WORLD_EVENTS];
     uint16_t stock[BTP_COMBAT_GROUPS];
 } BtpLivingState;
+enum { BTP_TACTICAL_HULL_BYTES=19, BTP_TACTICAL_TUNING_BYTES=5, BTP_TACTICAL_BINS=10 };
+typedef struct {
+    uint8_t saved;
+    uint8_t x,y,waypoint,hull[BTP_TACTICAL_HULL_BYTES],tuning[BTP_TACTICAL_TUNING_BYTES];
+    uint8_t ammo[BTP_TACTICAL_BINS],criticals[5];
+} BtpTacticalCondition;
+/* The loan bay is one-based so zero always means no loan. The receipt
+   keeps the final damage charge after the chassis leaves the party. */
+typedef struct {
+    uint32_t debt,damage[BTP_CONTRACTS];
+    uint8_t enabled,contracts[BTP_CONTRACTS],loan[BTP_CONTRACTS];
+    uint8_t units[BTP_TACTICAL_UNITS],repair[BTP_TACTICAL_UNITS];
+    BtpTacticalCondition condition[BTP_TACTICAL_UNITS];
+} BtpProgressState;
 enum { BTP_BRIDGE_DEPTH=4, BTP_BRIDGE_BYTES=8192 };
 typedef struct {
     uint16_t x,y,world_x,world_y,map;
@@ -231,6 +245,7 @@ typedef struct {
     BtpEventState event;
     BtpBattleMissionState battle_mission;
     BtpLivingState living;
+    BtpProgressState progress;
     BtpBridgeState bridge;
     /* Content-derived CHI coordinate frame, reconstructed after loading.
        Plus one permits an origin at zero. These are not save payload fields;
@@ -241,6 +256,9 @@ enum { BTP_STATE_BYTES=20480, BTP_LARGE_WORLD_SAVE_VERSION=54,
     BTP_LARGE_STATE_BYTES=BTP_STATE_BYTES+BTP_EXTRA_DISCOVERY_BYTES,
     BTP_LIVING_SAVE_VERSION=55, BTP_LIVING_BYTES=296,
     BTP_LIVING_STATE_BYTES=BTP_LARGE_STATE_BYTES+BTP_LIVING_BYTES,
+    BTP_PROGRESS_SAVE_VERSION=56, BTP_PROGRESS_BYTES=4+6*BTP_CONTRACTS+
+        (11+BTP_TACTICAL_HULL_BYTES+BTP_TACTICAL_TUNING_BYTES+BTP_TACTICAL_BINS)*BTP_TACTICAL_UNITS,
+    BTP_PROGRESS_STATE_BYTES=BTP_LIVING_STATE_BYTES+BTP_PROGRESS_BYTES,
     BTP_MAX_STATE_BYTES=BTP_STATE_BYTES+BTP_BRIDGE_BYTES };
 
 void btp_start(BtpState *state);

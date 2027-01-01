@@ -30,6 +30,18 @@ uint8_t *btp_party_mech(BtpState *s,unsigned slot)
 {
     return slot<4 ? slot ? s->party.mechs[slot-1] : s->campaign.mech : NULL;
 }
+void btp_party_release_mech(BtpState *s,unsigned bay)
+{
+    /* Other bays retain their crew, condition and identity. */
+    for (unsigned i=0;i<8;++i)
+        if (s->party.people[i][0]!=255 && s->party.people[i][12]==bay) s->party.people[i][12]=8;
+    uint8_t *m=btp_party_mech(s,bay);
+    memset(m,0,125);
+    m[0]=m[121]=m[122]=255;
+    s->party.mech_types[bay]=255;
+    s->campaign.owned=(uint8_t)(btp_broker_count(s)!=0);
+    s->campaign.mounted=(uint8_t)(s->party.people[0][12]<4);
+}
 const char *btp_character_name(unsigned id)
 {
     /* Original DS:01CA name pointers, captured from the unpacked image. */

@@ -6,6 +6,7 @@
 #include "core/menu.h"
 #include "core/economy.h"
 #include "core/events.h"
+#include "core/contracts.h"
 #include "data/chi_services.h"
 #include <string.h>
 
@@ -44,9 +45,18 @@ unsigned btp_broker_count(const BtpState *s)
 {
     unsigned n=0;for (unsigned i=0;i<4;++i) n+=btp_broker_owned(s,i);return n;
 }
+unsigned btp_broker_sale_count(const BtpState *s)
+{
+    unsigned n=0;
+    for (unsigned i=0;i<4;++i) n+=btp_broker_owned(s,i) && !btp_loaned_bay(s,i);
+    return n;
+}
 unsigned btp_broker_slot(const BtpState *s,unsigned ordinal)
 {
-    for (unsigned i=0;i<4;++i) if (btp_broker_owned(s,i)) { if (!ordinal) return i;--ordinal; }
+    for (unsigned i=0;i<4;++i) if (btp_broker_owned(s,i) && !btp_loaned_bay(s,i)) {
+        if (!ordinal) return i;
+        --ordinal;
+    }
     return 4;
 }
 int btp_broker_available(const BtpState *s,const BtpResources *r)
@@ -99,17 +109,11 @@ uint32_t btp_broker_offer(const BtpState *s,const BtpResources *r,unsigned bay)
 }
 unsigned btp_broker_sell(BtpState *s,const BtpResources *r,unsigned bay)
 {
-    if (!btp_broker_available(s,r) || !btp_broker_owned(s,bay)) return BTP_BROKER_UNAVAILABLE;
+    if (!btp_broker_available(s,r) || !btp_broker_owned(s,bay) || btp_loaned_bay(s,bay)) return BTP_BROKER_UNAVAILABLE;
     uint32_t offer=btp_broker_offer(s,r,bay);
     if (s->credits>UINT32_MAX-offer) return BTP_BROKER_CREDIT_LIMIT;
     btp_party_init(s);
-    /* Clear ownership, both seats and every crew reference atomically. Other
-       bays keep their indices, damage and equipment; there is no reshuffle. */
-    for (unsigned i=0;i<8;++i) if (s->party.people[i][0]!=255 && s->party.people[i][12]==bay)
-        s->party.people[i][12]=8;
-    uint8_t *m=btp_party_mech(s,bay);memset(m,0,125);m[0]=m[121]=m[122]=255;
-    s->party.mech_types[bay]=255;s->campaign.owned=(uint8_t)(btp_broker_count(s)!=0);
-    s->campaign.mounted=(uint8_t)(s->party.people[0][12]<4);
+    btp_party_release_mech(s,bay);
     s->credits+=offer;
     if (s->npc.enabled) s->npc.allowance_pending=(uint8_t)btp_economy_below_cap(s);
     return BTP_BROKER_SOLD;
@@ -148,7 +152,8 @@ int btp_roster_state_prefix_valid(const BtpState *s,const BtpResources *r,unsign
     if (s->campaign.building==BTP_BROKER_BUILDING && (!r->roster.count || s->map_id!=2 ||
         !s->story_flags[4] || s->entry_slot!=BTP_BROKER_ENTRY ||
         (s->mode!=BTP_ENTRY && !btp_broker_page(s->campaign.ui)))) return 0;
-    if (s->campaign.ui==BTP_MENU_BROKER_SELL_CONFIRM && !btp_broker_owned(s,s->menu.map_y)) return 0;
+    if (s->campaign.ui==BTP_MENU_BROKER_SELL_CONFIRM &&
+        (!btp_broker_owned(s,s->menu.map_y) || btp_loaned_bay(s,s->menu.map_y))) return 0;
     if (s->campaign.ui==BTP_MENU_BROKER_SELL_RESULT && s->menu.map_y>=4) return 0;
     if (s->campaign.ui==BTP_MENU_BROKER_CLASSES && s->campaign.member) return 0;
     if (s->campaign.ui==BTP_MENU_BROKER || s->campaign.ui==BTP_MENU_BROKER_CONFIRM || s->campaign.ui==BTP_MENU_BROKER_RESULT) {

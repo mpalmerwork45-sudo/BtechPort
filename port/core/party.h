@@ -13,6 +13,7 @@ unsigned btp_party_count(const BtpPartyState *party);
 unsigned btp_party_slot(const BtpPartyState *party,unsigned ordinal);
 unsigned btp_party_ordinal(const BtpPartyState *party,unsigned slot);
 uint8_t *btp_party_mech(BtpState *state,unsigned slot);
+void btp_party_release_mech(BtpState *state,unsigned bay);
 const char *btp_party_name(const BtpPartyState *party,unsigned slot);
 const char *btp_character_name(unsigned id);
 /* Authored names override display only; original identity/rules remain intact. */

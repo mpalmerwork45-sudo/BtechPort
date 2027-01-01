@@ -133,6 +133,10 @@ static void map(Canvas *c,const BtpResources *r,const BtpState *s)
         const BtpCombatState *combat=&s->combat;
         for (unsigned i=0;i<combat->count;++i) {
             const BtpCombatUnit *u=&combat->unit[i];const BtpCombatEffect *pending=btp_effects_pending_death(s,i);
+            unsigned id=btp_combat_id(combat,i);
+            if (s->progress.enabled && s->battle_mission.active && !pending && id>=12 && id<24 &&
+                (s->battle_mission.units[id-12]==BTP_MEMBER_EMPTY ||
+                 s->battle_mission.units[id-12]==BTP_MEMBER_DISABLED)) continue;
             unsigned family=u->record[0]==255 && !pending ? 4u : u->infantry ? (i<combat->friends ? 2u : 3u) : u->record[124]&1u;
             unsigned slot=family==4 ? 5u : u->infantry ? i<combat->friends ? combat->ids[i]==4 ? 0u : 1u : 2u : 3u+(family&1u);
             if (!btp_art_actor(r,s,i,(int)u->x*8-cx-(u->infantry ? 0 : 4),(int)u->y*8-cy-(u->infantry ? 0 : 24),0,12,224,150,c->f) && (u->infantry || family==4 || !btp_art_unit(r,u->record,combat->walk[i],u->direction,(int)u->x*8-cx-4,(int)u->y*8-cy-24,0,12,224,150,c->f)) && !btp_art_sprite(r,slot,combat->walk[i],(int)u->x*8-cx,(int)u->y*8-cy,0,12,224,150,c->f))
@@ -214,7 +218,7 @@ static void actions(Canvas *c,const BtpResources *r,const BtpState *s)
     if (v->ui==BTP_MENU_BROKER || v->ui==BTP_MENU_BROKER_SELL) {
         unsigned stock=btp_events_catalogue(s,r,s->menu.broker_class,r->roster.count,indices);
         for (unsigned i=0;i<count;++i) {
-            if ((v->ui==BTP_MENU_BROKER && v->member+i>=stock) || (v->ui==BTP_MENU_BROKER_SELL && i>=btp_broker_count(s))) strcpy(line,"Back");
+            if ((v->ui==BTP_MENU_BROKER && v->member+i>=stock) || (v->ui==BTP_MENU_BROKER_SELL && i>=btp_broker_sale_count(s))) strcpy(line,"Back");
             else if (v->ui==BTP_MENU_BROKER) { const BtpRosterMech *m=&r->roster.mechs[indices[v->member+i]];snprintf(line,sizeof line,"%.15s  %u",m->record,m->price); }
             else { unsigned bay=btp_broker_slot(s,i);snprintf(line,sizeof line,"%.15s  %u",btp_party_mech((BtpState *)s,bay),btp_broker_offer(s,r,bay)); }
             selection(c,i,v->selected,top+(int)i*12,line);

@@ -336,7 +336,7 @@ void btp_print_state(const BtpState *s, const BtpResources *r)
         const BtpAdventure *a=btp_adventure(r);
         for (unsigned i=0;i<a->flag_count;++i) printf("%s%u",i ? "," : "",s->event.flags[i]);
         fputs("]",stdout);
-        living_report(stdout,s,a);
+        living_report(stdout,s,r);
         if (s->event.mission_state) {
             fputs(",\"variables\":{",stdout);
             for (unsigned i=0;i<a->variable_count;++i) printf("%s\"%s\":%u",i ? "," : "",a->variables[i].id,s->event.variables[i]);

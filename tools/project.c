@@ -48,8 +48,10 @@ static int capabilities(void)
         "\"save_payload\":%u,\"large_world_payload\":%u},"
         "\"living_world\":{\"minimum_runtime\":\"0.5.0\",\"save_version\":%u,\"terrain_changes\":%u,\"world_actors\":%u,"
         "\"stops\":%u,\"travel_links\":%u,\"world_events\":%u,\"max_minute\":%u,\"payload_bytes\":%u},"
-        "\"event_ops\":[\"end\",\"say\",\"choice\",\"if\",\"flag\",\"reward\",\"recruit\",\"transfer\",\"shop\",\"battle\",\"lua\",\"finish\",\"picture\",\"repair\",\"rearm\",\"heal\",\"salvage\",\"variable\",\"objective\",\"check\",\"reinforce\",\"battle_end\",\"terrain\",\"actor\",\"travel\",\"wait\"],"
-        "\"lua_api\":[\"game.flag\",\"game.credits\",\"game.command\",\"game.variable\",\"game.objective\",\"game.in_region\",\"game.combat_round\",\"game.group_count\",\"game.party_skill\",\"game.has_kit\",\"game.minutes\",\"game.changed\",\"game.actor\",\"game.stock\"],"
+        "\"campaign_progress\":{\"minimum_runtime\":\"0.6.0\",\"save_version\":%u,\"contracts\":%u,"
+        "\"tactical_units\":%u,\"max_repair_rounds\":%u,\"max_contract_amount\":%u,\"payload_bytes\":%u},"
+        "\"event_ops\":[\"end\",\"say\",\"choice\",\"if\",\"flag\",\"reward\",\"recruit\",\"transfer\",\"shop\",\"battle\",\"lua\",\"finish\",\"picture\",\"repair\",\"rearm\",\"heal\",\"salvage\",\"variable\",\"objective\",\"check\",\"reinforce\",\"battle_end\",\"terrain\",\"actor\",\"travel\",\"wait\",\"contract\",\"pay_debt\",\"tactical_unit\"],"
+        "\"lua_api\":[\"game.flag\",\"game.credits\",\"game.command\",\"game.variable\",\"game.objective\",\"game.in_region\",\"game.combat_round\",\"game.group_count\",\"game.party_skill\",\"game.has_kit\",\"game.minutes\",\"game.changed\",\"game.actor\",\"game.stock\",\"game.contract\",\"game.account\",\"game.tactical_unit\"],"
         "\"gameplay\":{\"format\":\"" BTP_GAMEPLAY_FORMAT "\",\"minimum_runtime\":\"0.3.0\","
         "\"profiles\":[\"chi:legacy-v1\",\"chi:updated-lrm-v1\"],\"movement_steps\":[1,2,4],"
         "\"party_queries\":[\"credits\",\"party_skill\",\"has_kit\"],\"kits\":[\"medical\",\"surgery\"],"
@@ -69,6 +71,7 @@ static int capabilities(void)
         BTP_STATE_BYTES,BTP_LARGE_STATE_BYTES,
         BTP_LIVING_SAVE_VERSION,BTP_TERRAIN_CHANGES,BTP_WORLD_ACTORS,BTP_WORLD_STOPS,BTP_TRAVEL_LINKS,
         BTP_WORLD_EVENTS,BTP_TIME_LIMIT,BTP_LIVING_STATE_BYTES,
+        BTP_PROGRESS_SAVE_VERSION,BTP_CONTRACTS,BTP_TACTICAL_UNITS,BTP_REPAIR_ROUNDS,BTP_CONTRACT_AMOUNT,BTP_PROGRESS_STATE_BYTES,
         btp_skill_names[0],btp_skill_names[1],btp_skill_names[2],btp_skill_names[3],btp_skill_names[4],btp_skill_names[5],btp_skill_names[6]);
     return ferror(stdout) ? 1 : 0;
 }
