@@ -171,6 +171,16 @@ class CampaignProgress(unittest.TestCase):
         ]
         self.passes(steps)
 
+    def test_payoff_limit_can_cover_multiple_contracts(self):
+        self.event("pay")["amount"] = 4294967295
+        self.passes(
+            [
+                *visit("office", "Crew and accounts"),
+                dict(op="choose", label="Clear account"),
+                observe(credits=500, debt=0, event="copper:no-debt"),
+            ]
+        )
+
     def test_blocked_wave_is_atomic_and_retries_at_opening(self):
         self.event("first-wave").update(
             op="terrain",

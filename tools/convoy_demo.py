@@ -39,6 +39,14 @@ between rounds. Return to the shed with a surviving vehicle's report.
 If the convoy failed, visit the tow camp farther east for another way
 to recover the manifest. Check Journal in the Space menu for the account.
 """
+CREDITS = """# Copper Line credits
+
+Copper Line is an original, AI-assisted campaign fixture by the
+BattleTech Construction Kit project. It uses the original code and
+independent assets of the Last Beacon example, with new artwork,
+characters, dialogue and tactical layouts for this campaign.
+The example is distributed under GPL-3.0-only.
+"""
 
 
 def build_roster(doc, art):
@@ -386,6 +394,7 @@ return game.command('copper:no-debt')
     doc.replace_all(content, a, art, manifest, metadata)
     doc.save()
     (doc.root / "README.md").write_text(ABOUT)
+    (doc.root / "CREDITS.md").write_text(CREDITS)
     source = convert(doc, output / "source")
     build(source, output / "game")
     return ProjectDocument(output / "game", VALIDATOR)

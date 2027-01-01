@@ -890,7 +890,7 @@ int btp_adventure_load(const char *path,const BtpDefinitions *d,BtpAdventure *ou
                 if (a->tactical[e->argument].group==BTP_COMBAT_GROUPS) {
                     btp_json_error(&j,n,"assign this named unit to a combat group before scheduling its repair");goto done;
                 }
-            } else if (!number(&j,n,"amount",1,BTP_CONTRACT_AMOUNT,&e->value)) goto done;
+            } else if (!number(&j,n,"amount",1,UINT32_MAX,&e->value)) goto done;
             break;
         }
         case BTP_EVENT_TERRAIN:case BTP_EVENT_ACTOR:case BTP_EVENT_TRAVEL:case BTP_EVENT_WAIT:

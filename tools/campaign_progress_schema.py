@@ -64,7 +64,7 @@ def extend(schema):
     by_op["recruit"]["properties"]["cost"] = amount
     for op, extra in (
         ("contract", dict(contract=ID, action=enum(*CONTRACT_ACTIONS))),
-        ("pay_debt", dict(amount=integer(1, AMOUNT))),
+        ("pay_debt", dict(amount=integer(1, MAX_ACCOUNT))),
         ("tactical_unit", dict(unit=ID, action=enum(*UNIT_ACTIONS))),
     ):
         fields = dict(id=ID, op={"const": op}, next=ID, failure=ID, unchanged=ID, **extra)
