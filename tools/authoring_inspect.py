@@ -56,7 +56,7 @@ def capabilities(tool):
             scenario_selections_per_review=32,dependency_nodes=16384,dependency_edges=262144,
             suite_input_files=256,suite_input_bytes=67108864),
         source_projects=dict(format='btp-campaign-source-v1',index='SOURCE.json',files_max=4096,bytes_max=134217728,
-            commands=['source convert','source build','source locations'],runtime_limits='See runtime.limits and format_limits. Use campaign.upgrade with version 4 for large worlds.'),
+            commands=['source convert','source build','source locations'],runtime_limits='See runtime.limits and format_limits. Use campaign.upgrade with version 4 for large worlds or version 5 for 32 unique actors and 32 shops.'),
         recipes=dict(commands=['recipe list','recipe build'],format='btp-greybank-recipe-v1',guide='docs/CAMPAIGN_RECIPES.md'),
         bell_run=dict(commands=['recipe list','recipe build'],format='btp-bell-run-recipe-v1',
             example='examples/authoring/bell-run/recipe.json',guide='docs/BELL_RUN.md'),

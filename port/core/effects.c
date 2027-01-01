@@ -1,5 +1,6 @@
 #include "core/battle_mission.h"
 #include "core/effects.h"
+#include "data/adventure_limits.h"
 #include "core/art_actions.h"
 #include "core/audio.h"
 #include "core/animation.h"
@@ -13,9 +14,10 @@ _Static_assert(sizeof(BtpQuietReport)==18,"Quiet header encoding contains byte f
 static unsigned name_id(const BtpState *s,unsigned actor)
 {
     const BtpCombatUnit *u=&s->combat.unit[actor];
-    if (u->infantry) return u->record[0]<10 ? u->record[0] : 0u;
+    unsigned count=s->event.large_world ? BTP_SCENE_PEOPLE : 10u;
+    if (u->infantry) return u->record[0]<count ? u->record[0] : 0u;
     unsigned pilot=u->record[121];
-    return s->party.enabled && pilot<8 && s->party.people[pilot][0]<10 ? s->party.people[pilot][0] : 0u;
+    return s->party.enabled && pilot<8 && s->party.people[pilot][0]<count ? s->party.people[pilot][0] : 0u;
 }
 static BtpBattleText report(const BtpState *s,unsigned actor,unsigned target,unsigned weapon)
 {
@@ -356,11 +358,19 @@ void btp_effects_tick(BtpState *s,const BtpResources *r)
         }
     }
 }
+static int known_name(unsigned id,uint32_t actors)
+{
+    return id<32 && (actors & (UINT32_C(1)<<id));
+}
 int btp_effects_valid(const BtpState *s)
+{
+    return btp_effects_valid_actors(s,0x3ffu);
+}
+int btp_effects_valid_actors(const BtpState *s,uint32_t actors)
 {
     const BtpEffectsState *v=&s->effects;
     const BtpQuietReport *q=&v->quiet;
-    if (q->active>1 || q->name>=10 || q->ejections>4) return 0;
+    if (q->active>1 || !known_name(q->name,actors) || q->ejections>4) return 0;
     if (!q->active) {
         const uint8_t *p=(const uint8_t *)q;for (unsigned i=0;i<sizeof *q;++i) if (p[i]) return 0;
     }
@@ -371,7 +381,7 @@ int btp_effects_valid(const BtpState *s)
     if (v->count && s->combat.phase!=BTP_COMBAT_ROUND) return 0;
     for (unsigned i=0;i<25;++i) {
         const BtpBattleText *t=i<24 ? &v->text[i] : &v->shown;
-        if (t->active>1 || t->actor>=24 || t->target>=24 || t->actor_name>=10 || t->target_name>=10 ||
+        if (t->active>1 || t->actor>=24 || t->target>=24 || !known_name(t->actor_name,actors) || !known_name(t->target_name,actors) ||
             t->weapon>33 || t->hit>1 || t->location>35 || t->criticals>8 || t->spectator>1 || t->dead>1 || (t->dead && !t->hit) ||
             t->authored>1 || (!t->authored && t->content_weapon) || (t->authored && !s->project)) return 0;
         if (!t->active || (i<24 && i>=v->count)) {

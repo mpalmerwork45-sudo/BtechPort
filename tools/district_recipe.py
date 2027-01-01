@@ -50,8 +50,8 @@ def request(doc, label, scope, operations, **extra):
 def _validate(doc, recipe):
     check(recipe, SCHEMA)
     a = doc.adventure or {}
-    if a.get('chi_native') or a.get('schema_version') != 4:
-        raise AuthoringError('district.version', 'Choose an authored v4 campaign.')
+    if a.get('chi_native') or a.get('schema_version',1) < 4:
+        raise AuthoringError('district.version', 'Choose an authored v4 or later campaign.')
     source = next((m for m in a['maps'] if m['id'] == recipe['layout']), None)
     if not source or source['entrances']:
         raise AuthoringError('district.layout', 'Use a layout without doors. Define the local doors in the recipe.',

@@ -31,7 +31,7 @@ static int capabilities(void)
     /* Query the compiled adapter's constants. Authoring clients must not
        advertise expanded limits merely because a schema accepts them. */
     printf("{\"format\":\"btp-runtime-capabilities-v1\",\"runtime_version\":\"%s\","
-        "\"formats\":[\"" BTP_GAMEPLAY_FORMAT "\",\"btp-chi-bridge-v1\",\"btp-chi-missions-v1\",\"btp-chi-services-v1\",\"btp-chi-scripts-v1\",\"btp-chi-campaign-v1\",\"btp-chi-spatial-v1\",\"btp-chi-presentation-v1\",\"btp-project-v1\",\"btp-content-v1\",\"btp-adventure-v1\",\"btp-adventure-v2\",\"btp-adventure-v3\",\"btp-adventure-v4\",\"btp-art-v1\",\"btp-presentation-v1\"],"
+        "\"formats\":[\"" BTP_GAMEPLAY_FORMAT "\",\"btp-chi-bridge-v1\",\"btp-chi-missions-v1\",\"btp-chi-services-v1\",\"btp-chi-scripts-v1\",\"btp-chi-campaign-v1\",\"btp-chi-spatial-v1\",\"btp-chi-presentation-v1\",\"btp-project-v1\",\"btp-content-v1\",\"btp-adventure-v1\",\"btp-adventure-v2\",\"btp-adventure-v3\",\"btp-adventure-v4\",\"btp-adventure-v5\",\"btp-art-v1\",\"btp-presentation-v1\"],"
         "\"limits\":{\"maps\":%u,\"events\":%u,\"flags\":%u,\"tiles\":%u,\"jigsaws\":%u,\"worlds\":%u,"
         "\"people\":%u,\"shops\":%u,\"encounters\":%u,\"objectives\":%u,\"definitions_per_collection\":%u,"
         "\"images\":%u,\"frames_per_image\":%u,\"art_pixels\":%u,\"animation_tracks\":%u,"
@@ -39,11 +39,12 @@ static int capabilities(void)
         "\"overlays_per_map\":32,\"enemies_per_encounter\":12,\"choice_options\":%u,"
         "\"variables\":%u,\"regions\":%u,\"conditions_per_check\":%u,\"counter_maximum\":%u,\"combat_groups\":%u,\"combat_hooks\":%u,\"actor_waypoints\":%u},"
         "\"format_limits\":{"
-        "\"btp-adventure-v1\":{\"maps\":16,\"events\":256,\"encounters\":16,\"objectives\":32,\"variables\":32,\"tiles\":64,\"world_sectors_total\":%u,\"discovery_cells\":%u},"
-        "\"btp-adventure-v2\":{\"maps\":16,\"events\":256,\"encounters\":16,\"objectives\":32,\"variables\":32,\"world_sectors_total\":%u,\"discovery_cells\":%u},"
-        "\"btp-adventure-v3\":{\"world_sectors_total\":%u,\"discovery_cells\":%u}},"
+        "\"btp-adventure-v1\":{\"people\":16,\"shops\":16,\"maps\":16,\"events\":256,\"encounters\":16,\"objectives\":32,\"variables\":32,\"tiles\":64,\"world_sectors_total\":%u,\"discovery_cells\":%u},"
+        "\"btp-adventure-v2\":{\"people\":16,\"shops\":16,\"maps\":16,\"events\":256,\"encounters\":16,\"objectives\":32,\"variables\":32,\"world_sectors_total\":%u,\"discovery_cells\":%u},"
+        "\"btp-adventure-v3\":{\"people\":16,\"shops\":16,\"world_sectors_total\":%u,\"discovery_cells\":%u},\"btp-adventure-v4\":{\"people\":16,\"shops\":16}},"
         "\"format_requirements\":{\"btp-adventure-v3\":{\"minimum_runtime\":\"0.2.0\",\"save_version\":52,\"upgrade_operation\":\"campaign.upgrade\"},"
-        "\"btp-adventure-v4\":{\"minimum_runtime\":\"0.4.0\",\"save_version\":%u,\"upgrade_operation\":\"campaign.upgrade\",\"version\":4}},"
+        "\"btp-adventure-v4\":{\"minimum_runtime\":\"0.4.0\",\"save_version\":%u,\"upgrade_operation\":\"campaign.upgrade\",\"version\":4},"
+        "\"btp-adventure-v5\":{\"minimum_runtime\":\"0.7.0\",\"save_version\":%u,\"upgrade_operation\":\"campaign.upgrade\",\"version\":5}},"
         "\"memory_bytes\":{\"adventure\":%zu,\"project\":%zu,\"scene\":%zu,\"resources\":%zu,\"state\":%zu,"
         "\"save_payload\":%u,\"large_world_payload\":%u},"
         "\"living_world\":{\"minimum_runtime\":\"0.5.0\",\"save_version\":%u,\"terrain_changes\":%u,\"world_actors\":%u,"
@@ -66,7 +67,7 @@ static int capabilities(void)
         BTP_LARGE_DISCOVERY,BTP_SCENE_ENTRANCES,BTP_EVENT_OPTIONS-1,
         BTP_VARIABLES,BTP_REGIONS,BTP_CONDITIONS,BTP_COUNTER_MAX,BTP_COMBAT_GROUPS,BTP_COMBAT_HOOKS,BTP_ACTOR_WAYPOINTS,
         BTP_WORLD_SECTORS,BTP_AUTHORED_DISCOVERY,BTP_WORLD_SECTORS,BTP_AUTHORED_DISCOVERY,
-        BTP_WORLD_SECTORS,BTP_AUTHORED_DISCOVERY,BTP_LARGE_WORLD_SAVE_VERSION,
+        BTP_WORLD_SECTORS,BTP_AUTHORED_DISCOVERY,BTP_LARGE_WORLD_SAVE_VERSION,BTP_LARGE_WORLD_SAVE_VERSION,
         sizeof(BtpAdventure),sizeof(BtpProject),sizeof(BtpScene),sizeof(BtpResources),sizeof(BtpState),
         BTP_STATE_BYTES,BTP_LARGE_STATE_BYTES,
         BTP_LIVING_SAVE_VERSION,BTP_TERRAIN_CHANGES,BTP_WORLD_ACTORS,BTP_WORLD_STOPS,BTP_TRAVEL_LINKS,

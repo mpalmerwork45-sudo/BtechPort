@@ -928,7 +928,7 @@
               "version": {
                 "type": "integer",
                 "minimum": 3,
-                "maximum": 4
+                "maximum": 5
               }
             },
             "required": [

@@ -145,6 +145,10 @@ def preview_files(bundle):
     adventure['start'] = dict(map=adventure['maps'][0]['id'], at=[24,38], event='library:end',
                               credits=100000, party=[dict(person=lead['id'], mech='none')])
     if bundle['person']:
+        from campaign_limits import actor_number
+        # As with imports, allocate a slot local to the preview project.
+        if actor_number(person['identity']) >= 10:
+            person['identity']='actor:1'
         if person['identity'] in ('actor:0','chi:jason'):
             adventure['start']['party']=[dict(person=person['id'],mech='none')]
         else:adventure['start']['party'].append(dict(person=person['id'],mech='none'))
@@ -303,14 +307,9 @@ def import_units(document, bundles, policy='keep', infantry_art=False, validate=
         if bundle['kind'] == 'Infantry':
             # Match the destination identity spelling and find a free actor
             # slot so imported recruits cannot alias an existing companion.
-            slots = ('jason','rex','edward','russ','rick','zeke','possum','marco','rusty','hunter')
-            replaced = found if policy!='variant' else None
-            occupied = {int(p['identity'][-1]) if p['identity'].startswith('actor:') else slots.index(p['identity'][4:])
-                        for p in target if p is not replaced}
-            identity = next((i for i in range(1,10) if i not in occupied), None)
-            if replaced: value['identity'] = found['identity']
-            elif identity is None: raise EditorError('No free infantry actor identity (ten identities per game).')
-            else: value['identity'] = f'actor:{identity}' if manifest['requires'] == 'none' else 'chi:'+slots[identity]
+            from campaign_limits import available_identity
+            if found and policy!='variant': value['identity'] = found['identity']
+            else: value['identity'] = available_identity(adventure, manifest['requires']=='none')
             if infantry_art:
                 if bundle.get('infantry_source') == 'chi:infantry':
                     # Removing overrides restores the native CHI infantry

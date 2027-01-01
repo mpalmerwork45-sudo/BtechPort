@@ -175,8 +175,8 @@ operation('project.configure','Change title, version or rules. Patch new-game de
                                 gameplay=dict(oneOf=[obj(GAMEPLAY_FIELDS),dict(const='inherit')])))),['changes'],['manifest','content'],dict(changes={'title':'Relay Contract'}))
 operation('start.set','Patch the starting location, party, credits or briefing; movement coordinates.',
           dict(changes=RECORD),['changes'],['adventure.start'],dict(changes={'event':'demo:briefing'}))
-operation('campaign.upgrade','Opt into v3 campaign budgets or v4 large worlds. The upgrade changes save identity. Retain the earlier package for its saves.',
-          dict(version=integer(3,4)),[],['adventure'],dict(version=4))
+operation('campaign.upgrade','Opt into v3 campaign budgets, v4 large worlds or v5 expanded people and shops. The upgrade changes save identity. Retain the earlier package for its saves.',
+          dict(version=integer(3,5)),[],['adventure'],dict(version=4))
 operation('flags.add','Declare persistent mission flags, without duplicating existing IDs.',dict(ids=array(ID,1,64)),['ids'],['adventure.flags'],dict(ids=['demo:complete']))
 operation('map.create','Create a local map filled with a named tile; dimensions and origin in tiles.',
           dict(id=ID,name=TEXT,width=integer(16,64),height=integer(16,64),tile=ID,origin=POINT),['id','name','width','height','tile'],['adventure.maps'],dict(id='demo:town',name='Relay town',width=32,height=24,tile='demo:grass'))

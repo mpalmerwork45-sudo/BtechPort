@@ -32,4 +32,5 @@ void btp_party_follow(BtpState *state,const BtpResources *resources,uint16_t old
 void btp_party_recover(BtpState *state,const BtpResources *resources,int regroup);
 void btp_party_encode(const BtpPartyState *party,uint8_t bytes[BTP_PARTY_BYTES]);
 int btp_party_decode(const uint8_t bytes[BTP_PARTY_BYTES],BtpPartyState *party);
+int btp_party_decode_actors(const uint8_t bytes[BTP_PARTY_BYTES],BtpPartyState *party,uint32_t actors);
 #endif

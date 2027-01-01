@@ -428,8 +428,8 @@ class RosterEditor:
         self.field(general, 0, "Stable ID", ["id"], readonly=True)
         self.field(general, 1, "Full name", ["name"])
         if self.collection=='people':
-            names=('jason','rex','edward','russ','rick','zeke','possum','marco','rusty','hunter')
-            choices=[f'actor:{i}' for i in range(10)]+['chi:'+n for n in names]
+            from campaign_limits import actor_choices
+            choices=actor_choices(self.document.adventure,self.item()['identity'])
             self.field(general,2,'Actor identity',['identity'],choices=choices)
             for row,label in enumerate(('Strength','Dexterity','Intelligence'),3):
                 self.field(general,row,label,['attributes',row-3],integer=True)
@@ -550,7 +550,10 @@ class RosterEditor:
                 from unit_library import fresh_id
                 a=copy.deepcopy(self.document.adventure);value=copy.deepcopy(self.item())
                 value['id']=fresh_id(self.document.manifest['package_id'],a['people'],'person')
-                value['name']=value.get('name','Infantry')[:89]+' copy';a['people'].append(value)
+                if a['schema_version']>=5:
+                    from campaign_limits import available_identity
+                    value['identity']=available_identity(a,self.document.manifest['requires']=='none')
+                value['name']=value.get('name','Infantry')[:26]+' copy';a['people'].append(value)
                 self.document.replace_adventure(a);self.refresh_list(value['id']);return
             index = next(i for i, value in enumerate(self.document.content[self.collection]) if value["id"] == self.current)
             identity = self.document.duplicate(self.collection, index)

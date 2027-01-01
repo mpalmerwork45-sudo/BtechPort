@@ -645,12 +645,12 @@ int btp_adventure_load(const char *path,const BtpDefinitions *d,BtpAdventure *ou
     unsigned tiles[BTP_SCENE_TILES],maps[BTP_LOCAL_SCENES],people[BTP_SCENE_PEOPLE],shops[BTP_SCENE_SHOPS],battles[BTP_SCENE_BATTLES],nodes[BTP_EVENT_NODES];
     if (!a) return 0;
     if (!btp_json_load_large(&j,path,error)) goto done;
-    const char *const formats[]={"btp-adventure-v1","btp-adventure-v2","btp-adventure-v3","btp-adventure-v4"};
-    if (!string(&j,1,"format",text,sizeof text) || !number(&j,1,"schema_version",1,4,&a->version) ||
+    const char *const formats[]={"btp-adventure-v1","btp-adventure-v2","btp-adventure-v3","btp-adventure-v4","btp-adventure-v5"};
+    if (!string(&j,1,"format",text,sizeof text) || !number(&j,1,"schema_version",1,5,&a->version) ||
         strcmp(text,formats[a->version-1])) {
-        btp_json_error(&j,1,"expected btp-adventure-v1/v2/v3/v4 with matching schema version");goto done;
+        btp_json_error(&j,1,"expected btp-adventure-v1/v2/v3/v4/v5 with matching schema version");goto done;
     }
-    /* v3 and v4 use versioned mission persistence, even before the first
+    /* v3 and later use versioned mission persistence, even before the first
        variable or objective is added. Old packages keep byte-identical saves. */
     a->mission_state=a->version>=3;
     unsigned local_limit=a->version>=3 ? BTP_LOCAL_SCENES : BTP_LEGACY_LOCAL_SCENES;
@@ -662,8 +662,8 @@ int btp_adventure_load(const char *path,const BtpDefinitions *d,BtpAdventure *ou
     if (!grow_maps(&j,local,a,local_count)) goto done;
     if (!ids(&j,"tiles",a->tiles,sizeof *a->tiles,a->version==1 ? 64u : BTP_SCENE_TILES,&a->tile_count,tiles) ||
         !ids(&j,"maps",a->maps,sizeof *a->maps,a->version>=3 ? BTP_LOCAL_SCENES : BTP_LEGACY_LOCAL_SCENES,&a->map_count,maps) ||
-        !ids(&j,"people",a->people,sizeof *a->people,16,&a->person_count,people) ||
-        !ids(&j,"shops",a->shops,sizeof *a->shops,16,&a->shop_count,shops) ||
+        !ids(&j,"people",a->people,sizeof *a->people,a->version>=5 ? BTP_SCENE_PEOPLE : 16u,&a->person_count,people) ||
+        !ids(&j,"shops",a->shops,sizeof *a->shops,a->version>=5 ? BTP_SCENE_SHOPS : 16u,&a->shop_count,shops) ||
         !ids(&j,"encounters",a->battles,sizeof *a->battles,a->version>=3 ? BTP_SCENE_BATTLES : BTP_LEGACY_SCENE_BATTLES,&a->battle_count,battles) ||
         !ids(&j,"events",a->nodes,sizeof *a->nodes,a->version>=3 ? BTP_EVENT_NODES : BTP_LEGACY_EVENT_NODES,&a->node_count,nodes)) goto done;
     if (!a->tile_count || !a->map_count || !a->person_count || !a->node_count) { btp_json_error(&j,1,"tiles, maps, people and events cannot be empty");goto done; }
@@ -783,11 +783,23 @@ int btp_adventure_load(const char *path,const BtpDefinitions *d,BtpAdventure *ou
         if (!btp_json_string(&j,identity,text,sizeof text)) goto done;
         for (v=0;v<10 && strcmp(text,names[v]);++v) {}
         if (v==10) {
-            if (strlen(text)!=7 || strncmp(text,"actor:",6) || text[6]<'0' || text[6]>'9') { btp_json_error(&j,identity,"unsupported actor identity");goto done; }
-            v=(unsigned)(text[6]-'0');
+            /* Match canonical decimal keys. In particular actor:01 must
+               never become a second spelling for an occupied slot. */
+            unsigned maximum=a->version>=5 ? BTP_SCENE_PEOPLE : 10u;
+            for (v=0;v<maximum;++v) {
+                char label[16];snprintf(label,sizeof label,"actor:%u",v);
+                if (!strcmp(text,label)) break;
+            }
+            if (v==maximum) { btp_json_error(&j,identity,"unsupported actor identity");goto done; }
         }
         unsigned name=btp_json_optional(&j,n,"name");
         if (name && !btp_json_string(&j,name,a->people[i].name,sizeof a->people[i].name)) goto done;
+        if (a->version>=5) {
+            if (v>=10 && !a->people[i].name[0]) { btp_json_error(&j,n,"new actor identities require a name");goto done; }
+            for (unsigned k=0;k<i;++k) if (a->people[k].record[0]==v) {
+                btp_json_error(&j,identity,"duplicate actor identity");goto done;
+            }
+        }
         p[0]=(uint8_t)v;
         const char *const keys[]={"attributes","skills"};
         for (unsigned k=0;k<2;++k) {

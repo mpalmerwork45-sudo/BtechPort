@@ -456,6 +456,10 @@ void btp_party_encode(const BtpPartyState *p,uint8_t b[BTP_PARTY_BYTES])
 }
 int btp_party_decode(const uint8_t b[BTP_PARTY_BYTES],BtpPartyState *p)
 {
+    return btp_party_decode_actors(b,p,0x3ffu);
+}
+int btp_party_decode_actors(const uint8_t b[BTP_PARTY_BYTES],BtpPartyState *p,uint32_t actors)
+{
     BtpPartyState v={0};unsigned at=0;v.enabled=b[at++];v.next_id=b[at++];memcpy(v.people,b+at,136);at+=136;
     memcpy(v.mech_types,b+at,4);at+=4;memcpy(v.mechs,b+at,375);at+=375;
     for (unsigned i=0;i<8;++i) { v.x[i]=(uint16_t)(b[at]|(unsigned)b[at+1]<<8);at+=2;v.y[i]=(uint16_t)(b[at]|(unsigned)b[at+1]<<8);at+=2; }
@@ -470,7 +474,7 @@ int btp_party_decode(const uint8_t b[BTP_PARTY_BYTES],BtpPartyState *p)
         const uint8_t *a=v.people[i];
         if (v.x[i]>2047 || v.y[i]>2047 || v.walk[i]>15 || v.direction[i]>7) return 0;
         if (a[0]==255) continue;
-        if (a[0]>=10 || a[1]<2 || a[1]>12 || a[2]<2 || a[2]>12 || a[3]<2 || a[3]>12 || a[11]>13 || a[12]>8 || a[13]>5 || a[15]>120) return 0;
+        if (a[0]>=32 || !(actors & (UINT32_C(1)<<a[0])) || a[1]<2 || a[1]>12 || a[2]<2 || a[2]>12 || a[3]<2 || a[3]>12 || a[11]>13 || a[12]>8 || a[13]>5 || a[15]>120) return 0;
         for (unsigned k=4;k<=10;++k) if (a[k]>5) return 0;
         /* 09B8:0D58 wraps the name counter after Hunter. Replacement agents
            may share a name with a living agent; slots remain their identity. */

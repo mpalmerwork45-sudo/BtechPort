@@ -1209,16 +1209,18 @@ class AdventureEditor:
             key,index=self.world_ids[self.world_listing.curselection()[0]];a=copy_adventure(self.document);a[key].pop(index);self.commit(a)
 
     def person_dialog(self,index=None):
-        old=copy.deepcopy(self.adventure["people"][index]) if index is not None else dict(id=new_id(self.document,"people","person"),identity="actor:2" if self.document.manifest["requires"]=="none" else "chi:edward",name="New companion",attributes=[8,8,8],skills=[1,1,1,1,1,1,1],weapon=0,armor=0)
+        from campaign_limits import actor_choices,available_identity
+        old=copy.deepcopy(self.adventure["people"][index]) if index is not None else dict(id=new_id(self.document,"people","person"),identity=available_identity(self.adventure,self.document.manifest["requires"]=="none"),name="New companion",attributes=[8,8,8],skills=[1,1,1,1,1,1,1],weapon=0,armor=0)
         form=Form(self,"Character template")
         form.field("id",old["id"]);form.field("name",old.get("name",""))
-        form.field("identity",old["identity"],[f"actor:{i}" for i in range(10)] if self.document.manifest["requires"]=="none" else ["chi:jason","chi:rex","chi:edward","chi:russ","chi:rick","chi:zeke","chi:possum","chi:marco","chi:rusty","chi:hunter"])
+        form.field("identity",old["identity"],actor_choices(self.adventure,old["identity"]))
         for i,label in enumerate(["strength","dexterity","intelligence"]):form.field(label,old["attributes"][i])
         for i,label in enumerate(["sidearms","rifles","heavy_arms","gunnery","piloting","technical","medical"]):form.field(label,old["skills"][i])
         form.field("weapon",old["weapon"]);form.field("armor",old["armor"])
         def apply(v):
             value=dict(id=v["id"],identity=v["identity"],attributes=[int(v[k]) for k in ("strength","dexterity","intelligence")],skills=[int(v[k]) for k in ("sidearms","rifles","heavy_arms","gunnery","piloting","technical","medical")],weapon=int(v["weapon"]),armor=int(v["armor"]))
             if v["name"]:value["name"]=v["name"]
+            if "image" in old:value["image"]=old["image"]
             a=copy_adventure(self.document)
             if index is None:a["people"].append(value)
             else:a["people"][index]=value

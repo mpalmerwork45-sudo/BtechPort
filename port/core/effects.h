@@ -26,4 +26,5 @@ unsigned btp_effects_length(const BtpCombatEffect *effect, const BtpCombatData *
 const BtpCombatEffect *btp_effects_pending_death(const BtpState *state, unsigned target);
 const BtpCombatEffect *btp_effects_death(const BtpState *state, unsigned target);
 int btp_effects_valid(const BtpState *state);
+int btp_effects_valid_actors(const BtpState *state,uint32_t actors);
 #endif

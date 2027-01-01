@@ -60,6 +60,65 @@ class CampaignCapacity(unittest.TestCase):
         self.assertEqual(result['status'],'passed',result)
         return result
 
+    def test_expanded_people_and_stock_survive_recruit_and_reload(self):
+        from campaign_limits import available_identity
+        from unit_library import closure,import_units
+        self.assertEqual(summary(self.doc,TOOL)['capacity']['people']['limit'],16)
+        upgrade_campaign(self.doc,5)
+        a=copy.deepcopy(self.doc.adventure)
+        for i in range(2,32):
+            actor=available_identity(a,True)
+            self.assertEqual(actor,f'actor:{i}')
+            a['people'].append(dict(a['people'][1],id=f'capacity:person-{i}',identity=actor,name=f'Pilot {i}'))
+        for i in range(1,32):
+            a['shops'].append(dict(a['shops'][0],id=f'capacity:shop-{i}'))
+        a['start']['event']='beacon:recruit'
+        for e in a['events']:
+            if e['op']=='recruit':e.update(person=a['people'][-1]['id'],next='beacon:shop')
+            if e['op']=='shop':e.update(shop=a['shops'][-1]['id'])
+        self.doc.replace_adventure(a);self.doc.save();check(a,schema(5))
+        caps=summary(self.doc,TOOL)['capacity']
+        for name in ('people','shops'):
+            self.assertEqual(caps[name],dict(limit=32,used=32,remaining=0))
+        save=self.root/'save.btp';copy_save=self.root/'copy.btp'
+        self.play(self.doc,'--save',save)
+        data=save.read_bytes()
+        self.assertEqual(data[160+20057+105],31)  # actor definition in party slot 2
+        self.play(self.doc,'--load',save,'--save',copy_save)
+        self.assertEqual(copy_save.read_bytes(),data)
+        with self.assertRaisesRegex(EditorError,'32'):available_identity(a,True)
+        bundle=closure(self.doc,a['people'][-1]['id'],'Infantry')
+        other=create_project(ROOT/'examples/beacon-demo',self.root/'other','other','Other',TOOL)
+        upgrade_campaign(other,5)
+        short=copy.deepcopy(a);short['people'].pop()
+        short['events']=other.adventure['events'];short['start']=other.adventure['start']
+        other.replace_adventure(short)
+        import_units(other,[bundle])
+        self.assertEqual(other.adventure['people'][-1]['identity'],'actor:31')
+        for name in ('people','shops'):
+            bad=copy.deepcopy(a);bad[name].append(dict(bad[name][-1],id='capacity:overflow'))
+            self.doc.replace_adventure(bad)
+            with self.assertRaisesRegex(EditorError,'too many definitions'):self.doc.validate()
+
+    def test_actor_validation_and_legacy_boundaries(self):
+        upgrade_campaign(self.doc,4)
+        base=copy.deepcopy(self.doc.adventure)
+        for name in ('people','shops'):
+            bad=copy.deepcopy(base)
+            while len(bad[name])<17:bad[name].append(dict(bad[name][-1],id=f'capacity:extra-{len(bad[name])}'))
+            self.doc.replace_adventure(bad)
+            with self.assertRaisesRegex(EditorError,'too many definitions'):self.doc.validate()
+        old=copy.deepcopy(base);old['people'][1]['identity']='actor:10';self.doc.replace_adventure(old)
+        with self.assertRaisesRegex(EditorError,'unsupported actor'):self.doc.validate()
+        old['people'][1]['identity']='chi:jason';self.doc.replace_adventure(old)
+        with self.assertRaisesRegex(EditorError,'distinct'):upgrade_campaign(self.doc,5)
+        self.assertEqual(self.doc.adventure['schema_version'],4)
+        self.doc.replace_adventure(base);upgrade_campaign(self.doc,5)
+        for identity,error in [('actor:32','unsupported'),('actor:01','unsupported'),('chi:jason','duplicate actor'),('actor:31','require a name')]:
+            bad=copy.deepcopy(self.doc.adventure);bad['people'][1].update(identity=identity)
+            bad['people'][1].pop('name',None);self.doc.replace_adventure(bad)
+            with self.assertRaisesRegex(EditorError,error):self.doc.validate()
+
     def test_twenty_contracts_from_sources_and_all_checkpoints(self):
         self.doc.replace_adventure(campaign());self.doc.save();check(self.doc.adventure,schema())
         source=convert(self.doc,self.root/'source');a=build(source,self.root/'built');b=build(source,self.root/'again')

@@ -313,6 +313,16 @@ int btp_state_decode_resources(const uint8_t *b, size_t n, const BtpMap *m, cons
         n == BTP_LIVING_STATE_BYTES && !memcmp(b,"BTPt",4) && b[4]==BTP_LIVING_SAVE_VERSION ? BTP_LIVING_SAVE_VERSION :
         n == BTP_LARGE_STATE_BYTES && !memcmp(b,"BTPs",4) && b[4]==BTP_LARGE_WORLD_SAVE_VERSION ? BTP_LARGE_WORLD_SAVE_VERSION : 0;
     if (!version) return 0;
+    /* Identity bytes already exist in party records and pending reports.
+       Only v5 projects may resolve them outside the original ten names. */
+    _Static_assert(BTP_SCENE_PEOPLE<=32,"actor presence mask");
+    const BtpAdventure *adventure=resources ? btp_adventure(resources) : NULL;
+    uint32_t actors=0x3ffu;
+    if (adventure && adventure->version>=5) {
+        actors=0;
+        for (unsigned i=0;i<adventure->person_count;++i)
+            actors|=UINT32_C(1)<<adventure->people[i].record[0];
+    }
     if (version>=18 && version<38 && b[10232]) return 0; /* v38 critical report count. */
     if (version>=18 && version<35 && b[10233]) return 0; /* v35 weapon-window presentation bits. */
     for (unsigned i = 5; i < 8; ++i) if (b[i]) return 0;
@@ -433,7 +443,7 @@ int btp_state_decode_resources(const uint8_t *b, size_t n, const BtpMap *m, cons
             for (unsigned i=11388;i<11424;++i) if (b[i]) return 0;
             for (unsigned i=11496;i<11500;++i) if (b[i]) return 0;
         }
-        if (!btp_party_decode(b+2812,&result.party) || !btp_party_decode(b+10240,&result.party_checkpoint)) return 0;
+        if (!btp_party_decode_actors(b+2812,&result.party,actors) || !btp_party_decode(b+10240,&result.party_checkpoint)) return 0;
         result.campaign.battle_x=get16(b+11264);result.campaign.battle_y=get16(b+11266);
         result.campaign.return_x=get16(b+11268);result.campaign.return_y=get16(b+11270);result.campaign.return_map=b[11272];
         result.service.phase=b[11280];result.service.action=b[11281];result.service.mech=b[11282];result.service.selected=b[11283];
@@ -808,7 +818,7 @@ int btp_state_decode_resources(const uint8_t *b, size_t n, const BtpMap *m, cons
         if (version<33 && result.service.phase) btp_service_upgrade(&result);
         if (result.disk_origin && ((result.disk_origin!=8 && result.disk_origin!=19) || result.mode!=BTP_BUILDING || !result.checkpoint_valid || result.campaign.building!=result.disk_origin)) return 0;
         if (!btp_talk_valid(&result,m) || !btp_npc_valid_resources(&result,m,resources) || !btp_bank_valid_bld(&result,script) ||
-            !btp_school_valid_resources(&result,script,resources) || !btp_training_valid_resources(&result,resources) || !btp_cutscene_valid(&result) || !btp_combat_valid_resources(&result,resources) || !btp_effects_valid(&result) || !btp_service_valid(&result) ||
+            !btp_school_valid_resources(&result,script,resources) || !btp_training_valid_resources(&result,resources) || !btp_cutscene_valid(&result) || !btp_combat_valid_resources(&result,resources) || !btp_effects_valid_actors(&result,actors) || !btp_service_valid(&result) ||
             (result.presentation.count && result.combat.phase!=BTP_COMBAT_ROUND) || !btp_cache_valid_resources(&result,resources) || !btp_yard_valid_resources(&result,resources)) return 0;
         if (result.technician>4 || result.apprentice>1 || result.checkpoint_technician>4 ||
             result.checkpoint_apprentice>1 || (result.apprentice && !result.technician)) return 0;

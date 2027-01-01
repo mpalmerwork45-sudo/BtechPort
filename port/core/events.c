@@ -505,8 +505,11 @@ int btp_events_valid(const BtpState *s,const BtpResources *r)
     for (unsigned i=0;i<BTP_EVENT_NODES;++i) if ((v->done[i/8u]&(1u<<(i%8u))) &&
         (i>=a->node_count || (a->nodes[i].op!=BTP_EVENT_REWARD && a->nodes[i].op!=BTP_EVENT_RECRUIT && a->nodes[i].op!=BTP_EVENT_SALVAGE &&
          !(a->nodes[i].op==BTP_EVENT_VARIABLE && a->nodes[i].y)))) return 0;
-    for (unsigned i=0;i<8;++i) if (s->party.people[i][0]!=255 &&
-        (v->people[i]>=a->person_count || a->people[v->people[i]].record[0]!=s->party.people[i][0])) return 0;
+    for (unsigned i=0;i<8;++i) if (s->party.people[i][0]!=255) {
+        if (v->people[i]>=a->person_count || a->people[v->people[i]].record[0]!=s->party.people[i][0]) return 0;
+        if (a->version>=5) for (unsigned k=0;k<i;++k)
+            if (s->party.people[k][0]==s->party.people[i][0]) return 0;
+    }
     const BtpEventNode *e=&a->nodes[v->node];
     const BtpScene *scene=btp_scene(r,s);
     if (s->campaign.ui==BTP_MENU_JOURNAL && s->campaign.member>=(btp_journal_count(s,r) ? btp_journal_count(s,r) : 1u)) return 0;

@@ -5,6 +5,34 @@ from editor_model import EditorError
 EXPANDED = dict(maps=64, encounters=64, events=1024, objectives=128, variables=128)
 LEGACY = dict(maps=16, encounters=16, events=256, objectives=32, variables=32)
 LARGE_WORLD_VERSION = 4
+RUNTIME = {3:'0.2.0', 4:'0.4.0', 5:'0.7.0'}
+CHI_NAMES = ('jason','rex','edward','russ','rick','zeke','possum','marco','rusty','hunter')
+
+
+def actor_number(identity):
+    if identity.startswith('chi:') and identity[4:] in CHI_NAMES:
+        return CHI_NAMES.index(identity[4:])
+    for i in range(32):
+        if identity == f'actor:{i}':
+            return i
+    raise EditorError(f'Unsupported actor identity {identity}')
+
+
+def available_identity(adventure, independent):
+    occupied = {actor_number(p['identity']) for p in adventure['people']}
+    expanded = adventure['schema_version'] >= 5
+    for i in range(1, 32 if expanded else 10):
+        if i not in occupied:
+            return f'actor:{i}' if expanded or independent else 'chi:'+CHI_NAMES[i]
+    raise EditorError('No free infantry actor identity. ' +
+                      ('All 32 are in use.' if expanded else 'Campaign v5 allows 32 identities.'))
+
+
+def actor_choices(adventure, current):
+    expanded = adventure['schema_version'] >= 5
+    occupied = {actor_number(p['identity']) for p in adventure['people'] if p['identity'] != current}
+    choices = [f'actor:{i}' for i in range(32 if expanded else 10)] + ['chi:'+n for n in CHI_NAMES]
+    return [v for v in choices if not expanded or actor_number(v) not in occupied]
 
 
 def limits(adventure):
@@ -20,14 +48,22 @@ def upgrade_adventure(adventure, validator, version):
     from world_editing import upgrade
     if adventure is None or adventure.get('chi_native'):
         raise EditorError('Campaign upgrades are available for authored games.')
-    if version not in (3, LARGE_WORLD_VERSION):
-        raise EditorError('Choose campaign format 3 or 4.')
+    if version not in RUNTIME:
+        raise EditorError('Choose campaign format 3, 4 or 5.')
     if adventure['schema_version'] >= version:
         return
     format_name = f'btp-adventure-v{version}'
     if format_name not in capabilities(validator)['runtime']['formats']:
-        required = '0.2.0' if version == 3 else '0.4.0'
+        required = RUNTIME[version]
         raise EditorError(f'Campaign v{version} requires runtime {required} or later. Rebuild or select a newer validator.')
+    if version >= 5:
+        # Do not silently reassign a legacy actor shared by multiple templates.
+        seen = {}
+        for person in adventure['people']:
+            slot = actor_number(person['identity'])
+            if slot in seen:
+                raise EditorError(f"Assign distinct identities to {seen[slot]} and {person['id']} before enabling v5.")
+            seen[slot] = person['id']
     upgrade(adventure)
     adventure.update(format=format_name, schema_version=version)
 
@@ -47,7 +83,7 @@ def schema(version=3):
     from pathlib import Path
     value = json.loads((Path(__file__).resolve().parents[1]/'schemas/adventure-v2.schema.json').read_bytes())
     value['$id'] = f'https://btechport.local/schemas/adventure-v{version}.schema.json'
-    runtime = '0.2.0' if version == 3 else '0.4.0'
+    runtime = RUNTIME[version]
     value['title'] = f'BtechPort authored campaign v{version} (runtime {runtime}+)'
     value['properties']['format']['const'] = f'btp-adventure-v{version}'
     value['properties']['schema_version']['const'] = version
@@ -60,4 +96,10 @@ def schema(version=3):
         extend_progress(value)
         value['properties']['maps']['items']['properties']['origin']['items']['maximum'] = 1008
         value['$comment'] += ' V4 allows 768 world sectors and 57,344 discovery cells across all planets and interiors.'
+    if version >= 5:
+        for key in ('people','shops'):
+            value['properties'][key]['maxItems'] = 32
+        identity = value['properties']['people']['items']['properties']['identity']
+        identity['enum'].extend(f'actor:{i}' for i in range(10,32))
+        value['$comment'] += ' V5 requires unique actor numbers including CHI aliases and a name for actors 10 through 31.'
     return value
