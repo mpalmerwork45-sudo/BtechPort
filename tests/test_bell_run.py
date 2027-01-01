@@ -1,0 +1,175 @@
+"""Exercise the shipping recipe, retained editable copy and actual player frames."""
+
+import copy
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+
+from app_runtime import binary, default_settings
+from art_editing import DEFAULT_COLORS
+from authoring_analysis import graph_checks
+from authoring_contract import AuthoringError, read_json
+from authoring_service import revision
+from bell_recipe import DEFAULT, build, launcher_project, verify
+from bell_story import HAWK, JENNER
+from campaign_demo import dependencies
+from campaign_routes import run_routes
+from chi_import import output_path
+from editor_model import EditorError, ProjectDocument
+from landmark_art import DISH, TANK
+from release_guard import directory
+
+VALIDATOR = binary("btp-project")
+RUNNER = binary("btp-author-playtest")
+SETTINGS = default_settings()
+SETTINGS.pop("player")
+
+
+class BellRun(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        temp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(temp.cleanup)
+        cls.root = Path(temp.name).resolve()
+        cls.params = read_json(DEFAULT)
+        cls.output = cls.root / "fresh"
+        cls.doc, cls.report = build(cls.params, cls.output, VALIDATOR)
+
+    def test_editable_source_and_package(self):
+        a = self.doc.adventure
+        self.assertEqual([w["name"] for w in a["worlds"]], ["Vesper", "Morrow"])
+        self.assertTrue(all(len(w["pieces"]) == 128 and all(len(row) == 128 for row in w["pieces"])
+                            for w in a["worlds"]))
+        self.assertTrue(all(len(p["rows"]) == 8 and all(len(row) == 8 for row in p["rows"])
+                            for p in a["jigsaws"]))
+        self.assertEqual({m["id"] for m in a["maps"]}, {city for w in a["worlds"] for city in w["cities"]})
+        self.assertEqual(sum(len(m["entrances"]) for m in a["maps"]), 6)
+        self.assertEqual(graph_checks(self.doc)["diagnostics"], [])
+        game = self.output / "game"
+        self.assertEqual(directory(game, inventory=False)["status"], "passed")
+        self.assertEqual({r["entry_id"] for r in read_json(game / "LIBRARY-SOURCES.json")}, {HAWK, JENNER})
+        self.assertIn("CC BY-NC-SA", (game / "CREDITS.md").read_text())
+        self.assertEqual(self.doc.manifest["requires"], "chi-original-dos-1.03")
+        self.assertEqual(self.doc.files(), ProjectDocument(game, VALIDATOR).files())
+
+    def test_launcher_keeps_user_changes(self):
+        state = self.root / "profile"
+
+        def reopen():
+            return ProjectDocument(launcher_project(state, VALIDATOR), VALIDATOR)
+
+        doc = reopen()
+        self.assertEqual(revision(doc), self.report["revision"])
+        edit = copy.deepcopy(doc.adventure)
+        branch = next(e for e in edit["events"] if e["id"] == "bell:rescue")
+        branch["options"][0]["next"] = "bell:slow"
+        doc.replace_adventure(edit)
+        doc.save()
+        self.assertEqual(reopen().adventure, edit)
+        doc.undo()
+        doc.save()
+        self.assertEqual(revision(reopen()), self.report["revision"])
+
+    def test_existing_or_incomplete_directory_is_preserved(self):
+        with self.assertRaises(AuthoringError):
+            build(self.params, self.output, VALIDATOR)
+        state = self.root / "interrupted"
+        path = state / "campaigns/bell-run/source"
+        path.mkdir(parents=True)
+        marker = path / "draft"
+        marker.write_bytes(b"owner")
+        with self.assertRaisesRegex(EditorError, "preserved"):
+            launcher_project(state, VALIDATOR)
+        self.assertEqual(list(path.iterdir()), [marker])
+        self.assertEqual(marker.read_bytes(), b"owner")
+        with self.assertRaises(EditorError):
+            launcher_project(self.root / "unbuilt", self.root / "missing-validator")
+        self.assertFalse((self.root / "unbuilt/campaigns/bell-run").exists())
+
+    def test_protected_output(self):
+        for name in ("Original DOS", "UnBattletech"):
+            with self.assertRaises(EditorError):
+                output_path(ROOT / name / "new-project")
+        alias = self.root / "alias"
+        alias.symlink_to(self.output, target_is_directory=True)
+        with self.assertRaises(EditorError):
+            build(self.params, alias / "build", VALIDATOR)
+        self.assertFalse((self.output / "build").exists())
+
+    def test_bad_economy_or_unrecognised_input_fails_before_creation(self):
+        path = self.root / "bad"
+        for field, value in (("starting_credits", 99), ("delivery_pay", -1), ("repair_cost", 0),
+                             ("hold_rounds", 10), ("hold_rounds", True), ("package_id", "../demo"),
+                             ("custom_data", "ignored")):
+            with self.subTest(field=field, value=value), self.assertRaises(AuthoringError):
+                build(dict(self.params, **{field: value}), path, VALIDATOR)
+            self.assertFalse(path.exists())
+
+    def test_missing_data_reported_before_play(self):
+        result = verify(self.doc, self.output, RUNNER, None, {})
+        self.assertEqual(result["status"], "failed")
+        self.assertEqual({d["field_path"] for d in result["diagnostics"]}, {"settings." + k for k in SETTINGS})
+        self.assertFalse((self.output / "reproduction").exists())
+
+    @unittest.skipIf(dependencies(SETTINGS), "Supply the local CHI data and prepared caches for gameplay")
+    def test_player_routes_and_return_landmarks(self):
+        from PIL import Image
+
+        evidence = self.root / "evidence"
+        result = run_routes(self.doc, read_json(self.output / "routes.json"), evidence,
+                            RUNNER, SETTINGS, compare=True)
+        self.assertEqual(result["status"], "passed", [c["diagnostics"] for c in result["cases"]])
+        self.assertEqual({c["id"] for c in result["cases"]},
+                         {"early", "crew", "steel", "retreat", "reserve", "return", "decline"})
+        self.assertEqual(len(result["checkpoints"]), 9)
+        for case in result["cases"]:
+            comparison = case["comparison"]
+            self.assertTrue(comparison["exact_final_save"])
+            self.assertEqual(comparison["status"], "matched")
+            self.assertGreater(comparison["compared_steps"], 0)
+
+        folder = evidence / "case-crew/from-start"
+        crew = read_json(folder / "report.json")["steps"]
+        steel = read_json(evidence / "case-steel/from-start/report.json")["steps"]
+        self.assertFalse(crew[-1]["state"]["party"][0]["on_foot"])
+
+        def visits(steps, at):
+            return [r for r in steps if r.get("visual", {}).get("plane") == "exploration"
+                    and r["state"]["world_at"] == at]
+
+        def frame(row):
+            with Image.open(folder / f"step-{row['step']:03}.ppm") as capture:
+                return capture.convert("RGB")
+
+        def tile(row, x, y):
+            # Project the tile using the real camera, independently of the
+            # map model. A different camera on the way back is legitimate.
+            ox, oy = row["visual"]["origin"]
+            left = row["visual"]["viewport"][0] + x * 16 - ox
+            top = y * 16 - oy
+            return frame(row).crop((left, top, left + 16, top + 16)).tobytes()
+
+        for at, art, coords in (([1020, 1024], TANK, [(510, 509), (512, 509)]),
+                                ([1466, 412], DISH, [(731, 205), (732, 205)])):
+            outward, home = visits(crew, at)
+            expected = bytes.fromhex("".join(DEFAULT_COLORS[int(c, 16)] for row in art for c in row))
+            for point in coords:
+                self.assertEqual(tile(outward, *point), expected)
+                self.assertEqual(tile(home, *point), expected)
+        before, after = visits(crew, [978, 1024])[:2]
+        self.assertNotEqual(tile(before, 486, 513), tile(after, 486, 513))
+        self.assertEqual(after["state"]["living"]["changes"]["bell:mill-0"], 1)
+        later = visits(steel, [978, 1024])[1]
+        self.assertEqual(later["state"]["living"]["minutes"] - after["state"]["living"]["minutes"], 360)
+        # A short authored pilot label must fully replace the native name.
+        start = frame(visits(crew, [958, 1024])[0])
+        self.assertIsNotNone(start.crop((8, 112, 32, 120)).getbbox())
+        self.assertIsNone(start.crop((32, 112, 48, 120)).getbbox())
+
+
+if __name__ == "__main__":
+    unittest.main()
