@@ -671,6 +671,17 @@ IDLE = dict(op="input", action="idle")
 ACCEPT = dict(op="input", action="accept")
 
 
+def show_account():
+    return [
+        dict(op="input", action="menu"),
+        dict(op="input", action="up", repeat=2),
+        ACCEPT,
+        dict(op="input", action="up"),
+        CAPTURE,
+        ACCEPT,
+    ]
+
+
 def prefix():
     return [
         *visit("office", "Accept escort job"),
@@ -730,6 +741,7 @@ def crossing():
         *visit("office", "Hand in manifest"),
         account("paid", credits=PAID_CREDITS, event="copper:closed", earnings=1800, owned_mechs=0),
         PAGES,
+        *show_account(),
     ]
 
 

@@ -6,6 +6,7 @@
 #include "core/world.h"
 #include "core/roster_game.h"
 #include "core/events.h"
+#include "core/contracts.h"
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -353,11 +354,16 @@ void btp_menu_input(BtpState *s,const BtpResources *r,BtpAction a)
     case BTP_MENU_QUIT:if (!item) s->menu.quit=1;btp_menu_close(s);break;
     case BTP_MENU_ALLOCATE: {
         if (item<btp_party_count(&s->party)) { c->member=(uint8_t)btp_party_slot(&s->party,item);page(s,BTP_MENU_CREW,0);break; }
-        unsigned pilots=0,mechs=0,missing=0;
+        unsigned pilots=0,mechs=0,missing=0,unassigned_loan=0;
         for (unsigned i=0;i<8;++i) pilots+=s->party.people[i][0]!=255 && s->party.people[i][8]!=0;
-        for (unsigned i=0;i<4;++i) if (btp_party_mech(s,i)[0]!=255) { ++mechs;missing|=btp_party_mech(s,i)[121]==255; }
+        for (unsigned i=0;i<4;++i) if (btp_party_mech(s,i)[0]!=255) {
+            ++mechs;
+            if (btp_party_mech(s,i)[121]==255) {
+                missing=1;unassigned_loan|=(unsigned)btp_loaned_bay(s,i);
+            }
+        }
         if (!missing) btp_menu_close(s);
-        else if (pilots<mechs) page(s,BTP_MENU_ABANDON,1);
+        else if (pilots<mechs && !unassigned_loan) page(s,BTP_MENU_ABANDON,1);
         else { page(s,BTP_MENU_MESSAGE,0);s->menu.notice=4; }
         break;
     }
@@ -368,7 +374,7 @@ void btp_menu_input(BtpState *s,const BtpResources *r,BtpAction a)
         btp_party_allocate(s,c->member,item,item<4 && s->party.people[c->member][8] ? 121u : 122u);page(s,BTP_MENU_ALLOCATE,btp_party_ordinal(&s->party,c->member));break;
     case BTP_MENU_SEAT:btp_party_allocate(s,c->member,s->party.giver,item ? 122u : 121u);page(s,BTP_MENU_ALLOCATE,btp_party_ordinal(&s->party,c->member));break;
     case BTP_MENU_ABANDON:
-        if (!item) for (unsigned i=0;i<4;++i) if (btp_party_mech(s,i)[0]!=255 && btp_party_mech(s,i)[121]==255) {
+        if (!item) for (unsigned i=0;i<4;++i) if (btp_party_mech(s,i)[0]!=255 && btp_party_mech(s,i)[121]==255 && !btp_loaned_bay(s,i)) {
             btp_party_mech(s,i)[0]=255;s->party.mech_types[i]=255;for (unsigned j=0;j<8;++j) if (s->party.people[j][12]==i) s->party.people[j][12]=8;
         }
         btp_menu_close(s);break;
@@ -398,7 +404,8 @@ int btp_actions_valid(const BtpState *s)
     if ((s->mode==BTP_ACTIONS)!=(s->campaign.ui!=0)) return 0;
     if (s->campaign.ui>BTP_MENU_JOURNAL || (s->campaign.ui && s->campaign.selected>=btp_actions_count(s))) return 0;
     if (s->campaign.ui==BTP_MENU_JOURNAL && (!s->event.enabled ||
-        s->campaign.member>=(s->event.capacity ? BTP_OBJECTIVES : BTP_LEGACY_OBJECTIVES))) return 0;
+        s->campaign.member>=(s->event.capacity ? BTP_OBJECTIVES+(s->progress.enabled ? BTP_CONTRACTS+1 : 0) :
+            BTP_LEGACY_OBJECTIVES))) return 0;
     if (m->broker_class>BTP_ROSTER_VEHICLES || (m->broker_class &&
         (s->campaign.ui<BTP_MENU_BROKER || s->campaign.ui>BTP_MENU_BROKER_RESULT))) return 0;
     if (s->campaign.ui==BTP_MENU_MECH && (s->campaign.member>=4 || !s->campaign.owned || btp_party_mech((BtpState *)s,s->campaign.member)[0]==255)) return 0;

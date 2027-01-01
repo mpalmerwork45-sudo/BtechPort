@@ -1052,9 +1052,9 @@ unsigned btp_event_lines(const char *input,char lines[96][28])
 {
     unsigned count=0;
     while (*input && count<96) {
-        while (*input==' ') ++input;
+        while (*input==' ' || *input=='\n') ++input;
         if (!*input) break;
-        size_t n=strlen(input);
+        size_t n=strcspn(input,"\n");
         if (n>25) { n=25;while (n && input[n]!=' ') --n;if (!n) n=25; }
         memcpy(lines[count],input,n);lines[count++][n]=0;input+=n;
     }
