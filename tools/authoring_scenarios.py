@@ -26,7 +26,7 @@ STEP_SCHEMAS = [
     obj(dict(op={'const':'choose'},label=TEXT),['op','label']),
     dict(**obj(dict(op={'const':'battle'},control=enum('computer','hold','retreat'),
         until_round=integer(1,1024),until_event=ID),['op','control']),**{'not':dict(required=['until_round','until_event'])}),
-    dict(**obj(dict(op={'const':'assert'},credits=integer(0,16777215),party_count=integer(0,8),owned_mechs=integer(0,4),alive_party=integer(0,8),
+    dict(**obj(dict(op={'const':'assert'},credits=integer(0,16777215),party_count=integer(0,8),owned_mechs=integer(0,4),alive_party=integer(0,8),quit=integer(0,1),
         battle_outcome=enum('none','pending','win','loss','retreat'),round_min=integer(0,65535),round_max=integer(0,65535),
         person=ID,health_min=integer(0,255),mech=ID,armor_min=integer(0,2805),armor_max=integer(0,2805),
         structure_min=integer(0,2040),structure_max=integer(0,2040),ammo_min=integer(0,2550),ammo_max=integer(0,2550),
@@ -42,7 +42,7 @@ STEP_SCHEMAS = [
         los=obj({'map':ID,'from':array(integer(0,127),2,2),'to':array(integer(0,127),2,2),'clear':integer(0,1)},['map','from','to','clear']),
         map=ID,event=ID,flag=ID,variable=ID,region=ID,group=ID,measure=enum('alive','destroyed','deployed','arrived'),value=integer(0,1000000),objective=ID,status=enum('inactive','active','complete','failed')),['op']),
         anyOf=[dict(required=[key]) for key in ('contract','tactical_unit','loan_charge','repair_left','owns','recruited',
-            'debt','earnings','deductions','minutes','tile','los','changed','enabled','stop','stock','fired','world','world_at','formation','discovered','credits','party_count','phase','map','event','flag','variable','region','group','objective','owned_mechs','alive_party','battle_outcome','round_min','round_max','person','mech')],
+            'debt','earnings','deductions','minutes','tile','los','changed','enabled','stop','stock','fired','world','world_at','formation','discovered','credits','party_count','phase','map','event','flag','variable','region','group','objective','owned_mechs','alive_party','quit','battle_outcome','round_min','round_max','person','mech')],
         allOf=[dict(**{'if':dict(required=['flag'])},then=dict(required=['value'])),
                *[dict(**{'if':dict(required=[key])},then=dict(required=['value'])) for key in
                  ('variable','region','changed','enabled','stop','stock','fired','loan_charge','repair_left','owns','recruited')],
@@ -75,7 +75,7 @@ def pin_checkpoint(path):
     return dict(file=str(path),sha256=hashlib.sha256(checkpoint_bytes(path)).hexdigest())
 
 
-def run(document, scenario, output, runner, settings=None, cancelled=lambda:False, timeout_seconds=45, fixture=None, *, base_dir=None):
+def run(document, scenario, output, runner, settings=None, cancelled=lambda:False, timeout_seconds=45, fixture=None, *, base_dir=None, state_hashes=False):
     check(scenario,SCHEMA);base=revision(document)
     if scenario.get('expected_revision',base)!=base:
         raise AuthoringError('revision.conflict','Scenario belongs to another content revision; regenerate its setup.')
@@ -115,6 +115,7 @@ def run(document, scenario, output, runner, settings=None, cancelled=lambda:Fals
             except (OSError,ValueError,TypeError,AttributeError):pass  # Optional historical evidence never replaces save validation.
     source=output/'scenario.json';source.write_bytes(encoded(payload))
     command=[str(runner),'--project',str(game),'--scenario',str(source)]
+    if state_hashes:command.append('--state-hashes')
     for key,path in (settings or {}).items():command.extend(['--'+key,str(Path(path).resolve())])
     start=time.monotonic();timeout=False;was_cancelled=False;process=None;launch_error=None
     # File-backed diagnostics bound memory even when a runtime fault writes
@@ -166,7 +167,8 @@ def run(document, scenario, output, runner, settings=None, cancelled=lambda:Fals
     failure_code=navigation.get('code')
     if not failure_code or failure_code=='route.passed':failure_code='scenario.failed'
     if initial is not None and not records:failure_code='checkpoint.invalid'
-    failed_step=next((r['step'] for r in records if r.get('ok') is False),None)
+    failure=next((r for r in records if r.get('ok') is False),{})
+    failed_step=failure.get('step')
     field_path='$.checkpoint' if failure_code=='checkpoint.invalid' else '$.steps'
     identity=final.get('state',{}).get('event')
     if failed_step and 1<=failed_step<=len(scenario['steps']):
@@ -178,8 +180,22 @@ def run(document, scenario, output, runner, settings=None, cancelled=lambda:Fals
             kind=next(key for key in ('entrance','map','world') if key in step)
             identity=step[kind]
             field_path+='.'+kind
-    initial_state=next((r['state'] for r in records if r.get('initial')),None)
-    setup.update(initial_state=initial_state,start_tick=final.get('start_tick'),start_rng=final.get('start_rng'))
+        elif step['op']=='assert' and (assertion:=failure.get('assertion')):
+            field_path+='.'+assertion
+            if assertion in ('tile','los','discovered'):
+                where=assertion_location(assertion,step[assertion])
+                identity=where.get('map') or where.get('world')
+            elif assertion in ('event','phase'):
+                expected_event=step.get('event')
+                if not identity or (final.get('state',{}).get('phase')=='exploration' and expected_event):
+                    identity=expected_event
+                where=None if identity else where
+            elif assertion in ('objective','changed','enabled','stop','stock','fired'):
+                identity=step[assertion]
+                where=None
+    initial_record=next((r for r in records if r.get('initial')),{})
+    setup.update(initial_state=initial_record.get('state'),start_tick=final.get('start_tick'),start_rng=final.get('start_rng'))
+    if state_hashes:setup['state_sha256']=initial_record.get('state_sha256')
     report=dict(api_version=API_VERSION,status='passed' if passed else 'cancelled' if was_cancelled else 'failed',project_id=document.manifest['package_id'],
                 setup=setup,
                 revision=base,runtime_sha256=hashlib.sha256(runner.read_bytes()).hexdigest(),
@@ -199,6 +215,13 @@ def run(document, scenario, output, runner, settings=None, cancelled=lambda:Fals
     # Console response stays compact. Full per-step evidence is in the report.
     return dict(api_version=API_VERSION,status=report['status'],revision=base,report=str(output/'report.json'),
                 elapsed_seconds=report['elapsed_seconds'],result=final,diagnostics=report['diagnostics'])
+
+
+def assertion_location(key, value):
+    """Use the tile under test even if the party is on another map."""
+    kind='world' if 'world' in value else 'map'
+    at=value['from'] if key=='los' else [2*v for v in value['at']]
+    return {kind:value[kind], 'at':at, 'coordinate_space':'world_movement' if kind=='world' else 'movement'}
 
 
 SUITE_SCHEMA=obj(dict(format={'const':'btp-author-suite-v1'},max_seconds=integer(1,300),

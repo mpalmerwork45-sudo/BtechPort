@@ -289,6 +289,11 @@
                 "minimum": 0,
                 "maximum": 8
               },
+              "quit": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
               "battle_outcome": {
                 "enum": [
                   "none",
@@ -842,6 +847,11 @@
               {
                 "required": [
                   "alive_party"
+                ]
+              },
+              {
+                "required": [
+                  "quit"
                 ]
               },
               {

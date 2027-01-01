@@ -1,0 +1,2321 @@
+{
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "btp-campaign-routes-v1"
+    },
+    "expected_revision": {
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16777215
+    },
+    "max_seconds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 300
+    },
+    "max_ticks": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 120000
+    },
+    "checkpoints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 48,
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]*$"
+          },
+          "after": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 48,
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]*$"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "const": "input"
+                    },
+                    "action": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 1024
+                    },
+                    "repeat": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 120000
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "action"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "const": "pages"
+                    }
+                  },
+                  "required": [
+                    "op"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "const": "enter"
+                    }
+                  },
+                  "required": [
+                    "op"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "const": "capture"
+                    }
+                  },
+                  "required": [
+                    "op"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "const": "walk"
+                    },
+                    "entrance": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "max_positions": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1048576
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "entrance"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "const": "walk"
+                    },
+                    "map": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "at": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2047
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "max_positions": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1048576
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "map",
+                    "at"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "const": "walk"
+                    },
+                    "world": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "at": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2047
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "max_positions": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1048576
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "world",
+                    "at"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "const": "choose"
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 1024
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "const": "battle"
+                    },
+                    "control": {
+                      "enum": [
+                        "computer",
+                        "hold",
+                        "retreat"
+                      ]
+                    },
+                    "until_round": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1024
+                    },
+                    "until_event": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "control"
+                  ],
+                  "additionalProperties": false,
+                  "not": {
+                    "required": [
+                      "until_round",
+                      "until_event"
+                    ]
+                  }
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "const": "assert"
+                    },
+                    "credits": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 16777215
+                    },
+                    "party_count": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 8
+                    },
+                    "owned_mechs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 4
+                    },
+                    "alive_party": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 8
+                    },
+                    "quit": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "battle_outcome": {
+                      "enum": [
+                        "none",
+                        "pending",
+                        "win",
+                        "loss",
+                        "retreat"
+                      ]
+                    },
+                    "round_min": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 65535
+                    },
+                    "round_max": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 65535
+                    },
+                    "person": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "health_min": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 255
+                    },
+                    "mech": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "armor_min": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2805
+                    },
+                    "armor_max": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2805
+                    },
+                    "structure_min": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2040
+                    },
+                    "structure_max": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2040
+                    },
+                    "ammo_min": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2550
+                    },
+                    "ammo_max": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2550
+                    },
+                    "phase": {
+                      "enum": [
+                        "exploration",
+                        "entry",
+                        "text",
+                        "choice",
+                        "shop",
+                        "battle",
+                        "fault",
+                        "complete"
+                      ]
+                    },
+                    "world": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "world_at": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2047
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "formation": {
+                      "enum": [
+                        "compact"
+                      ]
+                    },
+                    "discovered": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "world": {
+                              "type": "string",
+                              "maxLength": 63,
+                              "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                            },
+                            "at": {
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 1023
+                              },
+                              "minItems": 2,
+                              "maxItems": 2
+                            },
+                            "seen": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1
+                            }
+                          },
+                          "required": [
+                            "world",
+                            "at",
+                            "seen"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "map": {
+                              "type": "string",
+                              "maxLength": 63,
+                              "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                            },
+                            "at": {
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 63
+                              },
+                              "minItems": 2,
+                              "maxItems": 2
+                            },
+                            "seen": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1
+                            }
+                          },
+                          "required": [
+                            "map",
+                            "at",
+                            "seen"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "minutes": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1000000000
+                    },
+                    "changed": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "enabled": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "stop": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "stock": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "fired": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "contract": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "contract_status": {
+                      "enum": [
+                        "offered",
+                        "active",
+                        "paid",
+                        "abandoned"
+                      ]
+                    },
+                    "loan_charge": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "repair_left": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "tactical_unit": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "unit_state": {
+                      "enum": [
+                        "ready",
+                        "active",
+                        "arrived",
+                        "destroyed",
+                        "disabled",
+                        "withdrawn"
+                      ]
+                    },
+                    "owns": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "recruited": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "debt": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 4294967295
+                    },
+                    "earnings": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 4294967295
+                    },
+                    "deductions": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 4294967295
+                    },
+                    "tile": {
+                      "type": "object",
+                      "properties": {
+                        "map": {
+                          "type": "string",
+                          "maxLength": 63,
+                          "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                        },
+                        "at": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 63
+                          },
+                          "minItems": 2,
+                          "maxItems": 2
+                        },
+                        "id": {
+                          "type": "string",
+                          "maxLength": 63,
+                          "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                        }
+                      },
+                      "required": [
+                        "map",
+                        "at",
+                        "id"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "los": {
+                      "type": "object",
+                      "properties": {
+                        "map": {
+                          "type": "string",
+                          "maxLength": 63,
+                          "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                        },
+                        "from": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 127
+                          },
+                          "minItems": 2,
+                          "maxItems": 2
+                        },
+                        "to": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 127
+                          },
+                          "minItems": 2,
+                          "maxItems": 2
+                        },
+                        "clear": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1
+                        }
+                      },
+                      "required": [
+                        "map",
+                        "from",
+                        "to",
+                        "clear"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "map": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "event": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "flag": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "variable": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "region": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "group": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "measure": {
+                      "enum": [
+                        "alive",
+                        "destroyed",
+                        "deployed",
+                        "arrived"
+                      ]
+                    },
+                    "value": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1000000
+                    },
+                    "objective": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "status": {
+                      "enum": [
+                        "inactive",
+                        "active",
+                        "complete",
+                        "failed"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "op"
+                  ],
+                  "additionalProperties": false,
+                  "anyOf": [
+                    {
+                      "required": [
+                        "contract"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "tactical_unit"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "loan_charge"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "repair_left"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "owns"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "recruited"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "debt"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "earnings"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "deductions"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "minutes"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "tile"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "los"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "changed"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "enabled"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "stop"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "stock"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "fired"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "world"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "world_at"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "formation"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "discovered"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "credits"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "party_count"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "phase"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "map"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "event"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "flag"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "variable"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "region"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "group"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "objective"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "owned_mechs"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "alive_party"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "quit"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "battle_outcome"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "round_min"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "round_max"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "person"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "mech"
+                      ]
+                    }
+                  ],
+                  "allOf": [
+                    {
+                      "if": {
+                        "required": [
+                          "flag"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "value"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "variable"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "value"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "region"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "value"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "changed"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "value"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "enabled"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "value"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "stop"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "value"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "stock"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "value"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "fired"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "value"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "loan_charge"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "value"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "repair_left"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "value"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "owns"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "value"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "recruited"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "value"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "contract"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "contract_status"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "tactical_unit"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "unit_state"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "group"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "measure",
+                          "value"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "objective"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "status"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "health_min"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "person"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "armor_min"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "mech"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "armor_max"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "mech"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "structure_min"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "mech"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "structure_max"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "mech"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "ammo_min"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "mech"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "ammo_max"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "mech"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 256
+          }
+        },
+        "required": [
+          "id",
+          "steps"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 16
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 48,
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]*$"
+          },
+          "checkpoint": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 48,
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]*$"
+          },
+          "event": {
+            "type": "string",
+            "maxLength": 63,
+            "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "const": "input"
+                    },
+                    "action": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 1024
+                    },
+                    "repeat": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 120000
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "action"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "const": "pages"
+                    }
+                  },
+                  "required": [
+                    "op"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "const": "enter"
+                    }
+                  },
+                  "required": [
+                    "op"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "const": "capture"
+                    }
+                  },
+                  "required": [
+                    "op"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "const": "walk"
+                    },
+                    "entrance": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "max_positions": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1048576
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "entrance"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "const": "walk"
+                    },
+                    "map": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "at": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2047
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "max_positions": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1048576
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "map",
+                    "at"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "const": "walk"
+                    },
+                    "world": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "at": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2047
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "max_positions": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1048576
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "world",
+                    "at"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "const": "choose"
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 1024
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "const": "battle"
+                    },
+                    "control": {
+                      "enum": [
+                        "computer",
+                        "hold",
+                        "retreat"
+                      ]
+                    },
+                    "until_round": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1024
+                    },
+                    "until_event": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "control"
+                  ],
+                  "additionalProperties": false,
+                  "not": {
+                    "required": [
+                      "until_round",
+                      "until_event"
+                    ]
+                  }
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "const": "assert"
+                    },
+                    "credits": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 16777215
+                    },
+                    "party_count": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 8
+                    },
+                    "owned_mechs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 4
+                    },
+                    "alive_party": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 8
+                    },
+                    "quit": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "battle_outcome": {
+                      "enum": [
+                        "none",
+                        "pending",
+                        "win",
+                        "loss",
+                        "retreat"
+                      ]
+                    },
+                    "round_min": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 65535
+                    },
+                    "round_max": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 65535
+                    },
+                    "person": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "health_min": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 255
+                    },
+                    "mech": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "armor_min": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2805
+                    },
+                    "armor_max": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2805
+                    },
+                    "structure_min": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2040
+                    },
+                    "structure_max": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2040
+                    },
+                    "ammo_min": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2550
+                    },
+                    "ammo_max": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 2550
+                    },
+                    "phase": {
+                      "enum": [
+                        "exploration",
+                        "entry",
+                        "text",
+                        "choice",
+                        "shop",
+                        "battle",
+                        "fault",
+                        "complete"
+                      ]
+                    },
+                    "world": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "world_at": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 2047
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "formation": {
+                      "enum": [
+                        "compact"
+                      ]
+                    },
+                    "discovered": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "world": {
+                              "type": "string",
+                              "maxLength": 63,
+                              "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                            },
+                            "at": {
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 1023
+                              },
+                              "minItems": 2,
+                              "maxItems": 2
+                            },
+                            "seen": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1
+                            }
+                          },
+                          "required": [
+                            "world",
+                            "at",
+                            "seen"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "map": {
+                              "type": "string",
+                              "maxLength": 63,
+                              "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                            },
+                            "at": {
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 63
+                              },
+                              "minItems": 2,
+                              "maxItems": 2
+                            },
+                            "seen": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1
+                            }
+                          },
+                          "required": [
+                            "map",
+                            "at",
+                            "seen"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "minutes": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1000000000
+                    },
+                    "changed": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "enabled": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "stop": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "stock": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "fired": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "contract": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "contract_status": {
+                      "enum": [
+                        "offered",
+                        "active",
+                        "paid",
+                        "abandoned"
+                      ]
+                    },
+                    "loan_charge": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "repair_left": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "tactical_unit": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "unit_state": {
+                      "enum": [
+                        "ready",
+                        "active",
+                        "arrived",
+                        "destroyed",
+                        "disabled",
+                        "withdrawn"
+                      ]
+                    },
+                    "owns": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "recruited": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "debt": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 4294967295
+                    },
+                    "earnings": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 4294967295
+                    },
+                    "deductions": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 4294967295
+                    },
+                    "tile": {
+                      "type": "object",
+                      "properties": {
+                        "map": {
+                          "type": "string",
+                          "maxLength": 63,
+                          "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                        },
+                        "at": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 63
+                          },
+                          "minItems": 2,
+                          "maxItems": 2
+                        },
+                        "id": {
+                          "type": "string",
+                          "maxLength": 63,
+                          "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                        }
+                      },
+                      "required": [
+                        "map",
+                        "at",
+                        "id"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "los": {
+                      "type": "object",
+                      "properties": {
+                        "map": {
+                          "type": "string",
+                          "maxLength": 63,
+                          "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                        },
+                        "from": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 127
+                          },
+                          "minItems": 2,
+                          "maxItems": 2
+                        },
+                        "to": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 127
+                          },
+                          "minItems": 2,
+                          "maxItems": 2
+                        },
+                        "clear": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1
+                        }
+                      },
+                      "required": [
+                        "map",
+                        "from",
+                        "to",
+                        "clear"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "map": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "event": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "flag": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "variable": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "region": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "group": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "measure": {
+                      "enum": [
+                        "alive",
+                        "destroyed",
+                        "deployed",
+                        "arrived"
+                      ]
+                    },
+                    "value": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1000000
+                    },
+                    "objective": {
+                      "type": "string",
+                      "maxLength": 63,
+                      "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                    },
+                    "status": {
+                      "enum": [
+                        "inactive",
+                        "active",
+                        "complete",
+                        "failed"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "op"
+                  ],
+                  "additionalProperties": false,
+                  "anyOf": [
+                    {
+                      "required": [
+                        "contract"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "tactical_unit"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "loan_charge"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "repair_left"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "owns"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "recruited"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "debt"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "earnings"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "deductions"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "minutes"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "tile"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "los"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "changed"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "enabled"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "stop"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "stock"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "fired"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "world"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "world_at"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "formation"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "discovered"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "credits"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "party_count"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "phase"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "map"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "event"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "flag"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "variable"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "region"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "group"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "objective"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "owned_mechs"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "alive_party"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "quit"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "battle_outcome"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "round_min"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "round_max"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "person"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "mech"
+                      ]
+                    }
+                  ],
+                  "allOf": [
+                    {
+                      "if": {
+                        "required": [
+                          "flag"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "value"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "variable"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "value"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "region"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "value"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "changed"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "value"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "enabled"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "value"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "stop"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "value"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "stock"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "value"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "fired"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "value"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "loan_charge"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "value"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "repair_left"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "value"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "owns"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "value"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "recruited"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "value"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "contract"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "contract_status"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "tactical_unit"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "unit_state"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "group"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "measure",
+                          "value"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "objective"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "status"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "health_min"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "person"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "armor_min"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "mech"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "armor_max"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "mech"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "structure_min"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "mech"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "structure_max"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "mech"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "ammo_min"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "mech"
+                        ]
+                      }
+                    },
+                    {
+                      "if": {
+                        "required": [
+                          "ammo_max"
+                        ]
+                      },
+                      "then": {
+                        "required": [
+                          "mech"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 256
+          }
+        },
+        "required": [
+          "id",
+          "checkpoint",
+          "steps"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 16
+    }
+  },
+  "required": [
+    "format",
+    "checkpoints",
+    "cases"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

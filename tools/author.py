@@ -87,6 +87,15 @@ def parser():
     for key in ('data','dialogue-data','combat-data','world-data'):s.add_argument('--'+key,type=Path)
     s=actions.add_parser('trace');s.add_argument('folder',type=Path);s.add_argument('--frame',required=True)
     s.add_argument('--at',type=int,nargs=2,metavar=('X','Y'),required=True)
+    s=sub.add_parser('routes',help='Test selected campaign routes and compare checkpoint continuations.')
+    s.add_argument('project',type=Path);s.add_argument('--file',type=Path,required=True)
+    s.add_argument('--output',type=Path,required=True);s.add_argument('--cancel-file',type=Path)
+    s.add_argument('--case',action='append',dest='case_ids',help='Run this route ID. Repeat to test several routes.')
+    s.add_argument('--compare',action='store_true',help='Also run from a new game without checkpoint reloads.')
+    for key,name in [('validator','btp-project'),('runner','btp-author-playtest')]:
+        s.add_argument('--'+key,type=Path,default=ROOT/'build'/(name+('.exe' if os.name=='nt' else '')))
+    for key in ('data','dialogue-data','combat-data','world-data'):
+        s.add_argument('--'+key,type=Path)
     review=sub.add_parser('review',help='Prepare, inspect and accept durable change proposals.')
     actions=review.add_subparsers(dest='review_action',required=True)
     for name in ('prepare','show','apply','discard','request-changes','recheck','check','suggest','world'):
@@ -208,6 +217,15 @@ def create(args):
 
 
 def dispatch(args):
+    if args.command=='routes':
+        from campaign_routes import run_routes
+        doc=ProjectDocument(args.project,args.validator,recover=False)
+        settings={key:str(getattr(args,key.replace('-','_'))) for key in ('data','dialogue-data','combat-data','world-data')
+                  if getattr(args,key.replace('-','_'))}
+        result=run_routes(doc,read_json(args.file),args.output,args.runner,settings,
+                          case_ids=args.case_ids,compare=args.compare,
+                          cancelled=lambda:bool(args.cancel_file and args.cancel_file.exists()))
+        return dict(result,report=str(args.output.resolve()/'report.json'))
     if args.command=='visual':
         from visual_report import build,trace
         if args.visual_action=='trace':return trace(args.folder,args.frame,args.at)

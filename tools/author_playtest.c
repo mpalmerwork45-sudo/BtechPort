@@ -45,6 +45,8 @@ static unsigned last_round;
 static BtpRouteReport route;
 static unsigned route_present;
 static unsigned capture_record;
+static unsigned state_hashes;
+static const char *assertion_key;
 
 static unsigned sum(const uint8_t *bytes,unsigned count)
 { unsigned result=0;for(unsigned i=0;i<count;++i)result+=bytes[i];return result; }
@@ -91,9 +93,11 @@ static void end_metrics(void *context,const BtpState *s,const BtpResources *r,co
     }
     last_outcome=outcome(c);last_round=c->round;
     fprintf(combat_log,"{\"battle\":%u,\"encounter\":\"%s\",\"policy\":\"%s\",\"outcome\":\"%s\",\"rounds\":%u,\"friendly_actors_lost\":%u,\"friendly_mechs_lost\":%u,"
-        "\"armor_reduction\":%u,\"structure_reduction\":%u,\"ammunition_reduction\":%u,\"metric_basis\":\"%s\",\"start_round\":%u}\n",battle_index,encounter->id,battle_policy,last_outcome,c->round,actors_lost,mechs_lost,
+        "\"armor_reduction\":%u,\"structure_reduction\":%u,\"ammunition_reduction\":%u,\"metric_basis\":\"%s\",\"start_round\":%u",battle_index,encounter->id,battle_policy,last_outcome,c->round,actors_lost,mechs_lost,
         initial_armor>armor ? initial_armor-armor : 0,initial_structure>structure ? initial_structure-structure : 0,initial_ammo>ammo ? initial_ammo-ammo : 0,
         metrics_from_checkpoint?"since_checkpoint":"whole_battle",metrics_start_round);
+    if(state_hashes)fprintf(combat_log,",\"step\":%u",step_number);
+    fputs("}\n",combat_log);
     battle_open=0;
 }
 
@@ -114,6 +118,12 @@ static int fail(const char *message)
        itself erased the useful diagnostic in a failed checkpoint report. */
     if (!failed && message!=error.text) snprintf(error.text,sizeof error.text,"%s",message);
     failed=1;return 0;
+}
+
+static int assertion_failed(const char *key,const char *message)
+{
+    assertion_key=key;
+    return fail(message);
 }
 static void input(BtpState *s,const BtpResources *r,BtpAction action)
 {
@@ -204,7 +214,9 @@ static void event_trace(void *context,const BtpState *s,const BtpResources *r,co
     for(unsigned i=0;i<a->variable_count;++i)fprintf(f,"%s\"%s\":%u",i?",":"",a->variables[i].id,s->event.variables[i]);
     fputs("},\"objectives\":{",f);
     for(unsigned i=0;i<a->objective_count;++i)fprintf(f,"%s\"%s\":\"%s\"",i?",":"",a->objectives[i].id,btp_objective_name(btp_objective_state(s,a,i)));
-    fputc('}',f);group_state(f,s,r);fputs("}\n",f);
+    fputc('}',f);group_state(f,s,r);
+    if(state_hashes)fprintf(f,",\"step\":%u",step_number);
+    fputs("}\n",f);
 }
 static const char *phase_name(unsigned phase)
 {
@@ -286,6 +298,22 @@ static void state(const BtpState *s,const BtpResources *r)
         printf("%s{\"id\":\"%s\",\"bay\":%u,\"available\":%s,\"armor\":%u,\"structure\":%u,\"ammunition\":%u,\"world_at\":[%u,%u]}",comma++?",":"",definition?definition->id:"",i,m[0]!=255?"true":"false",sum(m+17,11),sum(m+28,8),ammunition(m),s->party.mech_x[i],s->party.mech_y[i]);
     }
     fputs("]}",stdout);
+}
+
+static void persisted_state_hash(const BtpState *s)
+{
+    if(!state_hashes)return;
+    /* Compare exactly what the save codec persists, without writing a save
+       or reloading between steps in the uninterrupted route. */
+    uint8_t payload[BTP_MAX_STATE_BYTES],hash[32];
+    size_t length=btp_state_encode_payload(s,payload);
+    BtpDigest digest;
+    btp_digest_start(&digest);
+    btp_digest_add(&digest,payload,length);
+    btp_digest_finish(&digest,hash);
+    fputs(",\"state_sha256\":\"",stdout);
+    for(unsigned i=0;i<sizeof hash;++i)printf("%02x",hash[i]);
+    fputc('"',stdout);
 }
 
 /* Capture metadata describes the rendered camera without moving it. Only
@@ -506,6 +534,7 @@ static int execute(BtpJson *j,unsigned node,BtpState *s,const BtpResources *r)
         unsigned n,expected;const BtpAdventure *a=btp_adventure(r);
         n=btp_json_optional(j,node,"credits");if(n && (!btp_json_uint(j,n,0,16777215,&expected) || expected!=s->credits))return fail("Credit assertion failed");
         n=btp_json_optional(j,node,"party_count");if(n && (!btp_json_uint(j,n,0,8,&expected) || expected!=btp_party_count(&s->party)))return fail("Party assertion failed");
+        if(!number_assert(j,node,"quit",s->menu.quit))return 0;
         if(!number_assert(j,node,"owned_mechs",btp_broker_count(s)))return 0;
         unsigned alive=0;for(unsigned i=0;i<8;++i)if(s->party.people[i][0]!=255)++alive;
         if(!number_assert(j,node,"alive_party",alive))return 0;
@@ -536,7 +565,7 @@ static int execute(BtpJson *j,unsigned node,BtpState *s,const BtpResources *r)
                 n=btp_json_optional(j,node,keys[i]);if(n && (!btp_json_uint(j,n,0,65535,&expected) || (i%2 ? values[i/2]>expected : values[i/2]<expected)))return fail("Owned mech condition assertion failed");
             }
         }
-        n=btp_json_optional(j,node,"phase");if(n && (!btp_json_string(j,n,value,sizeof value) || strcmp(value,phase_name(s->event.phase))))return fail("Event phase assertion failed");
+        n=btp_json_optional(j,node,"phase");if(n && (!btp_json_string(j,n,value,sizeof value) || strcmp(value,phase_name(s->event.phase))))return assertion_failed("phase","Event phase assertion failed");
         n=btp_json_optional(j,node,"map");if(n && (!btp_json_string(j,n,value,sizeof value) || !btp_scene(r,s) || strcmp(value,btp_scene(r,s)->id)))return fail("Map assertion failed");
         n=btp_json_optional(j,node,"world");if(n && (!btp_json_string(j,n,value,sizeof value) || !s->event.planet ||
             strcmp(value,a->worlds[s->event.planet-1].id)))return fail("World assertion failed");
@@ -567,9 +596,9 @@ static int execute(BtpJson *j,unsigned node,BtpState *s,const BtpResources *r)
                 bit=m->explore_offset+((y+m->origin_y%8)/8)*m->explore_width+(x+m->origin_x%8)/8;
             }
             if((unsigned)btp_discovery_seen(s,bit)!=seen)
-                return fail(world ? "World discovery assertion failed" : "Interior discovery assertion failed");
+                return assertion_failed("discovered",world ? "World discovery assertion failed" : "Interior discovery assertion failed");
         }
-        n=btp_json_optional(j,node,"event");if(n && (!btp_json_string(j,n,value,sizeof value) || s->event.node>=a->node_count || strcmp(value,a->nodes[s->event.node].id)))return fail("Event assertion failed");
+        n=btp_json_optional(j,node,"event");if(n && (!btp_json_string(j,n,value,sizeof value) || s->event.node>=a->node_count || strcmp(value,a->nodes[s->event.node].id)))return assertion_failed("event","Event assertion failed");
         n=btp_json_optional(j,node,"flag");if(n) {
             if(!btp_json_string(j,n,value,sizeof value) || !btp_json_uint(j,btp_json_field(j,node,"value"),0,255,&expected))return 0;
             unsigned i=0;while(i<a->flag_count && strcmp(value,a->flags[i]))++i;
@@ -578,9 +607,9 @@ static int execute(BtpJson *j,unsigned node,BtpState *s,const BtpResources *r)
         n=btp_json_optional(j,node,"objective");if(n) {
             char status[16];if(!btp_json_string(j,n,value,sizeof value) || !text_field(j,node,"status",status,sizeof status))return 0;
             unsigned i=0;while(i<a->objective_count && strcmp(value,a->objectives[i].id))++i;
-            if(i==a->objective_count)return fail("Objective is absent");
+            if(i==a->objective_count)return assertion_failed("objective","Objective is absent");
             const char *actual=btp_objective_name(btp_objective_state(s,a,i));
-            if(strcmp(actual,status))return fail("Objective state assertion failed");
+            if(strcmp(actual,status))return assertion_failed("objective","Objective state assertion failed");
         }
         n=btp_json_optional(j,node,"variable");if(n) {
             if(!btp_json_string(j,n,value,sizeof value) || !btp_json_uint(j,btp_json_field(j,node,"value"),0,BTP_COUNTER_MAX,&expected))return 0;
@@ -605,26 +634,26 @@ static int execute(BtpJson *j,unsigned node,BtpState *s,const BtpResources *r)
             } else {
                 for (unsigned i=0;i<a->schedule_count;++i) if (!strcmp(value,a->schedule[i].id)) actual=s->living.fired[i];
             }
-            if (actual!=expected) return fail("World change, actor, stock or schedule assertion failed");
+            if (actual!=expected) return assertion_failed(keys_living[k],"World change, actor, stock or schedule assertion failed");
         }
         for (unsigned line=0;line<2;++line) if ((n=btp_json_optional(j,node,line ? "los" : "tile"))) {
             if (!text_field(j,n,"map",value,sizeof value)) return 0;
             unsigned i=0,x,y;while (i<a->local_count && strcmp(value,a->maps[i].id)) ++i;
-            if (i==a->local_count) return fail("Local map absent");
+            if (i==a->local_count) return assertion_failed(line ? "los" : "tile","Local map absent");
             const BtpScene *m=&a->maps[i];
             if (line) {
                 unsigned tx,ty;BtpMap rules;
                 if (!pair(j,btp_json_field(j,n,"from"),127,&x,&y) || !pair(j,btp_json_field(j,n,"to"),127,&tx,&ty) ||
                     !btp_json_uint(j,btp_json_field(j,n,"clear"),0,1,&expected)) return 0;
                 if (x>=2u*m->rules.width || tx>=2u*m->rules.width || y>=2u*m->rules.height || ty>=2u*m->rules.height)
-                    return fail("Line of sight outside local map");
+                    return assertion_failed("los","Line of sight outside local map");
                 btp_living_rules(a,s,m,&rules);
                 if ((unsigned)btp_combat_los(&rules,85,(int)x,(int)y,(int)tx,(int)ty)!=expected)
-                    return fail("Line of sight assertion failed");
+                    return assertion_failed("los","Line of sight assertion failed");
             } else {
                 if (!pair(j,btp_json_field(j,n,"at"),63,&x,&y) || !text_field(j,n,"id",value,sizeof value)) return 0;
                 if (x>=m->rules.width || y>=m->rules.height || strcmp(value,btp_living_tile(a,s,m,(int)x,(int)y)->id))
-                    return fail("Terrain tile assertion failed");
+                    return assertion_failed("tile","Terrain tile assertion failed");
             }
             if (!btp_json_done(j,n)) return 0;
         }
@@ -652,6 +681,7 @@ int main(int argc,char **argv)
     for(int i=0;i<argc;++i) {
         if(!strcmp(argv[i],"--scenario") && i+1<argc)scenario=argv[++i];
         else if(!strcmp(argv[i],"--artifacts") && i+1<argc)artifacts=argv[++i];
+        else if(!strcmp(argv[i],"--state-hashes"))state_hashes=1;
         else filtered[count++]=argv[i];
     }
     BtpOptions options;int parsed=btp_options(count,filtered,&options);free(filtered);
@@ -697,11 +727,14 @@ int main(int argc,char **argv)
         begin_metrics(s);metrics_from_checkpoint=resumed;
         if(resumed)battle_policy="saved";
     }
-    fputs("{\"initial\":true,\"state\":",stdout);state(s,r);fputs("}\n",stdout);
+    fputs("{\"initial\":true,\"state\":",stdout);state(s,r);persisted_state_hash(s);fputs("}\n",stdout);
     for(unsigned node=j.nodes[steps].first;node;node=j.nodes[node].next) {
         if(++step_number>256){fail("At most 256 scenario steps");break;}
-        route_present=0;checkpoint_file[0]=0;capture_record=0;int ok=execute(&j,node,s,r);
+        route_present=0;checkpoint_file[0]=0;capture_record=0;assertion_key=NULL;
+        int ok=execute(&j,node,s,r);
         printf("{\"step\":%u,\"ok\":%s,\"ticks\":%u,\"state\":",step_number,ok?"true":"false",ticks);state(s,r);navigation(r);
+        persisted_state_hash(s);
+        if(assertion_key)printf(",\"assertion\":\"%s\"",assertion_key);
         if(capture_record)visual(s,r);
         if(checkpoint_file[0])printf(",\"checkpoint\":{\"file\":\"%s\",\"sha256\":\"%s\"}",checkpoint_file,checkpoint_hash);
         fputs("}\n",stdout);

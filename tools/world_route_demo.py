@@ -66,7 +66,7 @@ def journey():
     return dict(format='btp-author-scenario-v1',steps=steps)
 
 
-def windows_check(doc,scenario,folder,reference,settings=None):
+def windows_check(doc,scenario,folder,reference,settings=None,*,state_hashes=False):
     """Optional same-input Windows continuation in the isolated test prefix."""
     import subprocess
     from windows_check import WINE,arguments,environment
@@ -81,6 +81,7 @@ def windows_check(doc,scenario,folder,reference,settings=None):
     env=environment();env.pop('DISPLAY',None);env.pop('WAYLAND_DISPLAY',None)
     options=[]
     for k,v in (settings or {}).items():options.extend(['--'+k,Path(v)])
+    if state_hashes:options.append('--state-hashes')
     command=[str(WINE),*arguments([ROOT/'build-windows/btp-author-playtest.exe','--project',doc.root,
         '--scenario',source,'--artifacts',folder,*options])]
     p=subprocess.run(command,env=env,capture_output=True,text=True,timeout=60)
@@ -91,6 +92,14 @@ def windows_check(doc,scenario,folder,reference,settings=None):
     if result!=expected:raise RuntimeError('Windows and Linux route state/results differ.')
     if (folder/result['save']).read_bytes()!=(Path(reference['report']).parent/expected['save']).read_bytes():
         raise RuntimeError('Windows and Linux route save bytes differ.')
+    if state_hashes:
+        linux=Path(reference['report']).parent
+        canonical=lambda text:[json.loads(line) for line in text.splitlines()]
+        if canonical(p.stdout)!=canonical((linux/'steps.jsonl').read_text()):
+            raise RuntimeError('Windows and Linux step state evidence differs.')
+        for name in ('replay.actions','events.jsonl','combat.jsonl'):
+            if (folder/name).read_text()!=(linux/name).read_text():
+                raise RuntimeError('Windows and Linux route observations differ in '+name+'.')
     report=dict(status='passed',check='Same route state and exact save bytes on Linux and Windows/Wine',ticks=result['ticks'])
     (folder/'report.json').write_bytes(encoded(report));return report
 

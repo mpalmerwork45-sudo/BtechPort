@@ -29,7 +29,7 @@ def capabilities(tool):
         campaign_source_modules=True,deterministic_source_builds=True,source_diagnostics=True,recorded_campaign_recipes=True,
         reinforcement_events=False,escort_events=False,asset_search=True,contact_sheets=True,animation_strips=True,event_graph_preview=True,
         world_city_previews=True,native_navigation_checks=True,objective_access_warnings=True,scenario_suites=True,
-        scenario_seeds=True,scenario_checkpoints=True,scenario_checkpoint_starts=True,named_checkpoints=True,
+        scenario_seeds=True,scenario_checkpoints=True,scenario_checkpoint_starts=True,named_checkpoints=True,campaign_routes=True,
         combat_sampling=True,fixture_batches=True,selected_case_reruns=True,
         world_route_scenarios=True,world_navigation_checks=True,world_discovery_assertions=True,
         world_change_review=True,world_region_protection=True,review_scenario_suggestions=True,retained_suite_inputs=True),
@@ -62,6 +62,8 @@ def capabilities(tool):
             schema='schemas/district-recipe-v1.schema.json',guide='docs/DISTRICT_RECIPES.md'),
         visual_inspection=dict(commands=['visual report','visual trace'],format='btp-visual-plan-v1',
             schema='schemas/visual-plan-v1.schema.json',guide='docs/VISUAL_INSPECTION.md'),
+        campaign_routes=dict(command='routes',format='btp-campaign-routes-v1',
+            schema='schemas/campaign-routes-v1.schema.json',guide='docs/CAMPAIGN_ROUTES.md'),
         chi_recipes=dict(commands=['chi-recipe export','chi-recipe build'],format='btp-chi-recipe-v1',schema='schemas/chi-recipe-v1.schema.json',guide='docs/CHI_RECONSTRUCTION.md',dependency='User-supplied unmodified DOS 1.03 files; matching importer revision'),
         schemas='schemas/',guide='docs/AI_AUTHORING_GUIDE.md')
 
