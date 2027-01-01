@@ -1,5 +1,19 @@
 # Project status — 2027-01-01
 
+## M6 Batch 11
+
+**VERIFIED locally.** [The Bell Run](BELL_RUN.md) passed a fresh Linux
+installation from Player setup through the first save, Continue, an edited
+branch, Undo and Play. All seven routes matched on Linux and Windows under
+Wine. The [audit](M6_COMPATIBILITY_AUDIT.md) records the limits of the
+trial, compatibility with 28 historical slots, and fixes to fresh builds,
+profile settings, save migration and packaging. Runtime formats remain
+unchanged. [Reproduction commands](TESTING.md#m6-batch-11)
+
+**UNKNOWN** on a native Windows desktop. First-time navigation, physical
+audio and combat balance still need human review. Next, count the proposed
+campaign's shared definitions and prove two connected contracts in play.
+
 ## M6 Batch 10
 
 **VERIFIED for two recorded journeys.** The Bell Run passed uninterrupted

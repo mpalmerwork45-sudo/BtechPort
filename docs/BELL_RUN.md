@@ -17,9 +17,13 @@ graphics, fonts and sound. It also uses the project's Updated portraits
 and editable landmark art. No original game files ship with the recipe.
 
 1. Run `./BtechPort` on Linux or open `BtechPort.cmd` on Windows.
-2. Select **The Bell Run (campaign)** and **New game**. If needed, set
-   the local paths in **Player setup** and use **Build application** first.
-3. Dismiss the opening message. Walk north four steps to the brass bell
+   In an unpacked kit use `./ConstructionKit` or `ConstructionKit.cmd`.
+2. Select **The Bell Run (campaign)** and **New game**. If asked for
+   resources, use **Player setup** to set **Original game folder** to
+   the directory containing `BTECH.EXE`. Choose **Save setup**, then
+   **New game**. The launcher can generate missing caches. From a source
+   checkout, use **Build application** first if the binaries are missing.
+3. Press Space to dismiss the opening message. Walk north four steps to the brass bell
    below the silver roof. Accept the entrance and ask **Why the bell?**
    or **Sign for the Jenner**.
 4. Follow the road east through the electric gate. Keep the lake and

@@ -89,7 +89,7 @@ variant. Follow it with Validate and a route check before building a release.
 | 64 × 64 sectors across all worlds | 256 | 768 |
 | Discovery cells across worlds and interiors | 16,384 | 57,344 |
 | Local map origin, tile coordinate | 0–960 | 0–1,008, with the whole map in bounds |
-| Authored save version | Existing reader for the format | 54 by default, 55 with living world features |
+| Authored save version | Existing reader for the format | 54 by default, 55 with living world features, 56 with campaign progression |
 
 V4 has the same quest and local map budgets as v3. Up to 16 world IDs
 can share the sector budget. With all three full planets present,
@@ -107,8 +107,10 @@ The loader still enforces the 16 MiB/300,000-node parser budget, 4,096
 patch records per world and all local map and actor limits.
 
 The v54 payload adds 5,120 bytes of discovery bits to the existing 20,480-byte
-base. A BTG1 save is 25,760 bytes with its project header. It binds the
-exact content digest. V1–v3 retain their payload sizes and discovery layouts.
+base. A v54 BTG1 save is 25,760 bytes with its project header. Living world
+state adds 296 bytes for v55. [Campaign progression](CAMPAIGN_PROGRESS.md)
+adds another 1,636 bytes for v56, bringing The Bell Run to 27,692 bytes.
+Each binds the exact content digest. V1–v3 retain their payload sizes and discovery layouts.
 Cross-format save migration is refused. The native CHI quest bridge keeps
 its separate v53 format and supports authored quest maps through v3.
 

@@ -42,9 +42,14 @@ on Windows. To bundle a full existing Windows Python installation, add
 and their licenses. The embeddable Python ZIP alone does not include Tk.
 The packager does not download or install prerequisites.
 
-`DISTRIBUTION.json` inventories all output hashes and dependency origins;
-`ASSETS.json` inventories example packages; `START-HERE.txt` records runtime
-requirements. Engine, tools and vendored Lua source are included with licenses.
+`DISTRIBUTION.json` inventories output hashes and portable dependency names.
+`ASSETS.json` inventories example packages. `START-HERE.txt` records runtime
+requirements. The packager reads examples and content from the Git index,
+including standalone recipes. Use a clean checkout for releases. Tools
+and binaries come from the working build. The inventory records the source
+commit and hashes the actual files. For the same payload, name and compression
+tools, owner names and build dates no longer change archive bytes.
+Engine, tools and vendored Lua source are included with licenses.
 Building the included source still requires the compiler/CMake/SDL development
 dependencies described in README; ordinary launching uses the bundled binaries.
 
@@ -75,7 +80,11 @@ python3 tools/native_smoke.py --delivery-only work/releases/ConstructionKit-linu
   --delivery-data "Original DOS" --delivery-output work/packaged-linux-proof
 ```
 
-This also verifies current endgame dialogue extraction, edited original-text
+Before importing CHI, this check enters the external game folder and fresh
+cache paths through Player setup. It plays [The Bell Run](BELL_RUN.md),
+saves, resumes, changes a rescue branch, saves the edit, undoes it, checks
+the routes and launches the rebuilt game. It also verifies current endgame
+dialogue extraction, edited original-text
 references, six save slots and continuation after moving the editable project.
 The evidence records the distribution inventory hash and each child report.
 
@@ -98,7 +107,7 @@ folders; do not point it at existing saves. Check `START-HERE.txt`: when Python
 is not bundled, Python 3.10+ with Tk, Pillow and the `py` launcher must already
 be installed. The embeddable Python ZIP is insufficient. No compiler, checkout,
 Linux installation or extracted CHI cache should be needed for these checks.
-Original DOS files are needed only for the explicit CHI import/reconstruction.
+Original DOS files are needed for CHI import, reconstruction and The Bell Run.
 
 In PowerShell, set the two input paths below, then run the probes **from outside
 the kit directory**. The new proof folder retains environment details, the kit
@@ -185,8 +194,9 @@ file-dialog focus, display scaling, every manual route or hardware audio.
 
 Use **Project > Migrate an old save**. Select the exact old project snapshot,
 its save, and a new output filename. The currently open, saved project is the
-destination. A playtest checkpoint's `game` folder is a suitable old snapshot.
-The equivalent command is:
+destination. Each end can be a modular `SOURCE.json` directory or a compiled
+`project.json` directory. A playtest checkpoint's `game` folder is a suitable
+old snapshot. For command-line use, run the following from the checkout.
 
 ```sh
 python3 tools/save_migration.py --old-project path/to/old-game \
@@ -196,6 +206,8 @@ python3 tools/save_migration.py --old-project path/to/old-game \
 The first migration policy accepts cosmetic changes and appended definitions
 while preserving all old unit, weapon, person, flag and event ordinals. Existing
 rules, map topology, encounters, formations and script source must match.
+Appended objectives with explicit state must start inactive. Existing
+unused slots contain zero, so loading them cannot start a new objective.
 Deleted/reordered definitions or gameplay changes are rejected with a reason.
 This is deliberately narrower than a general content remapper.
 
@@ -206,13 +218,16 @@ font data and every other runtime file must remain byte-identical. The
 creates a new project and optional validated save without changing the old
 files. Native terrain, script, rule and roster changes remain outside this policy.
 
-Both saves are checked by the real player against their exact content. The
-payload—including damage, ammunition, position, flags and progress—remains
-byte-for-byte identical; only the validated package envelope changes. Output
-creation is exclusive. The original save is preserved. Ordinary loading remains
-strict and does not silently migrate edited projects. The CLI prints an audit
-report with checks and before/after hashes; configure original resources in
-Player setup when migrating a CHI-dependent game.
+The tool reads the old slot once and stages both saved revisions in private
+folders. The real player checks the source and destination against those
+packages. It must report the same encoded state digest, tick and balance.
+The tool changes the version, content fingerprint and checksum in the header.
+Damage, ammunition, position, flags and progress stay byte-for-byte identical.
+An external project edit detected during validation stops the operation.
+The tool publishes a complete copy to a vacant filename and leaves the
+original save intact. Ordinary loading still requires the matching project.
+The CLI prints a report with checks and before/after hashes. Configure
+original resources in Player setup when migrating a CHI-dependent game.
 
 ## Editable CHI imports and provenance checks
 

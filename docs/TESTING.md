@@ -1,5 +1,158 @@
 # Build, verification and original oracle — 2027-01-01
 
+## M6 Batch 11
+
+[Audit and decisions](M6_COMPATIBILITY_AUDIT.md) · [Play The Bell Run](BELL_RUN.md)
+
+**VERIFIED locally.** Entry revision `69f0de8`. I tested in a local clone
+with a private DOS 1.03 copy and the existing development dependencies.
+The three Last Beacon working files stayed outside the clone. I applied
+fixes there and in the main checkout. Delivery used a second checkout at
+`30ab20c` with the tested binaries.
+
+| Commit | Change |
+| --- | --- |
+| `4ff814a` | Create the missing CTest output directory and resolve local Wine dependencies for a fresh prefix |
+| `fd2ad34` | Read the active profile's settings and drive The Bell Run through an unpacked kit |
+| `deedcb4` | Stage playable revisions, check one saved snapshot and publish a verified migrated copy |
+| `30ab20c` | Check renamed saves, keep source paths private and produce repeatable archives |
+| `2b54b88` | Add a valid rescue checkpoint and 21 rejected variants to the existing route test |
+
+### Rebuild and repeat
+
+Run in a fresh checkout with the [build prerequisites](../README.md#build-and-run-on-linux)
+and local data. Choose unused evidence directories. Run the reference
+checks where both reference trees are present.
+
+```sh
+mkdir -p work
+python3 tools/reference_guard.py record --manifest work/audit-entry.json
+./scripts/build.sh "-DCMAKE_C_FLAGS_DEBUG=-g -fstack-usage -ffile-prefix-map=$PWD=."
+./scripts/build-windows.sh "-DCMAKE_C_FLAGS_DEBUG=-g -fstack-usage -ffile-prefix-map=$PWD=. -ffile-prefix-map=$(readlink -f local-deps)=local-deps"
+ctest --test-dir build -j 2 --output-on-failure
+python3 tools/windows_check.py --ctest -j 2
+python3 -m unittest discover -s tests -p 'test_*.py'
+python3 tools/chi_fidelity.py check --scenes-only
+python3 tools/bell_verify.py --output work/bell-proof --windows --sdl
+python3 tools/native_smoke.py --editor-bell-run-only
+python3 tools/reference_guard.py verify --manifest work/audit-entry.json
+python3 tools/reference_guard.py verify
+```
+
+All 95 cases passed on Linux and all 95 under Wine. The initial clean
+Linux run had five failures writing to the missing directory. A new Wine
+prefix could not load the local zlib dependency. Both fixes passed in
+the fresh build. The Python suite passed 607 tests in 258.3 seconds.
+All ten Bell Run tests passed again after the additional rejection
+checks. The launcher and editor journey also passed from the working
+checkout. All 48 scenes for Original and Updated, including comparisons
+with their private imports, matched pre-M6 commit `5348e28`.
+
+LeakSanitizer needed process tracing on this host. The sandbox blocked
+initialisation. The permitted run with tracing passed all 95 cases in
+109.85 seconds.
+
+```sh
+env -u CFLAGS -u CPPFLAGS -u CXXFLAGS -u LDFLAGS PATH=/usr/bin:/bin \
+  cmake -S . -B build/sanitize -DCMAKE_C_COMPILER=/usr/bin/gcc \
+  -DCMAKE_C_FLAGS=-fno-pie -DCMAKE_EXE_LINKER_FLAGS=-no-pie \
+  -DCMAKE_BUILD_TYPE=Debug -DBTP_SANITIZE=ON -DBTP_FRONTEND=OFF
+env PATH=/usr/bin:/bin cmake --build build/sanitize -j 3
+UBSAN_OPTIONS=halt_on_error=1 ASAN_OPTIONS=detect_leaks=1 \
+  ctest --test-dir build/sanitize -j 2 --output-on-failure
+env PATH=/usr/bin:/bin cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release \
+  -DBTP_FRONTEND=OFF -DBUILD_TESTING=OFF
+env PATH=/usr/bin:/bin cmake --build build/release -j 3
+```
+
+The auxiliary Release build inherited the host's Conda GCC 7.5 compiler
+selection. The primary native build used GCC 15.2. Compare peak memory,
+ordinary inputs and final bytes after building both.
+
+```sh
+set -e
+proof=work/bell-proof
+mkdir -p work/bell-memory
+for route in crew steel retreat reserve early decline return
+do
+  start="$proof/verification/case-$route/from-start"
+  for variant in release sanitize
+  do
+    out="work/bell-memory/$route-$variant"
+    UBSAN_OPTIONS=halt_on_error=1 ASAN_OPTIONS=detect_leaks=1 \
+      /usr/bin/time -f '%M KiB %e s' -o "$out.time" "build/$variant/btech-headless" \
+      --project "$proof/game" --data "Original DOS" --dialogue-data work/talk-data.bin \
+      --combat-data work/combat-data.bin --world-data work/world-data.bin \
+      --replay "$start/replay.actions" --frame "$out.ppm" --save "$out.btp" \
+      --save-file "$out-slot.btp" > "$out.json"
+    cmp "$start/final.ppm" "$out.ppm"
+    cmp "$start"/final-*.btp "$out.btp"
+  done
+  cmp "work/bell-memory/$route-release.json" "work/bell-memory/$route-sanitize.json"
+done
+```
+
+The [recipe](../examples/authoring/bell-run/recipe.json) reproduced revision
+`228ef43d5405dc531ec07b1248cdf806546a4c30d911e9ef8e37ff5fa5ba78ff`
+and fingerprint
+`648f31981a3339aeb513f85814eb63791b44437f5c0101989327fc7fdd64b791`.
+All 847 compared steps and nine checkpoints passed. The seven cases
+took 9.36 seconds in comparison mode. The focused pair took 1.97 seconds.
+SDL matched 20,799 inputs plus five idle ticks per run. Wine matched
+213 captures across fourteen runs. The separately unpacked Windows
+headless player also matched the seven final saves and frames.
+
+### Clean installation and archive identity
+
+Use a clean checkout with the built binaries. Each kit and archive needs
+an unused path. The two runs shared the same binaries, dependencies and
+compression tools. Compiler reproducibility across hosts remains untested.
+
+```sh
+set -e
+for build in A B
+do
+  for platform in windows linux
+  do
+    python3 tools/delivery.py --platform "$platform" --archive \
+      --output "work/$build/Construction Kit-$platform"
+  done
+done
+cmp "work/A/Construction Kit-linux.tar.gz" "work/B/Construction Kit-linux.tar.gz"
+cmp "work/A/Construction Kit-windows.zip" "work/B/Construction Kit-windows.zip"
+mkdir work/installed
+tar -xzf "work/A/Construction Kit-linux.tar.gz" -C work/installed
+python3 -m zipfile -e "work/A/Construction Kit-windows.zip" work/installed
+python3 tools/native_smoke.py --delivery-only "$PWD/work/installed/Construction Kit-linux" \
+  --delivery-data "$PWD/Original DOS" --delivery-output "$PWD/work/install-proof"
+```
+
+The tested archives in `work/b11/A/` were built from `30ab20c`, before
+the additional test and documentation commits.
+
+| Kit | Files excluding inventory | SHA-256 of both archives |
+| --- | ---: | --- |
+| Linux | 2,534 | `9bc3002efd6e17a111c9534935e118475c72b6b59b5f14351a94054f0751dda3` |
+| Windows | 1,324 | `30fda255458c9370452644a35496a5c5a0500456c56facbe7f91b8bc1efed1cd` |
+
+All five Linux installation checks used the delivered Python, Tk and
+SDL on a private display, outside the checkout. The Bell Run used the
+separate DOS copy and generated fresh caches. The Windows kit requires
+Python with Tk and Pillow for the editor. **UNKNOWN** on a native Windows
+desktop. See [desktop acceptance](CONSTRUCTION_KIT_DELIVERY.md#native-windows-acceptance-sequence).
+
+Private evidence under `work/b11/` includes build and test logs,
+`python-final.log`, `bell-final.log`, `profile.log`, `installed.log`,
+`installed-proof/evidence.json`, `slots.log` and
+`clean/work/b11-proof/verification/report.json`. The local `old.py`
+driver used copies of the owner's slots. `installed.py` exercised the
+unpacked Windows player. Temporary player slot copies and redundant
+builds were removed after the audit. The tested archives and the
+unpacked players remain. All 97 recorded save paths and the three Last
+Beacon files retained their entry hashes. All 1,287 reference entries
+matched the entry snapshot. The historical check still reports only
+the pre-existing changes at `UnBattletech/.git` and `UnBattletech/.git/config`.
+
 ## M6 Batch 10
 
 **VERIFIED for the two recorded journeys.** Local commit `d033669` includes

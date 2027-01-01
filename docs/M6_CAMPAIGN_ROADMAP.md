@@ -1,6 +1,6 @@
 # M6 campaign architecture and production roadmap
 
-**Batches 1–10 delivered on 2027-01-01.** Runtime 0.6.0 supports
+**Batches 1–11 reviewed on 2027-01-01.** Runtime 0.6.0 supports
 continuous 1,024 × 1,024 worlds, walkable settlements and independent
 exploration history. New campaigns can use the CHI presentation and combat
 engine with their own story and content. Try [The Last Freight](LIVING_WORLDS.md)
@@ -39,7 +39,7 @@ status and a proposed next action at every batch handoff.
 | 8 | M6h automated testing and M6i narrative editor | Sol 6.2 | XHigh | Complete for the route trial |
 | 9 | M6j demonstration campaign | Astra 6.3 | Max | Complete for The Bell Run |
 | 10 | Visual gameplay acceptance | Terra 6.1 | XHigh | Recorded runs complete, human review open |
-| 11 | Independent architecture and compatibility audit | Astra 6.3 | Max | Next |
+| 11 | Independent architecture and compatibility audit | Astra 6.3 | Max | Local audit complete, native Windows and independent sign-off open |
 
 When splitting batches, use the following assignments. Reviews are recommendations.
 The automated checks in Batch 1 do not constitute an independent model review.
@@ -301,13 +301,25 @@ before victory. The [acceptance record](TESTING.md#m6-batch-10) distinguishes
 frame and timing checks from outstanding first-time human navigation,
 listening and difficulty review. Keep all captures private.
 
-## Work after Batch 10
+## Batch 11. Architecture and compatibility audit
 
-**Batch 11.** Independently review file formats, memory, simulation determinism,
-version gates, migration, ownership, private asset handling, regression evidence
-and reproducibility. Rebuild Linux and Windows, check an actual Windows desktop
-when available, verify old saves in their original profiles and exercise the
-new game from a clean user installation.
+**VERIFIED locally.** [The audit](M6_COMPATIBILITY_AUDIT.md) covers
+clean builds, save and format boundaries, memory, repeatable play, package
+ownership and installation. Linux and Windows under Wine passed the route
+checks. Native Windows desktop acceptance and a separate reviewer's sign-off
+remain open. The [commands and evidence](TESTING.md#m6-batch-11) include
+the historical comparison and both archive hashes.
+
+## Proposed next step
+
+Use **Astra 6.3 Max** to cost the first campaign chapter against the shared
+definition limits before committing to a world full of districts. Count
+people, separate shop inventories, regions, contracts, groups and hooks.
+Build one playable district and its destination on the second planet. Run
+two different contracts through both, revisit a changed town, reload on
+each planet and compare the final saves with uninterrupted play. Have a
+first-time player try the route without hints. Expand only the limits
+that the chapter and the full campaign outline actually require.
 
 ## Handoff after every batch
 
