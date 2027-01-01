@@ -29,7 +29,8 @@ def parser():
         if name=='coverage':
             s.add_argument('--suite',type=Path,required=True);s.add_argument('--report',type=Path);s.add_argument('--output',type=Path,required=True)
         if name=='inspect':
-            s.add_argument('--query',default='summary',choices=['summary','objects','object','usages','map','routes','inventory'])
+            s.add_argument('--query',default='summary',choices=['summary','objects','object','usages','map','routes','inventory','context','region'])
+            s.add_argument('--expected-revision',help='Fail if this page belongs to a different snapshot.')
             s.add_argument('--collection');s.add_argument('--id');s.add_argument('--offset',type=int,default=0);s.add_argument('--limit',type=int,default=30)
             s.add_argument('--rect',type=int,nargs=4,metavar=('X','Y','WIDTH','HEIGHT'))
         if name in ('catalogue','contact-sheet','animation'):
@@ -297,6 +298,8 @@ def dispatch(args):
         from authoring_visuals import world_svg
         return world_svg(doc,args.world,args.output,{'data':str(args.data)} if args.data else {},args.rect)
     if args.command=='inspect':
+        if args.expected_revision and args.expected_revision != revision(doc):
+            raise AuthoringError('revision.conflict','The project changed. Inspect a fresh snapshot before paging.')
         data=summary(doc,args.validator) if args.query=='summary' else query(doc,args.query,args.collection,args.id,args.offset,args.limit,args.rect)
         doc.unchanged_on_disk()
         return dict(api_version=API_VERSION,status='ok',revision=revision(doc),data=data)

@@ -21,6 +21,7 @@ def capabilities(tool):
         operations=OPERATIONS, features=dict(transactional_batches=True,expected_revision=True,dry_run=True,
         persisted_requests=True,gui_undo=True,live_remote_session=False,live_local_session=True,protected_regions=True,
         change_review=True,partial_change_groups=True,named_protection_overrides=True,shared_construction_library=True,
+        region_queries=True,object_context=True,revision_paging=True,
         native_chi_spatial=True,native_chi_presentation=True,native_chi_bld_sources=True,native_chi_event_bridge=True,native_chi_reconstruction_recipes=True,
         mission_regions=True,living_world='living_world' in runtime,campaign_progress='campaign_progress' in runtime,
         typed_mission_variables=True,explicit_objective_states=True,compound_conditions=True,
@@ -119,7 +120,7 @@ def summary(doc, tool, include_profile=True):
         native_bld=dict(source=doc.manifest.get('chi_scripts'),programs=26,instructions_per_program=2048,program_bytes=9000,
             operations=['bld.enable','bld.update','bld.insert','bld.remove'],service_parameters=doc.manifest.get('chi_services'),mission_settings=doc.manifest.get('chi_missions')) if doc.manifest.get('chi_edition') or doc.manifest.get('requires')=='chi-local-dos-1.03' else None,
         native_quests=quest_summary(doc),
-        queries=['objects','object','usages','map','routes','inventory'])
+        queries=['objects','object','usages','map','routes','inventory','context','region'])
 
 
 def quest_summary(doc):
@@ -182,6 +183,9 @@ def compact(value):
 
 def query(doc, kind, collection=None, identity=None, offset=0, limit=30, rect=None):
     if not 1<=limit<=100 or offset<0:raise AuthoringError('query.bounds','Use limit 1..100 and a nonnegative offset.')
+    if kind in ('context','region'):
+        from authoring_context import inspect
+        return inspect(doc,kind,collection,identity,rect,offset,limit)
     if kind in ('objects','object'):
         values=records(doc,collection)
         if kind=='object':return compact(find(values,identity)[1])

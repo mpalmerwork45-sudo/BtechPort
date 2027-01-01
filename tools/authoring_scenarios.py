@@ -166,6 +166,18 @@ def run(document, scenario, output, runner, settings=None, cancelled=lambda:Fals
     failure_code=navigation.get('code')
     if not failure_code or failure_code=='route.passed':failure_code='scenario.failed'
     if initial is not None and not records:failure_code='checkpoint.invalid'
+    failed_step=next((r['step'] for r in records if r.get('ok') is False),None)
+    field_path='$.checkpoint' if failure_code=='checkpoint.invalid' else '$.steps'
+    identity=final.get('state',{}).get('event')
+    if failed_step and 1<=failed_step<=len(scenario['steps']):
+        # Native steps count from one. JSON paths count from zero. A blocked
+        # walk belongs to its requested target, even before a single input.
+        step=scenario['steps'][failed_step-1]
+        field_path=f'$.steps[{failed_step-1}]'
+        if step['op']=='walk':
+            kind=next(key for key in ('entrance','map','world') if key in step)
+            identity=step[kind]
+            field_path+='.'+kind
     initial_state=next((r['state'] for r in records if r.get('initial')),None)
     setup.update(initial_state=initial_state,start_tick=final.get('start_tick'),start_rng=final.get('start_rng'))
     report=dict(api_version=API_VERSION,status='passed' if passed else 'cancelled' if was_cancelled else 'failed',project_id=document.manifest['package_id'],
@@ -179,10 +191,10 @@ def run(document, scenario, output, runner, settings=None, cancelled=lambda:Fals
                 artifacts=[dict(path=str(p),bytes=p.stat().st_size) for p in sorted(output.iterdir()) if p.is_file()],
                 reproduction=dict(scenario=str(source),original_command=command,cwd=str(output),requires_new_output_directory=True,
                     load=str(output/'initial.btp') if initial is not None else None,
-                    failed_step=next((r['step'] for r in records if r.get('ok') is False),None),replay=str(output/'replay.actions')),
+                    failed_step=failed_step,replay=str(output/'replay.actions')),
                 diagnostics=[] if passed else [dict(code='job.cancelled' if was_cancelled else 'scenario.timeout' if timeout else failure_code,severity='error',
-                    message=message or 'Scenario runner failed; inspect stderr.txt.',field_path='$.checkpoint' if failure_code=='checkpoint.invalid' else '$.steps',
-                    object_id=final.get('state',{}).get('event'),location=where)])
+                    message=message or 'Scenario runner failed; inspect stderr.txt.',field_path=field_path,
+                    object_id=identity,location=where)])
     (output/'report.json').write_bytes(encoded(report))
     # Console response stays compact. Full per-step evidence is in the report.
     return dict(api_version=API_VERSION,status=report['status'],revision=base,report=str(output/'report.json'),
