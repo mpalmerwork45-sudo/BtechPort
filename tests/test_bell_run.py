@@ -1,7 +1,9 @@
 """Exercise the shipping recipe, retained editable copy and actual player frames."""
 
 import copy
+import json
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -114,6 +116,60 @@ class BellRun(unittest.TestCase):
         self.assertEqual(result["status"], "failed")
         self.assertEqual({d["field_path"] for d in result["diagnostics"]}, {"settings." + k for k in SETTINGS})
         self.assertFalse((self.output / "reproduction").exists())
+
+    @unittest.skipIf(dependencies(SETTINGS), "Supply the local CHI data and prepared caches for gameplay")
+    def test_manual_detour_and_presentation(self):
+        from PIL import Image
+
+        # The detour misses the packet office to the west, then corrects
+        # east. No scene setup, state writes or battle policy helpers.
+        groups = read_json(ROOT / "tests/fixtures/bell-manual.json")
+        actions = [key for key, count in groups for _ in range(count)]
+        replay = self.root / "manual.actions"
+        frame = self.root / "manual.ppm"
+        cmd = [binary("btech-headless"), "--project", self.output / "game", "--replay", replay,
+               "--frame", frame, "--save-file", self.root / "manual.btp"]
+        for key, value in SETTINGS.items():
+            cmd.extend(["--" + key, value])
+
+        def capture(length, *extra):
+            replay.write_text("\n".join(actions[:length] + list(extra)) + "\n")
+            subprocess.run(cmd, capture_output=True, check=True, timeout=20)
+            with Image.open(frame) as image:
+                return image.copy()
+
+        yes = capture(142)
+        no = capture(142, "right")
+        self.assertGreater(len(yes.crop((104, 0, 320, 72)).getcolors()), 6)
+        self.assertEqual(yes.crop((104, 128, 320, 200)).tobytes(), no.crop((104, 128, 320, 200)).tobytes())
+        yellow = (255, 255, 85)
+        self.assertEqual(yes.getpixel((135, 103)), yellow)
+        self.assertEqual(no.getpixel((159, 103)), yellow)
+        self.assertNotEqual(no.getpixel((135, 103)), yellow)
+        # The first visible objective is complete, the third is active.
+        # Read the 3 in "3/5" using the 3 from the earlier "1/3" as a
+        # font sample, so a journal that always opens at page one fails.
+        early = capture(8, "menu", "up", "up", "accept")
+        journal = capture(479)
+        first = capture(479, "left", "left")
+        self.assertEqual(journal.crop((112, 8, 120, 16)).tobytes(), early.crop((128, 8, 136, 16)).tobytes())
+        self.assertEqual(first.crop((112, 8, 120, 16)).tobytes(), early.crop((112, 8, 120, 16)).tobytes())
+
+        replay.write_text("\n".join(actions) + "\n")
+        result = subprocess.run(cmd + ["--trace"], capture_output=True, check=True, timeout=30)
+        rows = [json.loads(line) for line in result.stdout.splitlines()]
+        self.assertEqual(len(rows), 2611)
+        self.assertEqual(rows[140]["mode"], "local-exploration")
+        self.assertEqual(rows[142]["authored_event"]["phase"], 1)
+        self.assertEqual(rows[500]["combat"]["goal"], [1, 0, 41, 27])
+        self.assertFalse(any(r["combat"]["automatic"] for r in rows))
+        self.assertEqual(max(r["combat"]["round"] for r in rows), 7)
+        self.assertEqual(max(r["audio"]["effects"] for r in rows), 1)
+        self.assertEqual([rows[n]["audio"]["effect"] for n in (510, 540)], [2, 4])
+        self.assertFalse(any(r["audio"]["effects"] for r in rows[2574:]))
+        self.assertEqual(rows[-1]["mode"], "local-exploration")
+        self.assertEqual(rows[-1]["credits"], 3200)
+        self.assertEqual(rows[-1]["authored_event"]["objectives"]["bell:defend"], "complete")
 
     @unittest.skipIf(dependencies(SETTINGS), "Supply the local CHI data and prepared caches for gameplay")
     def test_player_routes_and_return_landmarks(self):

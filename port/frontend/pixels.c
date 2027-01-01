@@ -1564,12 +1564,7 @@ static void event_panel(const BtpResources *r,const BtpState *s,uint32_t f[BTP_P
             f[(8+i/88u)*320+8+i%88u]=btp_palette[sprite_palette[color]];
         }
     }
-    if (v->phase==BTP_EVENT_ENTRY) {
-        const BtpSceneEntrance *door=&a->maps[v->origin_map].entrances[v->origin_entry];
-        text(r,f,112,16,"Enter",15);text(r,f,112,32,door->name,15);
-        rectangle(f,v->selected ? 160 : 112,56,v->selected ? 16 : 24,8,14);
-        text(r,f,112,56,"Yes",v->selected ? 15u : 0u);text(r,f,160,56,"No",v->selected ? 0u : 15u);
-    } else if (v->phase==BTP_EVENT_COMPLETE) {
+    if (v->phase==BTP_EVENT_COMPLETE) {
         text(r,f,112,32,"The End",14);text(r,f,112,56,"Press any key to exit.",15);
     } else if (v->phase==BTP_EVENT_FAULT) {
         const char *message="Event stopped: command limit or party placement failure. Escape returns to the map.";
@@ -1591,7 +1586,10 @@ void btp_render(const BtpResources *r, const BtpState *s, int debug, uint32_t f[
 {
     if (btp_art_picture(r,s,f)) return;
     if (r->project && r->project->independent.loaded) { btp_independent_render(r,s,f);return; }
-    if ((s->mode==BTP_EVENT || s->mode==BTP_ENDING) && s->event.enabled && !s->cutscene.active) { event_panel(r,s,f);return; }
+    /* Keep the approach visible while deciding. Authored entrances store
+       the pending door separately from the native map's place table. */
+    int door_prompt=s->mode==BTP_EVENT && s->event.enabled && s->event.phase==BTP_EVENT_ENTRY;
+    if (!door_prompt && (s->mode==BTP_EVENT || s->mode==BTP_ENDING) && s->event.enabled && !s->cutscene.active) { event_panel(r,s,f);return; }
     if (s->mode==BTP_ACTIONS && s->campaign.ui==BTP_MENU_MAP) {
         btp_world_preview(r,s,f);return;
     }
@@ -1681,7 +1679,7 @@ void btp_render(const BtpResources *r, const BtpState *s, int debug, uint32_t f[
     int tile_top=camera_y>=0 ? camera_y/16 : (camera_y-15)/16;
     if (scene) for (int row=0;row<14;++row) for (int col=0;col<15;++col)
         view[row*15+col]=btp_living_tile(btp_adventure(r),s,scene,left+col,tile_top+row);
-    int outdoors=s->mode==BTP_EXPLORE || s->mode==BTP_ENTRY || s->mode==BTP_MISSION ||
+    int outdoors=door_prompt || s->mode==BTP_EXPLORE || s->mode==BTP_ENTRY || s->mode==BTP_MISSION ||
         s->mode==BTP_YARD || s->mode==BTP_ACTIONS || s->mode==BTP_CACHE || s->mode==BTP_ENCOUNTER || s->mode==BTP_GAME_OVER;
     for (int y = 0; y < 200; ++y)
         for (int x = 0; x < 320; ++x) {
@@ -1883,7 +1881,7 @@ void btp_render(const BtpResources *r, const BtpState *s, int debug, uint32_t f[
     if (!s->cutscene.active) for (unsigned i=0;i<10;++i) if (s->late.travel[i])
         text(r,f,8,8+(int)i*8,directions[s->late.travel[i]-1u],15);
     /* The original status fields use these positions. */
-    if (!(s->entry_slot == 0 && s->mode >= BTP_BUILDING) || s->aftermath.phase==7) {
+    if (door_prompt || !(s->entry_slot == 0 && s->mode >= BTP_BUILDING) || s->aftermath.phase==7) {
         /* Transparent glyphs would leave "on" after a short name like Kel.
            A CHI import can have quests loaded while still playing the
            native campaign, before its party exists. Keep Jason there. */
@@ -1963,13 +1961,20 @@ void btp_render(const BtpResources *r, const BtpState *s, int debug, uint32_t f[
         story_panel(r, s, f);
     } else if (s->mode==BTP_ENDING) {
         rectangle(f,104,0,216,200,0);story_panel(r,s,f);
-    } else if (s->mode == BTP_ENTRY) {
-        rectangle(f, 104, 73, 216, 55, 7); rectangle(f, 108, 77, 208, 46, 0);
-        char question[48]; snprintf(question,sizeof question,"%s?",place);
+    } else if (s->mode == BTP_ENTRY || door_prompt) {
+        const char *name=place;
+        unsigned no=s->entry_selected;
+        if (door_prompt) {
+            const BtpEventState *v=&s->event;
+            name=btp_adventure(r)->maps[v->origin_map].entrances[v->origin_entry].name;
+            no=v->selected;
+        }
+        rectangle(f,104,73,216,55,7);rectangle(f,108,77,208,46,0);
+        char question[48];snprintf(question,sizeof question,"%s?",name);
         text(r,f,112,80,"Will you enter the",15);text(r,f,112,88,question,15);
-        if (s->entry_selected==0) rectangle(f,112,96,24,8,14);else rectangle(f,144,96,16,8,14);
-        text(r,f,112,96,"Yes",s->entry_selected==0 ? 0u : 15u);
-        text(r,f,144,96,"No",s->entry_selected==1 ? 0u : 15u);
+        rectangle(f,no ? 144 : 112,96,no ? 16 : 24,8,14);
+        text(r,f,112,96,"Yes",no ? 15u : 0u);
+        text(r,f,144,96,"No",no ? 0u : 15u);
     } else if (debug) {
         snprintf(line, sizeof line, "GATE %u", s->gate); text(r,f, 8, 166, line, 14);
         snprintf(line, sizeof line, "TICK %u", s->tick); text(r,f, 8, 178, line, 14);
@@ -2292,7 +2297,7 @@ void btp_render(const BtpResources *r, const BtpState *s, int debug, uint32_t f[
     if (s->mode == BTP_BUILDING || s->mode==BTP_ENDING || s->mode == BTP_SCRIPT_FAULT ||
         (s->mode == BTP_QUIZ && s->quiz.phase != BTP_QUIZ_QUESTION) || (s->cutscene.active && s->cutscene.active!=3))
         border_panel(r,f,104,0,216,200,0);
-    else if (s->mode == BTP_ENTRY) border_panel(r,f,104,72,216,56,0);
+    else if (s->mode == BTP_ENTRY || door_prompt) border_panel(r,f,104,72,216,56,0);
     else if (s->mode == BTP_MISSION && s->mission.phase != BTP_MISSION_DRIVE && s->mission.phase != BTP_MISSION_RESULT && s->mission.phase!=BTP_MISSION_RETURN)
         border_panel(r,f,104,72,216,64,0);
     if (s->mode==BTP_GAME_OVER) {

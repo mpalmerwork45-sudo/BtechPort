@@ -6,6 +6,7 @@
 #include "core/world.h"
 #include "core/roster_game.h"
 #include "core/events.h"
+#include "core/mission_state.h"
 #include "core/contracts.h"
 #include <string.h>
 #include <stdlib.h>
@@ -263,7 +264,18 @@ void btp_menu_input(BtpState *s,const BtpResources *r,BtpAction a)
             btp_service_heal(s,r,0,1);page(s,BTP_MENU_MESSAGE,0);s->menu.notice=3;break;
         case 5:page(s,BTP_MENU_LOAD,s->menu.slot);break;
         case 6:page(s,BTP_MENU_SAVE,s->menu.slot);break;
-        case 8:c->member=0;page(s,BTP_MENU_JOURNAL,0);break;
+        case 8: {
+            /* Open on the first live assignment. Keep page numbers and
+               saved positions stable, skipping undiscovered objectives. */
+            const BtpAdventure *adventure=btp_adventure(r);
+            c->member=0;
+            for (unsigned i=0,visible=0;adventure && i<adventure->objective_count;++i) {
+                unsigned status=btp_objective_state(s,adventure,i);
+                if (status==BTP_OBJECTIVE_ACTIVE) { c->member=(uint8_t)visible;break; }
+                if (status!=BTP_OBJECTIVE_INACTIVE) ++visible;
+            }
+            page(s,BTP_MENU_JOURNAL,0);break;
+        }
         case 7:
             s->menu.map_x=s->story_flags[4] ? c->world_x : (uint16_t)(btp_citadel_origin(s,0)+s->x_half);
             s->menu.map_y=s->story_flags[4] ? c->world_y : (uint16_t)(btp_citadel_origin(s,1)+s->y_half);
