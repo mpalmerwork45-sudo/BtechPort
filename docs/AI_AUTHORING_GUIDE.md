@@ -14,6 +14,12 @@ with a scenario. A preview samples minute zero before startup events.
 See [Living worlds](LIVING_WORLDS.md#authoring-and-replay) for the
 collections, clock rules, save boundary and assertion examples.
 
+For contracts, repeatable reserves and named convoy outcomes, check
+`runtime.campaign_progress`. Use the revisioned operations on
+`contracts` and `tactical_units`. Test hand-in and withdrawal with
+checkpoints and test that a blocked wave leaves its stock intact.
+[Commands, scenario assertions and bounds](CAMPAIGN_PROGRESS.md)
+
 For 0.3.0, run `python3 tools/author.py capabilities` and check
 `runtime.gameplay` and `chi_reference`. Inspect a project with
 `python3 tools/author.py inspect examples/battletech-demo`. Read

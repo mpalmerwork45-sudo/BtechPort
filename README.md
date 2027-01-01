@@ -250,6 +250,11 @@ planets with timed journeys. [Play or edit The Last Freight](docs/LIVING_WORLDS.
 to try a moving train, a breachable wall and a lift with a finite reserve.
 Keep the old package for existing saves before adding these features.
 
+**Contracts and tactical encounters** are available in runtime 0.6.0.
+Build jobs with loaned units, damage charges, evidence and one-time
+settlement. In combat, use repeatable waves, named escorts and repairable
+emplacements. Try the independent [Copper Line campaign](docs/CAMPAIGN_PROGRESS.md).
+
 The [shared authoring format and project loader](docs/M5_AUTHORING_PROJECTS.md)
 now support editable CHI-dependent projects, up to 256 mech definitions, custom
 weapon statistics, explicit portrait assets and separate package-bound saves.

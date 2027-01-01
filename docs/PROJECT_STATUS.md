@@ -1,5 +1,18 @@
 # Project status — 2027-01-01
 
+## M6 Batch 5
+
+**VERIFIED in source build 0.6.0.** Copper Line links a paid contract,
+loaned chassis, settlement fees and evidence to a two-road convoy battle.
+Finite reinforcements fill the same slots through seven waves. Repairable
+emplacements, named convoy outcomes and contract receipts survive saves.
+Recruiting Ivo opens a separate recovery route after retreat.
+The editor supports both progression records and the command graph.
+[Play and edit Copper Line](CAMPAIGN_PROGRESS.md)
+
+Batch 6 begins with a reproducible district recipe and a scoped correction
+to a failed route. [Roadmap and model handoff](M6_CAMPAIGN_ROADMAP.md)
+
 ## M6 Batch 4
 
 **VERIFIED in source build 0.5.0.** [The Last Freight](LIVING_WORLDS.md)
@@ -10,10 +23,6 @@ remaining reserve stock survive save, withdrawal and interplanetary travel.
 The Construction Kit and command-line authoring tools support these v4
 features. Existing campaigns retain their previous save formats.
 See [reproduction and limits](TESTING.md#m6-batch-4).
-
-Batch 5 starts with a paid contract that settles only once. It also needs
-a tactical prototype with more reserve units than live slots.
-See the [roadmap and model handoff](M6_CAMPAIGN_ROADMAP.md).
 
 ## M6 Batch 3
 

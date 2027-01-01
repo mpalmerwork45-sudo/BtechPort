@@ -1,10 +1,11 @@
 # M6 campaign architecture and production roadmap
 
-**Batches 1–4 delivered on 2027-01-01.** Runtime 0.5.0 supports
+**Batches 1–5 delivered on 2027-01-01.** Runtime 0.6.0 supports
 continuous 1,024 × 1,024 worlds, walkable settlements and independent
 exploration history. New campaigns can use the CHI presentation and combat
 engine with their own story and content. Try [The Last Freight](LIVING_WORLDS.md)
 for persistent terrain, scheduled actors and timed travel between planets.
+Try [Copper Line](CAMPAIGN_PROGRESS.md) for a paid contract and two convoy routes.
 
 Use [Campaign rules](CAMPAIGN_RULES.md) to inspect or change a project,
 the [CHI style guide](CHI_STYLE_GUIDE.md) to prepare references, and
@@ -25,8 +26,8 @@ status and a proposed next action at every batch handoff.
 | 2 | M6a capacity and M6b world editor | Sol 6.2 | XHigh | Complete |
 | 3 | Inspect world editing and terrain visually | Terra 6.1 | XHigh | Complete for the trial |
 | 4 | M6c geography and M6d living worlds | Astra 6.3 | Max | Complete for the prototype |
-| 5 | M6e reusable RPG systems and tactical prototype | Sol 6.2 | XHigh | Next |
-| 6 | M6f AI production tools | Astra 6.3 | Max | Planned |
+| 5 | M6e reusable RPG systems and tactical prototype | Sol 6.2 | XHigh | Complete for the prototype |
+| 6 | M6f AI production tools | Astra 6.3 | Max | Next |
 | 7 | M6g visual inspection tools | Terra 6.1 | XHigh | Planned |
 | 8 | M6h automated testing and M6i narrative editor | Sol 6.2 | XHigh | Planned |
 | 9 | M6j demonstration campaign | Astra 6.3 | Max | Planned |
@@ -192,32 +193,35 @@ one-tile footprint and a loop of stops. A reserve persists as a count.
 The live combat slot limit and the per-battle unit lifecycle remain in place.
 The clock scale and the scripted two-round encounter are test design choices.
 
-## Work after Batch 4
+## Batch 5. Reusable RPG and tactical systems
 
-### Batch 5. Reusable RPG and tactical systems
+**VERIFIED.** In Copper Line the player gets a license, pays an entry fee,
+borrows a Mallet, completes the escort objective, presents evidence and
+returns the loan. Settlement deducts 85 C-bills and a 40 C-bill damage
+charge from 1,800 gross pay. Reloads before and after hand-in reproduce the
+same receipt, and the second hand-in pays zero. The backup rescue recruits
+Ivo for a fee and obtains the manifest after retreat. Tests also exercise
+insufficient funds, payoff and unsuccessful deployment.
 
-**First acceptance test.** Accept a paid contract, borrow a unit, complete
-an objective, settle damage charges and collect payment once. Reload before
-and after hand-in and prove that a repeated hand-in cannot pay twice.
+**VERIFIED.** Four groups use five non-party slots. A 14-unit reserve
+provides seven successive waves of two. The northern and southern carriers
+reach their waypoints independently. In a separate ambush test, only the
+northern carrier delivers and only its relationship reward is posted.
+A disabled battery takes three rounds to restore, can be disabled again,
+and waits for moving cover to clear the restoration tile. Retreat preserves
+remaining stock, repair work, named outcomes and the condition of withdrawn
+units. The same gameplay paths can be reloaded between waves or during repair.
+[Reproduction and measured checks](TESTING.md#m6-batch-5)
 
-**M6e.** Define contracts, earnings and deductions, debt, licenses, temporary
-loans, ownership, damage-based fees, recruitment, relationships, evidence,
-recovery and aftermath through shared commands and conditions. Give each
-operation a cost, preconditions, outcome and idempotent completion. Test
-rounding, a failed or repeated hand-in and an alternate rescue.
+**Scope.** Copper Line has one map, 53 event nodes, one contract, three
+named combat units, four groups and six hooks. Save v56 applies to opt-in
+v4 games. Contracts use existing objectives, evidence flags and relationship
+counters. There are still 12 non-party slots per tactical encounter.
+Run a longer siege and economy balance test in the demonstration campaign.
 
-Budget a separate combat prototype within this batch. The [current encounter
-adapter](../port/data/adventure.c) allows 12 **non-party units in total**,
-including friendlies, neutrals and undeployed reserves. Hook routes prohibit
-services and retreat resets local units. Extend Batch 4's finite stock
-to a demonstration with more reserve units than live slots, multiple
-waves in one battle, reusable disabled emplacements, moving cover,
-repairing a single unavailable unit over several rounds, two independently
-protected convoy routes and consequences per survivor. Resolve exhausted,
-blocked, retreat and interrupted-save cases. Split this work into additional
-increments if needed before claiming a full siege is feasible in production.
+## Work after Batch 5
 
-### Batches 6 and 7. Production and visual inspection tools
+### Batch 6. Production tools
 
 **M6f.** Extend the revisioned authoring API with stable region and object
 queries, shared map layouts, reusable encounter templates, narrative facts,
@@ -225,6 +229,13 @@ contract chains and scenario generation. Keep batches small enough to
 review and undo. A headless agent should build one district from a recipe,
 find relevant references, preview changes, fix a failing route by ID, and
 reproduce the same package from clean inputs without overwriting hand edits.
+
+**First acceptance test.** Give an agent a world, a district recipe and a
+protected hand-edited area. It builds the district, finds a failed route
+by object ID, makes a scoped correction and reproduces the project from
+the retained inputs. The editor can inspect and undo the approved change.
+
+### Batch 7. Visual inspection tools
 
 **M6g.** Add camera and animation captures at declared checkpoints, comparison
 of a map with its runtime view, overlays for movement and collision,

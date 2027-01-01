@@ -1,5 +1,97 @@
 # Build, verification and original oracle — 2027-01-01
 
+## M6 Batch 5
+
+Local commits `266842a` and `e72ed93` implement contracts, named unit state,
+repeatable waves and the authoring tools. `b580a0a` adds the journal and
+loan protection in crew assignment. `7b0c1a8` and `f49213b` extend the
+tests and payoff range. Use fresh output directories.
+[Copper Line play and authoring guide](CAMPAIGN_PROGRESS.md)
+
+```sh
+./scripts/build.sh
+python3 tests/test_campaign_progress.py
+python3 tests/test_living_world.py
+python3 tools/convoy_demo.py --output work/copper-check
+python3 tools/author.py inspect work/copper-check/source
+env PATH="$PWD/local-deps/xvfb/usr/bin:$PATH" \
+    xvfb-run -a -s '-screen 0 1440x940x24 -nolisten tcp' \
+    python3 tools/editor_campaign_progress_smoke.py --output work/copper-editor
+```
+
+**VERIFIED.** The 72-step crossing takes 615 logical ticks. A 500 C-bill
+balance becomes 375 on acceptance. A repeat acceptance is harmless and
+hand-in before delivery is rejected. In the 12-round battle defenders
+defeat seven waves of two scouts. The first two rounds run with the
+battery disabled. Repair completes in round 3. A second fault in round
+6 starts another repair. A scheduled wagon occupies the battery anchor
+in rounds 8 and 9. The battery returns after the wagon clears it in
+round 10. Mica arrives in round 3 and Sable in round 6.
+
+The loan has 146 maximum armour points and 96 structure points. It
+returns with four missing armour points. The agreed 2,400 C-bill maximum
+gives a 40 C-bill damage charge after rounding up. The final 2,050 C-bill
+balance includes 1,800 gross pay, a 125 entry fee, an 85 deduction and
+40 for damage. A second hand-in pays nothing. See
+`crossing/step-071.png` for the account and `crossing/events.jsonl`
+for the dated wave and repair records.
+
+**VERIFIED.** The 49-step retreat and rescue takes 196 ticks. Both
+carriers withdraw, two reserve units stay spent, and repair retains all
+three rounds. Ivo joins for 75 C-bills and recovers the manifest at the
+tow camp. Payment leaves 2,015 C-bills and returns the undamaged loan.
+An additional live ambush test destroys Sable while Mica arrives.
+Only Mica's relationship credit is paid. A separate retreat test loads
+the save and re-enters the encounter, comparing both carriers' saved
+positions and damage with the new live records.
+
+**VERIFIED.** Seven checkpoint continuations in fresh Linux processes
+match the final save bytes. Both complete routes on the Windows player
+under Wine match results, the five intermediate frames, both final frames,
+seven checkpoint files and both final saves. Both Linux SDL routes
+also match headless playback of their recordings, including the five
+trailing idle ticks. The ordinary player loads the pre-payment checkpoint
+and reproduces the final receipt from the rest of the key recording.
+The editor test edits terms, updates a named unit,
+round-trips wave and event forms, uses Undo and Redo, rebuilds the
+reopened source and reruns both routes.
+
+```sh
+ctest --test-dir build -j 2 --output-on-failure
+./scripts/build-windows.sh
+python3 tools/windows_check.py --ctest -j 2
+python3 tools/convoy_demo.py --windows --output work/copper-line-b5
+python3 tools/chi_fidelity.py check --scenes-only
+./scripts/test-sanitize.sh --core-only
+python3 -m unittest discover -s tests -p 'test_*.py'
+```
+
+To replay with the instrumented author runner, build with the sanitizer
+script and use a fresh directory.
+
+```sh
+env PYTHONPATH=tools python3 - <<'PY'
+from pathlib import Path
+import convoy_demo as demo
+out = Path("work/copper-sanitized")
+out.mkdir()
+demo.RUNNER = demo.ROOT / "build/sanitize/btp-author-playtest"
+print(demo.verify(demo.make_game(out), out))
+PY
+```
+
+**Bounds and compatibility.** All 95 native regression tests pass on
+Linux, Windows under Wine and with sanitizers. The instrumented author
+runner completes both routes and all seven checkpoint continuations.
+The twelve focused tests exercise rejected
+hand-in, payoff with and without funds, loan resale protection, blocked
+whole-wave deployment, named unit re-entry, corrupt receipts, an earned
+rescue and the transaction API. Batch 4's ten v55 tests and the 48 frozen
+CHI scene checks pass. The reference guard matched 1,287 entries at batch
+entry. The historical guard retains its two pre-existing
+`UnBattletech/.git` metadata differences. Native Windows desktop
+behaviour and the balance of a full campaign siege remain **UNKNOWN**.
+
 ## M6 Batch 4
 
 The [living world guide](LIVING_WORLDS.md) has the player command and editor
