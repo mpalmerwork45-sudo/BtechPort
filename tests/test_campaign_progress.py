@@ -226,6 +226,77 @@ class CampaignProgress(unittest.TestCase):
         result = self.passes(steps)
         self.assertEqual(result["combat_round"], 6)  # Second repair cycle after re-entry.
 
+    def test_returning_escorts_keep_positions_and_condition(self):
+        hook = self.draft["combat_hooks"][-1]
+        hook.update(event="copper:withdraw-test", when="round_end", round=2, every=0, repeat="once")
+        self.draft["events"].extend(
+            [
+                {
+                    "id": "copper:withdraw-test",
+                    "op": "if",
+                    "flag": "copper:withdrew",
+                    "value": 0,
+                    "then": "copper:withdraw-now",
+                    "else": demo.END,
+                },
+                dict(
+                    id="copper:withdraw-now", op="battle_end", result="flee", next=demo.END, failure=demo.END
+                ),
+            ]
+        )
+        self.doc.replace_adventure(self.draft)
+        first = self.play(
+            demo.prefix()
+            + [
+                dict(op="battle", control="hold"),
+                observe(battle_outcome="retreat"),
+                stat(NORTH, "withdrawn"),
+                stat(SOUTH, "withdrawn"),
+                PAGES,
+            ]
+        )
+        self.assertEqual(first["status"], "passed", first["diagnostics"])
+        units = first["result"]["state"]["progress"]["units"]
+        self.assertNotEqual(units[NORTH]["at"], [12, 14])
+        self.assertNotEqual(units[SOUTH]["at"], [10, 34])
+        saved = Path(first["report"]).parent / first["result"]["save"]
+        second = self.play(
+            [*visit("field", "Engage at crossing"), demo.IDLE, stat(NORTH, "active"), stat(SOUTH, "active")],
+            saved,
+        )
+        self.assertEqual(second["status"], "passed", second["diagnostics"])
+        returned = second["result"]["state"]["progress"]["units"]
+        for id in (NORTH, SOUTH):
+            for key in ("at", "armor", "structure"):
+                self.assertEqual(returned[id][key], units[id][key])
+
+    def test_broker_sell_menu_excludes_the_loan(self):
+        prefix = demo.prefix()
+        stop = prefix.index(observe(owns=demo.MECH, value=0))
+
+        def key(action, repeat=1):
+            return dict(op="input", action=action, repeat=repeat)
+
+        # The broker's sell page has only Back while the party has one
+        # borrowed unit. Accept returns directly to the hub.
+        result = self.passes(
+            prefix[:stop]
+            + [
+                PAGES,
+                *visit("shop"),
+                observe(phase="shop"),
+                key("down", 2),
+                key("accept"),
+                key("accept"),
+                demo.checkpoint("broker"),
+                key("down"),
+                key("accept"),
+                account("active", phase="exploration", owned_mechs=1, credits=375),
+                observe(owns=demo.MECH, value=0),
+            ]
+        )
+        self.assertEqual(result["progress"]["contracts"][C]["loan_bay"], 1)
+
     def test_one_convoy_destroyed_the_other_delivers(self):
         # A weak civilian replacement draws the hostile gun onto the south
         # road. North remains on its regular, independent route.

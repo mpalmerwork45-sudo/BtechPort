@@ -91,8 +91,7 @@ def build_roster(doc, art):
     carrier = vehicle("carrier", "Span carrier", 22, 12, 6, sting["id"], 6)
     prowler = vehicle("prowler", "Prowler scout", 10, 1, 1, sting["id"])
     battery = vehicle("battery", "Spur battery", 40, 18, 6, beam["id"], 1)
-    # Separate original overworld silhouettes for each vehicle. This trial
-    # uses mirrored broadside frames, shared by the four movement frames.
+    # Original vehicle silhouettes with a broadside in either direction.
     bodies = (
         (
             carrier,
