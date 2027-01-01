@@ -56,6 +56,8 @@ def schema(version=3):
     if version >= LARGE_WORLD_VERSION:
         from living_world_schema import extend
         extend(value)
+        from campaign_progress_schema import extend as extend_progress
+        extend_progress(value)
         value['properties']['maps']['items']['properties']['origin']['items']['maximum'] = 1008
         value['$comment'] += ' V4 allows 768 world sectors and 57,344 discovery cells across all planets and interiors.'
     return value

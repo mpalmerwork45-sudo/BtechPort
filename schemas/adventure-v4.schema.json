@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "BtechPort authored campaign v4 (runtime 0.4.0+)",
-  "$comment": "Structure only. C loader validates references, layout, collision, text fit and supported CHI capacities. C validates matching row widths, ground/formation clearance, references, objective wrapping and service semantics. Living world features require runtime 0.5.0 and use save version 55. V4 allows 768 world sectors and 57,344 discovery cells across all planets and interiors.",
+  "$comment": "Structure only. C loader validates references, layout, collision, text fit and supported CHI capacities. C validates matching row widths, ground/formation clearance, references, objective wrapping and service semantics. Living world features require runtime 0.5.0 and use save version 55. Contracts and tactical progression require runtime 0.6.0 and use save version 56. V4 allows 768 world sectors and 57,344 discovery cells across all planets and interiors.",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -807,6 +807,11 @@
                   "video-hut",
                   "mayor"
                 ]
+              },
+              "cost": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 999999
               }
             },
             "required": [
@@ -2085,6 +2090,303 @@
                         "id"
                       ],
                       "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "const": "contract"
+                        },
+                        "compare": {
+                          "enum": [
+                            "eq",
+                            "ne"
+                          ]
+                        },
+                        "value": {
+                          "enum": [
+                            "offered",
+                            "active",
+                            "paid",
+                            "abandoned"
+                          ]
+                        },
+                        "id": {
+                          "type": "string",
+                          "maxLength": 63,
+                          "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "compare",
+                        "value",
+                        "id"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "const": "loan_charge"
+                        },
+                        "compare": {
+                          "enum": [
+                            "eq",
+                            "ne",
+                            "lt",
+                            "le",
+                            "gt",
+                            "ge"
+                          ]
+                        },
+                        "value": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 999999
+                        },
+                        "id": {
+                          "type": "string",
+                          "maxLength": 63,
+                          "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "compare",
+                        "value",
+                        "id"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "const": "debt"
+                        },
+                        "compare": {
+                          "enum": [
+                            "eq",
+                            "ne",
+                            "lt",
+                            "le",
+                            "gt",
+                            "ge"
+                          ]
+                        },
+                        "value": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 4294967295
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "compare",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "const": "earnings"
+                        },
+                        "compare": {
+                          "enum": [
+                            "eq",
+                            "ne",
+                            "lt",
+                            "le",
+                            "gt",
+                            "ge"
+                          ]
+                        },
+                        "value": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 4294967295
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "compare",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "const": "deductions"
+                        },
+                        "compare": {
+                          "enum": [
+                            "eq",
+                            "ne",
+                            "lt",
+                            "le",
+                            "gt",
+                            "ge"
+                          ]
+                        },
+                        "value": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 4294967295
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "compare",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "const": "owns"
+                        },
+                        "compare": {
+                          "enum": [
+                            "eq",
+                            "ne",
+                            "lt",
+                            "le",
+                            "gt",
+                            "ge"
+                          ]
+                        },
+                        "value": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "id": {
+                          "type": "string",
+                          "maxLength": 63,
+                          "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "compare",
+                        "value",
+                        "id"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "const": "recruited"
+                        },
+                        "compare": {
+                          "enum": [
+                            "eq",
+                            "ne",
+                            "lt",
+                            "le",
+                            "gt",
+                            "ge"
+                          ]
+                        },
+                        "value": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "id": {
+                          "type": "string",
+                          "maxLength": 63,
+                          "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "compare",
+                        "value",
+                        "id"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "const": "unit_state"
+                        },
+                        "compare": {
+                          "enum": [
+                            "eq",
+                            "ne"
+                          ]
+                        },
+                        "value": {
+                          "enum": [
+                            "ready",
+                            "active",
+                            "arrived",
+                            "destroyed",
+                            "disabled",
+                            "withdrawn"
+                          ]
+                        },
+                        "id": {
+                          "type": "string",
+                          "maxLength": 63,
+                          "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "compare",
+                        "value",
+                        "id"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "const": "repair_left"
+                        },
+                        "compare": {
+                          "enum": [
+                            "eq",
+                            "ne",
+                            "lt",
+                            "le",
+                            "gt",
+                            "ge"
+                          ]
+                        },
+                        "value": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 255
+                        },
+                        "id": {
+                          "type": "string",
+                          "maxLength": 63,
+                          "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "compare",
+                        "value",
+                        "id"
+                      ],
+                      "additionalProperties": false
                     }
                   ]
                 },
@@ -2632,6 +2934,147 @@
               "next",
               "failure",
               "link"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
+              "op": {
+                "const": "contract"
+              },
+              "next": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
+              "failure": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
+              "unchanged": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
+              "contract": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
+              "action": {
+                "enum": [
+                  "accept",
+                  "settle",
+                  "abandon"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "op",
+              "next",
+              "failure",
+              "unchanged",
+              "contract",
+              "action"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
+              "op": {
+                "const": "pay_debt"
+              },
+              "next": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
+              "failure": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
+              "unchanged": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
+              "amount": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 999999
+              }
+            },
+            "required": [
+              "id",
+              "op",
+              "next",
+              "failure",
+              "unchanged",
+              "amount"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
+              "op": {
+                "const": "tactical_unit"
+              },
+              "next": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
+              "failure": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
+              "unchanged": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
+              "unit": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
+              "action": {
+                "enum": [
+                  "disable",
+                  "repair"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "op",
+              "next",
+              "failure",
+              "unchanged",
+              "unit",
+              "action"
             ],
             "additionalProperties": false
           }
@@ -3297,6 +3740,11 @@
                     "walk",
                     "run"
                   ]
+                },
+                "unit": {
+                  "type": "string",
+                  "maxLength": 63,
+                  "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
                 }
               },
               "required": [
@@ -3313,6 +3761,11 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 65535
+          },
+          "repeatable": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1
           }
         },
         "required": [
@@ -3332,7 +3785,26 @@
               }
             }
           }
-        }
+        },
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "repeatable"
+              ]
+            },
+            "then": {
+              "required": [
+                "stock"
+              ],
+              "properties": {
+                "reserve": {
+                  "const": 1
+                }
+              }
+            }
+          }
+        ]
       },
       "minItems": 0,
       "maxItems": 16
@@ -3812,6 +4284,150 @@
       },
       "minItems": 0,
       "maxItems": 64
+    },
+    "contracts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 63,
+            "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63
+          },
+          "objective": {
+            "type": "string",
+            "maxLength": 63,
+            "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+          },
+          "fee": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 999999
+          },
+          "pay": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 999999
+          },
+          "deduction": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 999999
+          },
+          "license": {
+            "type": "string",
+            "maxLength": 63,
+            "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+          },
+          "evidence": {
+            "type": "string",
+            "maxLength": 63,
+            "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+          },
+          "mech": {
+            "type": "string",
+            "maxLength": 63,
+            "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+          },
+          "damage_fee": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 999999
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "objective",
+          "fee",
+          "pay",
+          "deduction"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "mech"
+              ]
+            },
+            "then": {
+              "required": [
+                "damage_fee"
+              ]
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "damage_fee"
+              ]
+            },
+            "then": {
+              "required": [
+                "mech"
+              ]
+            }
+          }
+        ]
+      },
+      "minItems": 0,
+      "maxItems": 32
+    },
+    "tactical_units": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 63,
+            "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63
+          },
+          "initial": {
+            "enum": [
+              "ready",
+              "disabled"
+            ]
+          },
+          "repair_rounds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 255
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "initial"
+        ],
+        "additionalProperties": false,
+        "if": {
+          "properties": {
+            "initial": {
+              "const": "disabled"
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "repair_rounds"
+          ]
+        }
+      },
+      "minItems": 0,
+      "maxItems": 32
     }
   },
   "required": [

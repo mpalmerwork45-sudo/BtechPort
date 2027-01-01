@@ -1052,8 +1052,9 @@ class AdventureEditor:
             control.grid(row=row,column=1,sticky="ew",pady=4);row+=1;return control
         from chi_bridge import OPS as BRIDGE_OPS
         available=list(OPS)+list(BRIDGE_OPS) if self.document.manifest.get('chi_bridge') else list(OPS)
+        import campaign_progress_schema as progress
         living=self.adventure.get('schema_version',1)>=4
-        if not living:available=[op for op in available if op not in ('wait','travel','terrain','actor')]
+        if not living:available=[op for op in available if op not in ('wait','travel','terrain','actor',*progress.OPS)]
         field("id",e["id"]);op=field("op",e["op"],available)
         def change(_):self.render_event_form(event_template(self.document,self.event_vars["op"].get(),self.event_id))
         op.bind("<<ComboboxSelected>>",lambda event:self.guard(lambda:change(event)))
@@ -1069,8 +1070,11 @@ class AdventureEditor:
             field("image",e.get("image","none"),(["none"] if e["op"]!="picture" else [])+[im["id"] for im in self.document.art["images"] if e["op"]=="picture" or (im["width"]<=88 and im["height"]<=88)])
         for key in ("next","failure","unchanged","then","else","cancel","win","loss","flee"):
             if key in e:field(key,e[key],events)
-        for key,collection in [("flag","flags"),("person","people"),("map","maps"),("shop","shops"),("encounter","encounters"),("variable","variables"),("objective","objectives"),("group","combat_groups"),("actor","world_actors"),("change","terrain_changes"),("link","travel_links")]:
+        for key,collection in [("flag","flags"),("person","people"),("map","maps"),("shop","shops"),("encounter","encounters"),("variable","variables"),("objective","objectives"),("group","combat_groups"),("actor","world_actors"),("change","terrain_changes"),("link","travel_links"),("contract","contracts"),("unit","tactical_units")]:
             if key in e:field(key,e[key],[v if isinstance(v,str) else v["id"] for v in self.adventure.get(collection,[])])
+        if e["op"]=="contract":field("action",e["action"],progress.CONTRACT_ACTIONS)
+        if e["op"]=="tactical_unit":field("action",e["action"],progress.UNIT_ACTIONS)
+        if e["op"]=="recruit" and living and "cost" not in e:field("cost","")
         if e['op']=='variable':
             field('action',e['action'],['set','add','subtract']);field('once',e['once'],['0','1'])
         if e['op']=='objective':field('state',e['state'],['inactive','active','complete','failed'])
@@ -1089,26 +1093,33 @@ class AdventureEditor:
             for i in range(8):
                 condition=e['conditions'][i] if i<len(e['conditions']) else dict(kind='flag',id='',compare='eq',value=1)
                 prefix=f'condition_{i+1}_'
-                kind=field(prefix+'kind',condition['kind'],['flag','variable','objective','region','group_alive','group_destroyed','group_deployed','group_arrived','combat_round','party_skill','has_kit','credits']+(['minutes','changed','enabled','stop','stock'] if living else []))
-                refs={'changed':'terrain_changes','enabled':'world_actors','stop':'world_actors','stock':'combat_groups','flag':'flags','variable':'variables','objective':'objectives','region':'regions',**{k:'combat_groups' for k in ('group_alive','group_destroyed','group_deployed','group_arrived')}}
+                kind=field(prefix+'kind',condition['kind'],['flag','variable','objective','region','group_alive','group_destroyed','group_deployed','group_arrived','combat_round','party_skill','has_kit','credits']+(['minutes','changed','enabled','stop','stock',*progress.CONDITIONS] if living else []))
+                refs={'changed':'terrain_changes','enabled':'world_actors','stop':'world_actors','stock':'combat_groups','flag':'flags','variable':'variables','objective':'objectives','region':'regions',**{k:'combat_groups' for k in ('group_alive','group_destroyed','group_deployed','group_arrived')},**progress.CONDITION_IDS}
+                named_states={'objective':('inactive','active','complete','failed'),
+                              'contract':progress.CONTRACT_STATES,'unit_state':progress.UNIT_STATES}
                 def choices(k):
                     if k=='party_skill':return SKILLS
                     if k=='has_kit':return KITS
+                    if k=='owns':return [v['id'] for v in self.document.content['mechs']]
                     return [v if isinstance(v,str) else v['id'] for v in self.adventure.get(refs.get(k,''),[])]
                 ref=field(prefix+'id',condition.get('id',''),choices(condition['kind']))
                 ordered=['eq','ne','lt','le','gt','ge']
-                compare=field(prefix+'compare',condition['compare'],ordered[:2] if condition['kind']=='has_kit' else ordered)
-                field(prefix+'value',condition['value'])
-                def change_kind(_,p=prefix,control=ref,comparison=compare):
+                compare=field(prefix+'compare',condition['compare'],ordered[:2] if condition['kind'] in ('has_kit','contract','unit_state') else ordered)
+                value=field(prefix+'value',condition['value'],named_states.get(condition['kind'],()))
+                if condition['kind'] not in named_states:value.configure(state='normal')
+                def change_kind(_,p=prefix,control=ref,comparison=compare,value_control=value):
                     k=self.event_vars[p+'kind'].get();values=choices(k);control.configure(values=values)
-                    comparison.configure(values=ordered[:2] if k=='has_kit' else ordered)
+                    comparison.configure(values=ordered[:2] if k in ('has_kit','contract','unit_state') else ordered)
+                    value_control.configure(values=named_states.get(k,()),state='readonly' if k in named_states else 'normal')
+                    # Values can change from a number to a named state when
+                    # the condition's kind changes. Keep the input editable.
                     self.event_vars[p+'id'].set(values[0] if values else '')
-                    self.event_vars[p+'compare'].set('eq');self.event_vars[p+'value'].set('active' if k=='objective' else '1')
+                    self.event_vars[p+'compare'].set('eq');self.event_vars[p+'value'].set(named_states.get(k,('1',))[0])
                 kind.bind('<<ComboboxSelected>>',change_kind)
         if 'mech' in e:field('mech',e['mech'],[v['id'] for v in self.document.content['mechs']])
         if e['op'] in ('repair','rearm','heal'):
             field('slot',str(e['slot']+1) if 'slot' in e else 'All',['All']+[str(i+1) for i in range(8 if e['op']=='heal' else 4)])
-        for key in ("value","minutes","credits","cost","radius"):
+        for key in ("value","minutes","credits","cost","radius","amount"):
             if key in e:field(key,e[key])
         if "at" in e:field("x",e["at"][0]);field("y",e["at"][1])
         if e["op"]=="choice":
@@ -1130,7 +1141,9 @@ class AdventureEditor:
         def integer(key):
             try:return int(values[key])
             except ValueError:raise FieldError(key.replace('_',' ').capitalize()+' must be a whole number.',key)
-        for key in ("value","minutes","credits","cost","once","radius","story_index","program","film"):
+        if e['op']=='recruit' and values.get('cost','').strip():e['cost']=values['cost']
+        elif e['op']=='recruit':e.pop('cost',None)
+        for key in ("value","minutes","credits","cost","once","radius","story_index","program","film","amount"):
             if key in e:e[key]=integer(key)
         if e['op'] in ('repair','rearm','heal'):
             if values['slot']=='All':e.pop('slot',None)
@@ -1143,8 +1156,8 @@ class AdventureEditor:
             e['conditions']=[]
             for i in range(integer('condition_count')):
                 p=f'condition_{i+1}_';c={k:values[p+k] for k in ('kind','id','compare','value')}
-                if c['kind']!='objective':c['value']=integer(p+'value')
-                if c['kind'] in ('combat_round','credits','minutes'):c.pop('id',None)
+                if c['kind'] not in ('objective','contract','unit_state'):c['value']=integer(p+'value')
+                if c['kind'] in ('combat_round','credits','minutes','debt','earnings','deductions'):c.pop('id',None)
                 e['conditions'].append(c)
         a=copy_adventure(self.document);index=next(i for i,v in enumerate(a["events"]) if v["id"]==self.event_id)
         if "image" in values:

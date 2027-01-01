@@ -96,7 +96,7 @@ def navigate(workspace,problem):
         field=destination.get('path','').rsplit(']',1)[-1].lstrip('.')
         if graph.properties and field:graph.properties.show_error(FieldError(problem['message'],field))
         return True
-    if collection in ('variables','regions','combat_groups','combat_hooks','world_actors','world_events','terrain_changes','travel_links'):
+    if collection in ('variables','regions','combat_groups','combat_hooks','world_actors','world_events','terrain_changes','travel_links','contracts','tactical_units'):
         editor=maps.missions();editor.listings[collection].selection_set(identity)
         editor.select_page(collection);editor.listings[collection].see(identity)
         if collection=='regions':editor.show_map()

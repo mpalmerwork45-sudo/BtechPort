@@ -9,7 +9,7 @@ from editor_session import guard
 
 def description(collection,value):
     if collection=='combat_groups':
-        return f"{value['affiliation']} / {'reserve' if value['reserve'] else 'initial'} / {len(value['units'])} units / {value['encounter']}" + (f" / stock {value['stock']}" if "stock" in value else "")
+        return f"{value['affiliation']} / {'reserve' if value['reserve'] else 'initial'} / {len(value['units'])} units / {value['encounter']}" + (f" / stock {value['stock']}" if "stock" in value else "") + (" / repeatable" if value.get("repeatable") else "")
     timer=f" / round {value['round']}"+(f" then every {value['every']}" if value.get('every') else '') if 'round' in value else ''
     return f"{value['when']}{timer} / {value['encounter']}"
 
@@ -33,13 +33,15 @@ def edit(editor,collection,new=False,identity=None):
         f.field('name',record['name']);f.field('affiliation',record['affiliation'],['hostile','friendly','neutral'])
         if a.get('schema_version',1)>=4:
             f.field('stock',str(record.get('stock','')),label='Total reserve units (blank for unlimited)')
+            f.field('repeatable',str(record['repeatable']) if 'repeatable' in record else '',
+                    ['', '1', '0'],label='Reuse defeated wave slots (1 enables)')
         f.field('reserve',str(record['reserve']),['0','1'],label='Reserve (1 waits for Reinforce; 0 starts deployed)')
         ttk.Label(f.body,text='Actor positions and waypoints use half-tiles (8 pixels). Friendly actors return fire; neutral actors only travel.\n'
                   'Routes stop at each waypoint before continuing next round. Combat groups never join the owned party.',wraplength=540).grid(row=f.row,column=0,columnspan=2,sticky='w',padx=8,pady=8);f.row+=1
         units=tk.Listbox(f.body,height=6,width=65,exportselection=False);units.grid(row=f.row,column=0,columnspan=2,sticky='ew',padx=8);f.row+=1
         def refresh():
             units.delete(0,'end')
-            for u in record['units']:units.insert('end',f"{u['definition']} at {u['at']} / {len(u.get('waypoints',[]))} waypoints")
+            for u in record['units']:units.insert('end',f"{u.get('unit',u['definition'])} at {u['at']} / {len(u.get('waypoints',[]))} waypoints")
         def actor(editing=False,recovered_index=None):
             selected=units.curselection();index=recovered_index if recovered_index is not None else selected[0] if editing and selected else None
             if editing and index is None:return
@@ -52,6 +54,9 @@ def edit(editor,collection,new=False,identity=None):
             control.bind('<<ComboboxSelected>>',lambda _:(definition.configure(values=choices()),child.values['definition'].set(choices()[0])))
             child.field('x',unit['at'][0]);child.field('y',unit['at'][1])
             child.field('movement',unit.get('movement','walk'),['walk','run'])
+            if a.get('schema_version',1)>=4:
+                from campaign_progress_editor import unit_fields
+                unit_fields(child,unit,a.get('tactical_units',[]))
             child.field('waypoints','; '.join(f'{x},{y}' for x,y in unit.get('waypoints',[])),label='Route: x,y; x,y (up to 16 waypoints)')
             def apply_actor(v):
                 try:points=[[int(n.strip()) for n in p.split(',')] for p in v['waypoints'].split(';') if p.strip()]
@@ -59,6 +64,8 @@ def edit(editor,collection,new=False,identity=None):
                 if len(points)>16 or any(len(p)!=2 or any(n<0 or n>127 for n in p) for p in points):raise EditorError('Use up to 16 x,y pairs, each coordinate 0..127.')
                 result=dict(kind=v['kind'],definition=v['definition'],at=[int(v['x']),int(v['y'])])
                 if points:result.update(waypoints=points,movement=v['movement'])
+                elif 'movement' in unit:result['movement']=v['movement']
+                if v.get('unit'):result['unit']=v['unit']
                 if index is None:
                     if len(record['units'])==12:raise EditorError('A combat group supports up to 12 actors.')
                     record['units'].append(result)
@@ -90,6 +97,7 @@ def edit(editor,collection,new=False,identity=None):
             if v.get('stock','').strip():
                 if not v['stock'].strip().isascii() or not v['stock'].strip().isdigit():raise EditorError('Stock must be a whole number.')
                 result['stock']=int(v['stock'])
+            if v.get('repeatable','').strip():result['repeatable']=int(v['repeatable'])
         else:
             result.update(when=v['when'],repeat=v['repeat'],event=v['event'])
             if v['when'] in ('round_start','round_end'):result.update(round=int(v['round']),every=int(v['every']))

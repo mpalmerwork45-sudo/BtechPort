@@ -22,7 +22,8 @@ def capabilities(tool):
         persisted_requests=True,gui_undo=True,live_remote_session=False,live_local_session=True,protected_regions=True,
         change_review=True,partial_change_groups=True,named_protection_overrides=True,shared_construction_library=True,
         native_chi_spatial=True,native_chi_presentation=True,native_chi_bld_sources=True,native_chi_event_bridge=True,native_chi_reconstruction_recipes=True,
-        mission_regions=True,living_world='living_world' in runtime,typed_mission_variables=True,explicit_objective_states=True,compound_conditions=True,
+        mission_regions=True,living_world='living_world' in runtime,campaign_progress='campaign_progress' in runtime,
+        typed_mission_variables=True,explicit_objective_states=True,compound_conditions=True,
         combat_hooks=True,round_timers=True,reinforcements=True,escort_waypoints=True,
         campaign_source_modules=True,deterministic_source_builds=True,source_diagnostics=True,recorded_campaign_recipes=True,
         reinforcement_events=False,escort_events=False,asset_search=True,contact_sheets=True,animation_strips=True,event_graph_preview=True,
@@ -82,6 +83,10 @@ def summary(doc, tool, include_profile=True):
         from living_world_schema import COLLECTIONS as living
         for key in living:
             limits[key]=caps['living_world'][key];counts[key]=len(a.get(key,[]))
+    if a.get('schema_version',1)>=4 and 'campaign_progress' in caps:
+        from campaign_progress_schema import COLLECTIONS as progress
+        for key in progress:
+            limits[key]=caps['campaign_progress'][key];counts[key]=len(a.get(key,[]))
     worlds=all_worlds(a);counts['worlds']=len(worlds)
     counts.update(images=len(doc.art['images']),art_pixels=sum(im['width']*im['height']*len(im['frames']) for im in doc.art['images']),
         animation_tracks=sum(len(im.get('animations',{})) for im in doc.art['images']),

@@ -661,6 +661,8 @@
               },
               "collection": {
                 "enum": [
+                  "contracts",
+                  "tactical_units",
                   "terrain_changes",
                   "world_actors",
                   "travel_links",
@@ -710,6 +712,8 @@
               },
               "collection": {
                 "enum": [
+                  "contracts",
+                  "tactical_units",
                   "terrain_changes",
                   "world_actors",
                   "travel_links",
@@ -759,6 +763,8 @@
               },
               "collection": {
                 "enum": [
+                  "contracts",
+                  "tactical_units",
                   "terrain_changes",
                   "world_actors",
                   "travel_links",

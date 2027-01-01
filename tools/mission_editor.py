@@ -4,6 +4,7 @@ import tkinter as tk
 from tkinter import ttk
 from adventure_editing import new_id
 import living_world_editor as living
+import campaign_progress_editor as progress
 from editor_model import EditorError
 from editor_session import guard
 from editor_recovery import recoverable_forms
@@ -26,9 +27,13 @@ class MissionEditor:
         self.listings={}
         pages=(('regions','Regions'),('variables','Variables'),('combat_groups','Groups'),('combat_hooks','Hooks'))
         self.living_tabs=ttk.Notebook(self.tabs)
-        for collection,title in (*pages,*living.PAGES):
+        self.progress_tabs=ttk.Notebook(self.tabs)
+        for collection,title in (*pages,*living.PAGES,*progress.PAGES):
             if collection==living.PAGES[0][0]:self.tabs.add(self.living_tabs,text='Living world')
-            parent=self.tabs if (collection,title) in pages else self.living_tabs
+            if collection==progress.PAGES[0][0]:self.tabs.add(self.progress_tabs,text='Progression')
+            parent=self.tabs
+            if (collection,title) in living.PAGES:parent=self.living_tabs
+            if (collection,title) in progress.PAGES:parent=self.progress_tabs
             page=ttk.Frame(parent,padding=10);parent.add(page,text=title)
             table=ttk.Frame(page)
             listing=ttk.Treeview(table,columns=('name','detail'),show='headings',selectmode='browse')
@@ -56,24 +61,32 @@ class MissionEditor:
         if collection in dict(living.PAGES):
             self.tabs.select(self.living_tabs)
             self.living_tabs.select(list(dict(living.PAGES)).index(collection))
+        elif collection in dict(progress.PAGES):
+            self.tabs.select(self.progress_tabs)
+            self.progress_tabs.select(list(dict(progress.PAGES)).index(collection))
         else:self.tabs.select(list(self.listings).index(collection))
 
     def refresh(self):
         enabled=self.document.adventure.get('schema_version',1)>=4
-        if not enabled and self.tabs.select()==str(self.living_tabs):self.tabs.select(0)
-        self.tabs.tab(self.living_tabs,state='normal' if enabled else 'disabled')
+        if not enabled and self.tabs.select() in (str(self.living_tabs),str(self.progress_tabs)):self.tabs.select(0)
+        for tab in (self.living_tabs,self.progress_tabs):
+            self.tabs.tab(tab,state='normal' if enabled else 'disabled')
         for collection,listing in self.listings.items():
             selected=listing.selection();listing.delete(*listing.get_children())
             for value in self.document.adventure.get(collection,[]):
                 from combat_mission_editor import description
-                detail=(description(collection,value) if collection.startswith('combat_') else living.description(collection,value) if collection!='variables' else
-                        f"{value['type']}  initially {value['initial']}"+(f" / max {value['maximum']}" if value['type']=='counter' else ''))
+                if collection=='variables':
+                    detail=f"{value['type']}  initially {value['initial']}"+(f" / max {value['maximum']}" if value['type']=='counter' else '')
+                elif collection.startswith('combat_'):detail=description(collection,value)
+                elif collection in dict(progress.PAGES):detail=progress.describe(collection,value)
+                else:detail=living.description(collection,value)
                 listing.insert('','end',iid=value['id'],values=(value.get('name',value['id']),detail))
             for identity in selected:
                 if listing.exists(identity):listing.selection_set(identity)
 
     def edit(self,collection,new=False,rect=None,map_id=None,identity=None,world=None,tile=None):
         if collection in dict(living.PAGES):return living.edit(self,collection,new,identity,rect,world,tile)
+        if collection in dict(progress.PAGES):return progress.edit(self,collection,new,identity)
         if collection.startswith('combat_'):
             from combat_mission_editor import edit
             return edit(self,collection,new,identity)

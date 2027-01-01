@@ -121,9 +121,10 @@ static void input(BtpState *s,const BtpResources *r,BtpAction action)
     if(s->event.phase==BTP_EVENT_FIGHTING && !battle_open)begin_metrics(s);
     if (s->mode==BTP_SCRIPT_FAULT || s->event.phase==BTP_EVENT_FAULT) fail("Runtime event or script fault");
 }
-static void group_state(FILE *f,const BtpState *s,const BtpAdventure *a)
+static void group_state(FILE *f,const BtpState *s,const BtpResources *r)
 {
-    living_report(f,s,a);
+    living_report(f,s,r);
+    const BtpAdventure *a=btp_adventure(r);
     if (!a->combat_missions) return;
     fprintf(f,",\"combat_round\":%u,\"combat_hook\":%s,\"combat_groups\":{",s->battle_mission.round,s->battle_mission.in_hook ? "true":"false");
     for (unsigned i=0;i<a->group_count;++i) {
@@ -132,6 +133,65 @@ static void group_state(FILE *f,const BtpState *s,const BtpAdventure *a)
             btp_battle_group_value(s,a,i,BTP_CONDITION_GROUP_DEPLOYED),btp_battle_group_value(s,a,i,BTP_CONDITION_GROUP_ARRIVED));
     }
     fputc('}',f);
+}
+
+/* One assertion per property keeps reports actionable and allows the same
+   scenario to assert a contract account and several individual outcomes. */
+static int text_field(BtpJson *j,unsigned node,const char *key,char *value,size_t size);
+static int progress_assertions(BtpJson *j,unsigned node,const BtpState *s,const BtpResources *r)
+{
+    const BtpAdventure *a=btp_adventure(r);
+    const char *const keys[]={"debt","earnings","deductions","loan_charge","repair_left","owns","recruited"};
+    const unsigned kinds[]={BTP_CONDITION_DEBT,BTP_CONDITION_EARNINGS,BTP_CONDITION_DEDUCTIONS,
+        BTP_CONDITION_LOAN_CHARGE,BTP_CONDITION_REPAIR_LEFT,BTP_CONDITION_OWNS,BTP_CONDITION_RECRUITED};
+    for (unsigned k=0;k<sizeof keys/sizeof *keys;++k) {
+        unsigned n=btp_json_optional(j,node,keys[k]);
+        if (!n) continue;
+        unsigned index=0,expected;
+        if (k<3) {
+            if (!btp_json_uint(j,n,0,UINT32_MAX,&expected)) return 0;
+        } else {
+            char id[64];
+            if (!btp_json_string(j,n,id,sizeof id) ||
+                !btp_json_uint(j,btp_json_field(j,node,"value"),0,BTP_CONTRACT_AMOUNT,&expected)) return 0;
+            switch (k) {
+            case 3:while (index<a->contract_count && strcmp(id,a->contracts[index].id)) ++index;
+                   if (index>=a->contract_count) return fail("Unknown contract ID");
+                   break;
+            case 4:while (index<a->tactical_count && strcmp(id,a->tactical[index].id)) ++index;
+                   if (index>=a->tactical_count) return fail("Unknown tactical unit ID");
+                   break;
+            case 5:while (index<r->roster.count && strcmp(id,r->roster.mechs[index].id)) ++index;
+                   if (index>=r->roster.count) return fail("Unknown mech or vehicle definition");
+                   break;
+            case 6:while (index<a->person_count && strcmp(id,a->people[index].id)) ++index;
+                   if (index>=a->person_count) return fail("Unknown person ID");
+                   break;
+            }
+        }
+        if (!s->progress.enabled || btp_progress_value(s,r,kinds[k],index)!=expected) {
+            char message[90];
+            snprintf(message,sizeof message,"Campaign assertion failed for %s",keys[k]);
+            return fail(message);
+        }
+    }
+    for (unsigned unit=0;unit<2;++unit) {
+        unsigned n=btp_json_optional(j,node,unit ? "tactical_unit" : "contract");
+        if (!n) continue;
+        char id[64],expected[24];
+        if (!s->progress.enabled || !btp_json_string(j,n,id,sizeof id) ||
+            !text_field(j,node,unit ? "unit_state" : "contract_status",expected,sizeof expected)) return fail("Expected campaign progression");
+        const char *actual=NULL;
+        if (unit) {
+            for (unsigned i=0;i<a->tactical_count;++i) if (!strcmp(id,a->tactical[i].id))
+                actual=btp_tactical_status(s->progress.units[i]);
+        } else {
+            for (unsigned i=0;i<a->contract_count;++i) if (!strcmp(id,a->contracts[i].id))
+                actual=btp_contract_status(s->progress.contracts[i]);
+        }
+        if (!actual || strcmp(actual,expected)) return fail(unit ? "Tactical unit state assertion failed" : "Contract status assertion failed");
+    }
+    return 1;
 }
 static void event_trace(void *context,const BtpState *s,const BtpResources *r,const BtpEventNode *e)
 {
@@ -142,7 +202,7 @@ static void event_trace(void *context,const BtpState *s,const BtpResources *r,co
     for(unsigned i=0;i<a->variable_count;++i)fprintf(f,"%s\"%s\":%u",i?",":"",a->variables[i].id,s->event.variables[i]);
     fputs("},\"objectives\":{",f);
     for(unsigned i=0;i<a->objective_count;++i)fprintf(f,"%s\"%s\":\"%s\"",i?",":"",a->objectives[i].id,btp_objective_name(btp_objective_state(s,a,i)));
-    fputc('}',f);group_state(f,s,a);fputs("}\n",f);
+    fputc('}',f);group_state(f,s,r);fputs("}\n",f);
 }
 static const char *phase_name(unsigned phase)
 {
@@ -208,7 +268,7 @@ static void state(const BtpState *s,const BtpResources *r)
     for(unsigned i=0;i<a->variable_count;++i)printf("%s\"%s\":%u",i?",":"",a->variables[i].id,s->event.variables[i]);
     fputs("},\"regions\":{",stdout);
     for(unsigned i=0;i<a->region_count;++i)printf("%s\"%s\":%d",i?",":"",a->regions[i].id,btp_mission_region(s,a,i));
-    fputc('}',stdout);group_state(stdout,s,a);
+    fputc('}',stdout);group_state(stdout,s,r);
     printf(",\"mode\":\"%s\",\"rng\":[%u,%u,%u],\"owned_mechs\":%u,\"party\":[",btp_mode_name(s->mode),s->npc.rng[0],s->npc.rng[1],s->npc.rng[2],btp_broker_count(s));
     unsigned comma=0;
     for(unsigned i=0;i<8;++i)if(s->event.people[i]<a->person_count) {
@@ -339,8 +399,11 @@ static int execute(BtpJson *j,unsigned node,BtpState *s,const BtpResources *r)
         input(s,r,BTP_ACCEPT);
     } else if(!strcmp(op,"battle")) {
         unsigned until=0;
+        char stop_event[64]={0};
         if(!text_field(j,node,"control",value,sizeof value) || (strcmp(value,"computer") && strcmp(value,"hold") && strcmp(value,"retreat")))return fail("Use computer, hold or retreat combat control");
         if(!optional_number(j,node,"until_round",1,1024,&until))return 0;
+        unsigned n=btp_json_optional(j,node,"until_event");
+        if(n && (until || !btp_json_string(j,n,stop_event,sizeof stop_event)))return fail("Use either until_round or until_event");
         if(s->event.phase!=BTP_EVENT_FIGHTING && !s->battle_mission.active)return fail("Battle requires an active encounter");
         const char *policy=!strcmp(value,"computer") ? "computer" : !strcmp(value,"hold") ? "hold" : "retreat";
         if(s->combat.phase==BTP_COMBAT_CONTROL) battle_policy=policy;
@@ -355,6 +418,8 @@ static int execute(BtpJson *j,unsigned node,BtpState *s,const BtpResources *r)
         }
         else if(strcmp(battle_policy,policy))return fail("Resume a held battle with its original tested policy");
         while((s->event.phase==BTP_EVENT_FIGHTING || s->battle_mission.active) && !failed) {
+            if(stop_event[0] && s->battle_mission.in_hook &&
+                !strcmp(stop_event,btp_adventure(r)->nodes[s->event.node].id))break;
             if(until && s->combat.round>=until && !s->battle_mission.in_hook)break;
             if(s->battle_mission.in_hook) {
                 if(s->event.phase!=BTP_EVENT_TEXT)return fail("Combat hook has a choice; use explicit choose input for this route");
@@ -377,6 +442,7 @@ static int execute(BtpJson *j,unsigned node,BtpState *s,const BtpResources *r)
                 if(!command(s,r,!strcmp(policy,"retreat") ? 8u : 9u))return 0;
             } else input(s,r,BTP_IDLE);
         }
+        if(stop_event[0] && !s->battle_mission.in_hook)return fail("Battle ended before the requested hook event");
     } else if(!strcmp(op,"checkpoint")) {
         unsigned n=btp_json_optional(j,node,"name");char name[49];
         if(n && !btp_json_string(j,n,name,sizeof name))return 0;
@@ -469,6 +535,7 @@ static int execute(BtpJson *j,unsigned node,BtpState *s,const BtpResources *r)
             unsigned i=0;while(i<a->variable_count && strcmp(value,a->variables[i].id))++i;
             if(i==a->variable_count || s->event.variables[i]!=expected)return fail("Mission variable assertion failed");
         }
+        if (!progress_assertions(j,node,s,r)) return 0;
         n=btp_json_optional(j,node,"minutes");
         if (n && (!s->living.enabled || !btp_json_uint(j,n,0,BTP_TIME_LIMIT,&expected) || s->living.minutes!=expected))
             return fail("Campaign minute assertion failed");

@@ -6,6 +6,7 @@ import subprocess
 import tempfile
 import time
 from authoring_contract import API_VERSION,AuthoringError,check,obj,enum,integer,array,TEXT,ID
+from campaign_progress_schema import CONTRACT_STATES,UNIT_STATES,MAX_ACCOUNT
 from authoring_service import revision
 from editor_model import encoded,EditorError
 from event_editing import edges
@@ -23,7 +24,8 @@ STEP_SCHEMAS = [
     obj(dict(op={'const':'walk'},entrance=ID,max_positions=integer(1,1048576)),['op','entrance']),
     *[obj(dict(op={'const':'walk'},**{kind:ID},at=MOVEMENT,max_positions=integer(1,1048576)),['op',kind,'at']) for kind in ('map','world')],
     obj(dict(op={'const':'choose'},label=TEXT),['op','label']),
-    obj(dict(op={'const':'battle'},control=enum('computer','hold','retreat'),until_round=integer(1,1024)),['op','control']),
+    dict(**obj(dict(op={'const':'battle'},control=enum('computer','hold','retreat'),
+        until_round=integer(1,1024),until_event=ID),['op','control']),**{'not':dict(required=['until_round','until_event'])}),
     dict(**obj(dict(op={'const':'assert'},credits=integer(0,16777215),party_count=integer(0,8),owned_mechs=integer(0,4),alive_party=integer(0,8),
         battle_outcome=enum('none','pending','win','loss','retreat'),round_min=integer(0,65535),round_max=integer(0,65535),
         person=ID,health_min=integer(0,255),mech=ID,armor_min=integer(0,2805),armor_max=integer(0,2805),
@@ -33,12 +35,19 @@ STEP_SCHEMAS = [
         discovered=dict(oneOf=[obj(dict(**{area:ID},at=array(integer(0,1023 if area=='world' else 63),2,2),seen=integer(0,1)),[area,'at','seen'])
                                for area in ('world','map')]),
         minutes=integer(0,1000000000),changed=ID,enabled=ID,stop=ID,stock=ID,fired=ID,
+        contract=ID,contract_status=enum(*CONTRACT_STATES),loan_charge=ID,repair_left=ID,
+        tactical_unit=ID,unit_state=enum(*UNIT_STATES),owns=ID,recruited=ID,
+        debt=integer(0,MAX_ACCOUNT),earnings=integer(0,MAX_ACCOUNT),deductions=integer(0,MAX_ACCOUNT),
         tile=obj(dict(map=ID,at=array(integer(0,63),2,2),id=ID),['map','at','id']),
         los=obj({'map':ID,'from':array(integer(0,127),2,2),'to':array(integer(0,127),2,2),'clear':integer(0,1)},['map','from','to','clear']),
         map=ID,event=ID,flag=ID,variable=ID,region=ID,group=ID,measure=enum('alive','destroyed','deployed','arrived'),value=integer(0,1000000),objective=ID,status=enum('inactive','active','complete','failed')),['op']),
-        anyOf=[dict(required=[key]) for key in ('minutes','tile','los','changed','enabled','stop','stock','fired','world','world_at','formation','discovered','credits','party_count','phase','map','event','flag','variable','region','group','objective','owned_mechs','alive_party','battle_outcome','round_min','round_max','person','mech')],
+        anyOf=[dict(required=[key]) for key in ('contract','tactical_unit','loan_charge','repair_left','owns','recruited',
+            'debt','earnings','deductions','minutes','tile','los','changed','enabled','stop','stock','fired','world','world_at','formation','discovered','credits','party_count','phase','map','event','flag','variable','region','group','objective','owned_mechs','alive_party','battle_outcome','round_min','round_max','person','mech')],
         allOf=[dict(**{'if':dict(required=['flag'])},then=dict(required=['value'])),
-               *[dict(**{'if':dict(required=[key])},then=dict(required=['value'])) for key in ('variable','region','changed','enabled','stop','stock','fired')],
+               *[dict(**{'if':dict(required=[key])},then=dict(required=['value'])) for key in
+                 ('variable','region','changed','enabled','stop','stock','fired','loan_charge','repair_left','owns','recruited')],
+               dict(**{'if':dict(required=['contract'])},then=dict(required=['contract_status'])),
+               dict(**{'if':dict(required=['tactical_unit'])},then=dict(required=['unit_state'])),
                dict(**{'if':dict(required=['group'])},then=dict(required=['measure','value'])),
                dict(**{'if':dict(required=['objective'])},then=dict(required=['status'])),
                dict(**{'if':dict(required=['health_min'])},then=dict(required=['person'])),

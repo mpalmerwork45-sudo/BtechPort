@@ -244,13 +244,24 @@
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 1024
+              },
+              "until_event": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
               }
             },
             "required": [
               "op",
               "control"
             ],
-            "additionalProperties": false
+            "additionalProperties": false,
+            "not": {
+              "required": [
+                "until_round",
+                "until_event"
+              ]
+            }
           },
           {
             "type": "object",
@@ -470,6 +481,69 @@
                 "maxLength": 63,
                 "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
               },
+              "contract": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
+              "contract_status": {
+                "enum": [
+                  "offered",
+                  "active",
+                  "paid",
+                  "abandoned"
+                ]
+              },
+              "loan_charge": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
+              "repair_left": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
+              "tactical_unit": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
+              "unit_state": {
+                "enum": [
+                  "ready",
+                  "active",
+                  "arrived",
+                  "destroyed",
+                  "disabled",
+                  "withdrawn"
+                ]
+              },
+              "owns": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
+              "recruited": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
+              "debt": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "earnings": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "deductions": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
               "tile": {
                 "type": "object",
                 "properties": {
@@ -605,6 +679,51 @@
             ],
             "additionalProperties": false,
             "anyOf": [
+              {
+                "required": [
+                  "contract"
+                ]
+              },
+              {
+                "required": [
+                  "tactical_unit"
+                ]
+              },
+              {
+                "required": [
+                  "loan_charge"
+                ]
+              },
+              {
+                "required": [
+                  "repair_left"
+                ]
+              },
+              {
+                "required": [
+                  "owns"
+                ]
+              },
+              {
+                "required": [
+                  "recruited"
+                ]
+              },
+              {
+                "required": [
+                  "debt"
+                ]
+              },
+              {
+                "required": [
+                  "earnings"
+                ]
+              },
+              {
+                "required": [
+                  "deductions"
+                ]
+              },
               {
                 "required": [
                   "minutes"
@@ -845,6 +964,78 @@
                 "then": {
                   "required": [
                     "value"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "required": [
+                    "loan_charge"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "value"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "required": [
+                    "repair_left"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "value"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "required": [
+                    "owns"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "value"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "required": [
+                    "recruited"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "value"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "required": [
+                    "contract"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "contract_status"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "required": [
+                    "tactical_unit"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "unit_state"
                   ]
                 }
               },

@@ -37,11 +37,16 @@ def event_description(event,data=None):
     if op=='travel':return 'Travel via '+event.get('link','')+'.'
     if op=='terrain':return ('Apply ' if event.get('value') else 'Restore ')+event.get('change','')+'.'
     if op=='actor':return ('Enable ' if event.get('value') else 'Disable ')+event.get('actor','')+'.'
+    if op=='contract':return f"{event['action'].capitalize()} contract {event['contract']}."
+    if op=='pay_debt':return f"Clear outstanding debt up to {event['amount']:,} credits."
+    if op=='tactical_unit':return f"{event['action'].capitalize()} {event['unit']}."
     if op=='battle':return 'Fight '+event.get('encounter','the encounter')+'.'
     if op=='transfer':return f"Travel to {event.get('map','map')} at {event.get('at',[])}."
     if op=='reward':return f"Pay {event.get('credits',0):,} credits."
     if op=='lua':return 'Run script '+event.get('script','')+' and follow its chosen route.'
-    if op=='recruit':return 'Recruit '+event.get('person','a party member')+'.'
+    if op=='recruit':
+        fee=event.get('cost',0)
+        return 'Recruit '+event.get('person','a party member')+(f' for {fee:,} credits.' if fee else '.')
     if op=='shop':return 'Open '+event.get('shop','the shop')+'.'
     if op=='reinforce':return 'Deploy reserve group '+event.get('group','')+'.'
     if op=='battle_end':return 'Resolve this battle as '+event.get('result','')+'.'

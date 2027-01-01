@@ -5,7 +5,9 @@ import math
 from numbers import Real
 from editor_model import EditorError
 
-OPS = ("end", "say", "choice", "if", "flag", "reward", "recruit", "transfer", "shop", "battle", "lua", "finish", "picture", "repair", "rearm", "heal", "salvage", "variable", "objective", "check", "reinforce", "battle_end", "terrain", "actor", "travel", "wait")
+from campaign_progress_schema import OPS as PROGRESS_OPS
+
+OPS = ("end", "say", "choice", "if", "flag", "reward", "recruit", "transfer", "shop", "battle", "lua", "finish", "picture", "repair", "rearm", "heal", "salvage", "variable", "objective", "check", "reinforce", "battle_end", "terrain", "actor", "travel", "wait", *PROGRESS_OPS)
 
 
 def new_id(document, collection, stem):
@@ -82,6 +84,11 @@ def event_template(document, op, identity=None):
     if op=='actor':event.update(actor=next((v['id'] for v in a.get('world_actors',[])),''),value=0)
     if op=='travel':event.update(link=next((v['id'] for v in a.get('travel_links',[])),''))
     if op=='wait':event.update(minutes=60)
+    if op in PROGRESS_OPS:
+        event.update(failure=end,unchanged=end)
+    if op=='contract':event.update(contract=next((v['id'] for v in a.get('contracts',[])),''),action='accept')
+    if op=='pay_debt':event.update(amount=1000)
+    if op=='tactical_unit':event.update(unit=next((v['id'] for v in a.get('tactical_units',[])),''),action='repair')
     if op=='reinforce':event.update(group=next((v['id'] for v in a.get('combat_groups',[])),''),radius=2)
     if op=='battle_end':event.update(result='win')
     if op in ('call','chi_native','chi_sound','chi_film'):event['failure']=end
