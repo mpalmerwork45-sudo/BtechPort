@@ -186,6 +186,10 @@ with shared Undo and revision checks. External authors can take snapshots of
 the open editor and submit scoped proposals; review is the default.
 [World reviews](docs/WORLD_REVIEW.md) add paired planet previews, town navigation
 and protected terrain rectangles, including changes to shared jigsaws and art.
+[Visual inspection](docs/VISUAL_INSPECTION.md) captures the player at named
+checkpoints, compares the map with gameplay, shows movement and collision
+overlays, and links reported pixels or findings to editable source. Open it
+from **Project → Visual inspection**.
 [Scenario selection](docs/SCENARIO_SELECTION.md) explains which regression cases
 a proposal may affect. In **Changes → Checks**, choose a suite, review the reasons,
 and run selected cases or the full suite against the retained candidate.

@@ -1,5 +1,70 @@
 # Build, verification and original oracle — 2027-01-01
 
+## M6 Batch 7
+
+Local commits `949dd70`, `a8553bc` and `d33c394` add checkpoint capture,
+the editor view and source navigation refinements. The player records visual
+metadata only for requested captures. Runtime rules and the save format are
+unchanged. The [visual inspection guide](VISUAL_INSPECTION.md) describes the
+report, editor, plan schema and current tracing limits.
+
+Run from a built checkout with Python 3 and Pillow. The CHI trial needs a
+locally supplied DOS 1.03 installation; the independent trial does not. All
+output directories below must be fresh. The Windows comparison needs the
+Windows player build and Wine.
+
+```sh
+env PATH=/usr/bin:/bin cmake --build build --target btp-author-playtest -j 2
+env PATH=/usr/bin:/bin cmake --build build-windows --target btp-author-playtest -j 2
+python3 tests/test_visual_inspection.py
+python3 tools/visual_trial.py --output work/m6-b7-inspection-final
+python3 tools/visual_trial.py --independent --output work/m6-b7-portable
+python3 tools/author.py visual trace work/m6-b7-inspection-final/report \
+  --frame walking-2 --at 212 74
+python3 tools/visual_windows_check.py work/m6-b7-inspection-final/report \
+  --output work/m6-b7-windows-final --data 'Original DOS' \
+  --dialogue-data work/m6-b7-inspection-final/dialogue-data.bin \
+  --combat-data work/m6-b7-inspection-final/combat-data.bin \
+  --world-data work/m6-b7-inspection-final/world-data.bin
+python3 tools/native_smoke.py --editor-visual-report-only
+python3 tools/native_smoke.py --editor-authoring-only
+ctest --test-dir build -j 2 --output-on-failure
+python3 tools/windows_check.py --ctest -j 2
+python3 tools/chi_fidelity.py check --scenes-only
+```
+
+**VERIFIED.** The CHI trial captures nine frames in three shots from two checkpoints.
+At `spur:home` map tiles (12, 13) and (13, 13), the intentionally damaged
+`visual:road` differs on 16 edge pixels against a threshold of two. Its world
+tile is (45, 29). Frames at ticks 13, 15, 17 and 19 alternate the animated
+stripe with a fixed camera. Walking captures `visual:rook` frame 6, whose
+silhouette centre differs from the median by 5.25 pixels against a tolerance
+of two. Pixel (212, 74) at `walking-2` resolves the ground and the opaque
+sprite candidate, including the image and its `chi:red-stinger` origin.
+`spur:lamps-offer` is identified by ID and text field. Its oversize draft
+would use 32 rows against 21, but the shared validator rejects its length, so
+its crop is a simulation. The independent-art trial also completed all three
+checks. These thresholds identify material to review, not artistic verdicts.
+
+The actual Tk workspace test captured the independent trial, clicked through
+to its map, sprite and dialogue editors and checked that the project revision
+remained unchanged. The offline report's click handling was exercised in a
+JavaScript test. For the CHI trial, Linux and Windows under Wine produced
+identical pixels, camera metadata, final states and save bytes for all nine
+captures. The Windows result is `work/m6-b7-windows-final/report.json`.
+Local report and desktop evidence are under `work/m6-b7-inspection-final`
+and `work/visual-report-gui.png` respectively. Original artwork in the
+private trial is not committed.
+
+The 587 Python tests passed in four groups. One group was interrupted during
+the initial parallel run and passed when rerun separately. The 13 visual
+tests were rerun after the final dialogue navigation adjustment. All 95 CTest
+checks passed on Linux and all 95 under Windows/Wine. All 48 original and updated
+CHI reference scenes matched. The historical reference manifest reports
+pre-existing differences in `UnBattletech/.git` and its config. A manifest
+recorded at Batch 7 entry verified all 1,287 reference entries unchanged
+through this work. The owner's existing demo edits were preserved.
+
 ## M6 Batch 6
 
 Local commits `7193beb` (queries and failed destinations), `520eb03`

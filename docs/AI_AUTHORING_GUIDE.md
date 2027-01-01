@@ -93,9 +93,9 @@ continuations, private example recipe and CLI/GUI verification.
 ## Start here
 
 Build using the normal [README instructions](../README.md). Python 3.10+ is
-needed for authoring; Pillow is needed only for bitmap import. The headless
-commands need neither Tk nor a display. All commands emit JSON, with nonzero
-exit status for errors or failed scenarios. The native tool paths can be
+needed for authoring; Pillow is needed for bitmap import and visual inspection.
+The headless commands need neither Tk nor a display. All commands emit JSON,
+with nonzero exit status for errors or failed scenarios. The native tool paths can be
 overridden using `--validator`, `--runner` and `--analyzer` (or `BTP_PROJECT_TOOL`
 for the validator). Windows automatically uses the `.exe` filenames.
 
@@ -540,6 +540,11 @@ animation frame references/duration, deployment or save compatibility.
 Those remain C checks. Original BLD/campaign behavior is unchanged.
 
 ## Export visual feedback
+
+For native-player captures at named checkpoints, including camera, animation,
+collision overlays, pixel provenance and editable findings, use
+[visual inspection](VISUAL_INSPECTION.md). Its CLI works with the same scenario
+and plan as the editor, and its structured report is suitable for AI review.
 
 Render the composed map with the editor's actual graphics decoder:
 

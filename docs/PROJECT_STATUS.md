@@ -1,5 +1,17 @@
 # Project status — 2027-01-01
 
+## M6 Batch 7
+
+**VERIFIED for the inspection trial.** [Visual inspection](VISUAL_INSPECTION.md)
+captures named player checkpoints and animation frames, compares composed
+ground with gameplay, overlays terrain and movement, and navigates findings to
+the map, sprite or event. Its deliberately flawed trial identifies a broken
+road join and shifted walking frame. An oversized text draft is rejected by
+the validator and shown as a layout simulation. Map tracing currently covers
+authored exploration; event and combat captures remain available for review.
+[Checks and limits](TESTING.md#m6-batch-7) and
+[roadmap and model handoff](M6_CAMPAIGN_ROADMAP.md).
+
 ## M6 Batch 6
 
 **VERIFIED with runtime 0.6.0.** [The Night Shift](DISTRICT_RECIPES.md)
@@ -11,9 +23,8 @@ intact. The clean replay matched all package files. The editor reviewed
 the changes, ran both tests, reversed them and reopened the saved source.
 No runtime, save format or original campaign changes were needed.
 
-Batch 7 will compare maps with gameplay captures and locate deliberate
-art and text defects. [Roadmap and model handoff](M6_CAMPAIGN_ROADMAP.md)
-and [Batch 6 checks](TESTING.md#m6-batch-6).
+[Roadmap and model handoff](M6_CAMPAIGN_ROADMAP.md) and
+[Batch 6 checks](TESTING.md#m6-batch-6).
 
 ## M6 Batch 5
 

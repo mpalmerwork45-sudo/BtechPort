@@ -2,6 +2,11 @@
 
 ## M6 campaign work
 
+* Extend [visual inspection](VISUAL_INSPECTION.md) to identify the topmost
+  rendered object through effects and to trace native CHI, combat and menus.
+  The current exploration trace identifies ground and candidate sprite pixels;
+  its threshold checks still need visual judgment. Test dialogue overflow in
+  a playable layout if future formats permit a longer valid event.
 * Can an author identify which building a repaired entrance belongs to
   from its map and gameplay crops? [Batch 6](TESTING.md#m6-batch-6)
   verifies that the party can get there. The automatic search ranks

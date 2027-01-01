@@ -1,12 +1,14 @@
 # M6 campaign architecture and production roadmap
 
-**Batches 1–6 delivered on 2027-01-01.** Runtime 0.6.0 supports
+**Batches 1–7 delivered on 2027-01-01.** Runtime 0.6.0 supports
 continuous 1,024 × 1,024 worlds, walkable settlements and independent
 exploration history. New campaigns can use the CHI presentation and combat
 engine with their own story and content. Try [The Last Freight](LIVING_WORLDS.md)
 for persistent terrain, scheduled actors and timed travel between planets.
 Try [Copper Line](CAMPAIGN_PROGRESS.md) for a paid contract and two convoy routes.
 Use [The Night Shift](DISTRICT_RECIPES.md) to generate and review a district.
+Use [visual inspection](VISUAL_INSPECTION.md) to compare the district with
+checkpoint captures from the player.
 
 Use [Campaign rules](CAMPAIGN_RULES.md) to inspect or change a project,
 the [CHI style guide](CHI_STYLE_GUIDE.md) to prepare references, and
@@ -29,8 +31,8 @@ status and a proposed next action at every batch handoff.
 | 4 | M6c geography and M6d living worlds | Astra 6.3 | Max | Complete for the prototype |
 | 5 | M6e reusable RPG systems and tactical prototype | Sol 6.2 | XHigh | Complete for the prototype |
 | 6 | M6f AI production tools | Astra 6.3 | Max | Complete for the district trial |
-| 7 | M6g visual inspection tools | Terra 6.1 | XHigh | Next |
-| 8 | M6h automated testing and M6i narrative editor | Sol 6.2 | XHigh | Planned |
+| 7 | M6g visual inspection tools | Terra 6.1 | XHigh | Complete for the inspection trial |
+| 8 | M6h automated testing and M6i narrative editor | Sol 6.2 | XHigh | Next |
 | 9 | M6j demonstration campaign | Astra 6.3 | Max | Planned |
 | 10 | Visual gameplay acceptance | Terra 6.1 | XHigh | Planned |
 | 11 | Independent architecture and compatibility audit | Astra 6.3 | Max | Planned |
@@ -240,16 +242,18 @@ The generator targets one to eight sequential jobs and a common office.
 Late arrivals, unrelated earnings, alternate branches and multi-planet
 itineraries need authored scenario setup. No model service runs in the kit.
 
-## Work after Batch 6
+## Batch 7. Visual inspection tools
 
-### Batch 7. Visual inspection tools
+**VERIFIED for the trial.** Named checkpoints produce camera and animation
+captures, a composed map comparison, movement and terrain overlays, crops,
+provenance and links to editable source. The trial finds a damaged join and a
+shifted sprite frame. Its oversized dialogue draft is rejected before runtime
+and is presented as a labelled layout simulation. Screens remain reviewable;
+precise map tracing is limited to authored exploration. See
+[usage and limitations](VISUAL_INSPECTION.md) and
+[verification](TESTING.md#m6-batch-7).
 
-**M6g.** Add camera and animation captures at declared checkpoints, comparison
-of a map with its runtime view, overlays for movement and collision,
-and a browsable visual report with crops and asset provenance. Trace visible
-pixels to a layer, entity or definition. Deliberately introduce a bad join,
-misaligned sprite and text overflow. Find each with a coordinate or object
-link. Keep aesthetic decisions reviewable by a person.
+## Work after Batch 7
 
 ### Batch 8. Testing and narrative editor
 
