@@ -1,5 +1,141 @@
 # Build, verification and original oracle — 2027-01-01
 
+## M6 Batch 4
+
+The [living world guide](LIVING_WORLDS.md) has the player command and editor
+instructions. Local commits `1c0520e` and `76886b1` implement the simulation,
+save extension and native tools. `32790ae` adds the authoring contract and
+freight yard trials, `bce67b5` adds the editor and `ae12b6b` extends the tests.
+The trial reads the local DOS resources. Keep all generated files private.
+Use a new output directory for each run.
+
+```sh
+./scripts/build.sh
+python3 tests/test_living_world.py
+python3 tools/living_world_demo.py --output work/freight-check
+python3 tools/author.py inspect work/freight-check/source
+env PATH="$PWD/local-deps/xvfb/usr/bin:$PATH" \
+    xvfb-run -a -s '-screen 0 1440x940x24 -nolisten tcp' \
+    python3 tools/editor_living_world_smoke.py --output work/freight-kit
+env PATH="$PWD/local-deps/xvfb/usr/bin:$PATH" \
+    xvfb-run -a -s '-screen 0 1440x940x24 -nolisten tcp' \
+    python3 tools/editor_large_world_smoke.py --output work/freight-large
+```
+
+The focused tests make an independent temporary game and need no DOS
+assets after the tools are built. The other commands exercise the CHI
+presentation and the real Tk workspace. The Windows pass adds `--windows`
+to the generator after the cross-build and Wine setup.
+
+```sh
+ctest --test-dir build -j 2 --output-on-failure
+./scripts/build-windows.sh
+python3 tools/windows_check.py --ctest -j 2
+python3 tools/living_world_demo.py --windows --output work/last-freight
+./scripts/test-sanitize.sh --core-only
+python3 -m unittest discover -s tests -p 'test_*.py'
+python3 tools/chi_fidelity.py check --scenes-only
+```
+
+To exercise the new routes with the instrumented player after the sanitizer
+build, use the independent fixture and a fresh output directory.
+
+```sh
+env PYTHONPATH=tools python3 - <<'PY'
+from pathlib import Path
+import living_world_demo as demo
+out = Path("work/freight-sanitized")
+out.mkdir()
+demo.RUNNER = demo.ROOT / "build/sanitize/btp-author-playtest"
+print(demo.verify(demo.make_game(out, False), out, False))
+PY
+```
+
+### Reproduction and evidence
+
+**VERIFIED.** Aster and Boreal have matching town origins at (956,964).
+The first town spans the sector edge at x = 960. The 116-step `crossing`
+route takes 206 logical ticks. It saves west of town and inside, cuts the
+west road, breaches the wall from the west, checks the line in both
+directions, closes the gap from the east and tests the blocked approach
+again. It reopens the breach from the east. Compare `crossing/step-008.png`
+and `step-040.png` at pixel (262,137). The discovered fence at local
+tile (10,13) changes from red to grey road. Boreal retains the fence.
+The observation zone triggers when the road opens. Silencing the post
+prevents a second warning.
+
+**VERIFIED.** Deploying the last unit leaves an empty lift after retreat,
+two 720-minute journeys and a 480-minute wait. The final minute is 2,039.
+The off-planet truck and clerk follow their timetables. The pending save
+opens the first dispatch with the second still due. The 15-step `train`
+route takes 426 logical ticks with CHI presentation and 186 with the
+independent presentation. For local half-tiles (24,14) to (38,14), the
+combat line-of-sight check reports blocked, clear and blocked at minutes
+1, 2 and 3. See `train/step-006.png`, `step-009.png` and `step-013.png`.
+
+**VERIFIED.** Seven crossing saves and one mid-fight save each resumed in
+a fresh process and reproduced the uninterrupted final save byte for byte.
+Both native routes and the eight continuations also passed with the
+sanitized runner using independent art. Linux and Windows under Wine
+matched the two route results, nine intermediate frames, both final frames,
+nine checkpoint files and both final saves. The normal Linux player also
+loaded the mid-fight save and produced the identical final bytes.
+
+```sh
+d=work/last-freight
+./build/btech-port --headless --project "$d/game" --data "Original DOS" \
+    --dialogue-data "$d/dialogue-data.bin" --combat-data "$d/combat-data.bin" \
+    --world-data "$d/world-data.bin" --load "$d/train/checkpoint-moving.btp" \
+    --replay "$d/train/resume-moving/replay.actions" --save "$d/reloaded.btp"
+cmp "$d/reloaded.btp" "$d"/train/final-*.btp
+```
+
+**VERIFIED.** Both Linux SDL routes in Xvfb recorded the expected logical
+keys plus five idle ticks. Headless playback of each recording matched
+the final JSON, pixels and save. The following commands repeat that check.
+
+```sh
+d=work/last-freight
+for route in crossing train
+do
+    out="$d/$route"
+    env PATH="$PWD/local-deps/xvfb/usr/bin:$PATH" SDL_AUDIODRIVER=dummy \
+        SDL_RENDER_DRIVER=software xvfb-run -a -s '-screen 0 1440x940x24 -nolisten tcp' \
+        ./build/btech-port --project "$d/game" --data "Original DOS" \
+        --dialogue-data "$d/dialogue-data.bin" --combat-data "$d/combat-data.bin" \
+        --world-data "$d/world-data.bin" --save-file "$out/play.btp" \
+        --smoke-replay --smoke-fast --replay "$out/replay.actions" \
+        --record "$out/native.actions" --frame "$out/native.ppm" \
+        --save "$out/native.btp" > "$out/native.json"
+    ./build/btech-headless --project "$d/game" --data "Original DOS" \
+        --dialogue-data "$d/dialogue-data.bin" --combat-data "$d/combat-data.bin" \
+        --world-data "$d/world-data.bin" --save-file "$out/play.btp" \
+        --replay "$out/native.actions" --frame "$out/headless.ppm" \
+        --save "$out/headless.btp" > "$out/headless.json"
+    for suffix in json ppm btp
+    do
+        cmp "$out/native.$suffix" "$out/headless.$suffix" || exit 1
+    done
+done
+```
+
+**VERIFIED.** The editor smoke test used a planet selection, edited
+records, visited the actor on the map, exercised Undo and Redo, round-tripped
+the event forms, reopened the project and replayed both routes. The earlier
+large-world editor test passed. The ten focused tests also cover bad
+coordinates, overlap, occupied sites, partial deployment, blocked landings,
+contact events, equal deadlines, a million-minute wait, graph and Lua
+agreement, protected areas and corrupt payloads with recalculated checksums.
+
+**Compatibility and limits.** All 544 Python tests passed. All 95 CTest
+cases passed on Linux, under Wine and with sanitizers. All 48 frozen CHI
+scene checks passed against the pre-M6 port. The batch-entry guard matched
+1,287 entries. The historical guard still reports only the pre-existing
+`UnBattletech/.git` and `UnBattletech/.git/config` differences. Native
+Windows desktop behaviour remains **UNKNOWN**. The new clock and moving cover are authored extensions. The
+scripted fight tests persistence and timing. Siege balance, persistent
+damage to individual non-party units and full campaign pacing remain open.
+
 ## M6 Batch 3
 
 Build the native tools, install Pillow and use a fresh output directory
@@ -79,7 +215,7 @@ data or destination marker. After 58 movement inputs the runtime confirmed
 the snowbound infirmary. This tests the readability of one unbranched
 route. Human recall, a finished winter art set and Windows desktop usability
 remain **UNKNOWN**. The three layouts are linked authoring examples.
-Persistent battle damage is scheduled for Batch 4.
+Batch 4 tests persistent changes to terrain at one location.
 
 **VERIFIED compatibility.** All 95 CTest cases passed on Linux, under Wine
 and with sanitizers. All 534 Python tests and 48 frozen CHI scene checks

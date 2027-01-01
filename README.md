@@ -243,6 +243,13 @@ in the sources panel or while creating a world. The v4 format supports
 several 1,024 × 1,024 planets with seamless settlements and separate
 exploration. See the [world editor workflow and playable test](docs/LARGE_WORLDS.md).
 
+**Living worlds** are optional in runtime 0.5.0. In a v4 project, drag a
+selection in **Worlds / planets** and open **Living world** to define
+regions, changeable terrain and scheduled actors. Connect towns on different
+planets with timed journeys. [Play or edit The Last Freight](docs/LIVING_WORLDS.md)
+to try a moving train, a breachable wall and a lift with a finite reserve.
+Keep the old package for existing saves before adding these features.
+
 The [shared authoring format and project loader](docs/M5_AUTHORING_PROJECTS.md)
 now support editable CHI-dependent projects, up to 256 mech definitions, custom
 weapon statistics, explicit portrait assets and separate package-bound saves.

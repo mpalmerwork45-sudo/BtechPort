@@ -10,14 +10,18 @@
   asset mix and many different pieces. The two-planet fixture allowed
   load-time composition. Dense terrain and quest content can also approach
   the parser budget even if the sector count fits.
-* Decide which changes survive withdrawal from a battle. The present
-  encounter model cannot keep an entire siege, a queue of replacements
-  and repairs under fire across repeated visits. Define save and retreat
-  behaviour before authoring missions that depend on it.
+* [Batch 4](TESTING.md#m6-batch-4) preserves terrain edits, scheduled
+  actors, deadlines and available reserve stock after withdrawal. Decide
+  how to persist damage, survivors, repair progress and replacements in a
+  long siege. Test multiple waves within a single battle in Batch 5.
+* Playtest the provisional minute per half-step and minute per combat
+  round over longer distances. Decide whether larger moving objects need
+  multiple occupied tiles, intermediate interactions during fast-forward
+  or a combat damage model. Current schedules sample one tile per actor.
 * Check new terrain joins, silhouettes, movement and readability in the
   native frame. Palette and canvas checks only identify possible issues.
   Physical XT speaker output and wall-clock timing remain approximate.
-* Verify the 0.4.0 editor on a Windows desktop and check refreshed installers
+* Verify the 0.5.0 editor on a Windows desktop and check refreshed installers
   at packaging time. The current Windows test record uses Wine.
 
 The [M6 roadmap](M6_CAMPAIGN_ROADMAP.md) gives proposed tests and assignments.

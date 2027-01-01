@@ -3,7 +3,9 @@
 Runtime 0.4.0 supports two or three continuous 1,024 × 1,024-tile planets
 in one authored campaign. Settlements are local maps placed over the surface.
 Walk across a settlement boundary like any other stretch of terrain. Use
-ordinary transfer events for interiors and travel between planets.
+ordinary transfer events for interiors or instant travel. Runtime 0.5.0
+adds [timed journeys and living worlds](LIVING_WORLDS.md) for campaigns
+with persistent terrain, schedules, moving cover and finite reserves.
 
 ## Build a world and place a settlement
 
@@ -87,7 +89,7 @@ variant. Follow it with Validate and a route check before building a release.
 | 64 × 64 sectors across all worlds | 256 | 768 |
 | Discovery cells across worlds and interiors | 16,384 | 57,344 |
 | Local map origin, tile coordinate | 0–960 | 0–1,008, with the whole map in bounds |
-| Authored save version | Existing reader for the format | 54 |
+| Authored save version | Existing reader for the format | 54 by default, 55 with living world features |
 
 V4 has the same quest and local map budgets as v3. Up to 16 world IDs
 can share the sector budget. With all three full planets present,
@@ -100,8 +102,8 @@ on the heap and layers sparse tile patches and settlement maps over it.
 The same cells feed the rule map, render, navigation and terrain inspector.
 Sector allocation follows the loaded dimensions and retains 16-bit scene
 handles. This keeps movement independent of a cache's eviction order.
-Dense runtime terrain changes are outside this increment. The loader still
-enforces the existing 16 MiB/300,000-node adventure parser budget, 4,096
+For changes during play, v4 supports up to 128 replacement rectangles.
+The loader still enforces the 16 MiB/300,000-node parser budget, 4,096
 patch records per world and all local map and actor limits.
 
 The v54 payload adds 5,120 bytes of discovery bits to the existing 20,480-byte

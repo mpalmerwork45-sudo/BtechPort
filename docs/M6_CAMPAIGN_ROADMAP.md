@@ -1,10 +1,10 @@
 # M6 campaign architecture and production roadmap
 
-**Batches 1–3 delivered on 2027-01-01.** Runtime 0.4.0 supports
+**Batches 1–4 delivered on 2027-01-01.** Runtime 0.5.0 supports
 continuous 1,024 × 1,024 worlds, walkable settlements and independent
 exploration history. New campaigns can use the CHI presentation and combat
-engine with their own story and content. Persistent terrain and world
-changes are scheduled in Batch 4.
+engine with their own story and content. Try [The Last Freight](LIVING_WORLDS.md)
+for persistent terrain, scheduled actors and timed travel between planets.
 
 Use [Campaign rules](CAMPAIGN_RULES.md) to inspect or change a project,
 the [CHI style guide](CHI_STYLE_GUIDE.md) to prepare references, and
@@ -24,8 +24,8 @@ status and a proposed next action at every batch handoff.
 | 1 | M6 architecture and M6.1 CHI authenticity | Astra 6.3 | Max | Complete within the limits below |
 | 2 | M6a capacity and M6b world editor | Sol 6.2 | XHigh | Complete |
 | 3 | Inspect world editing and terrain visually | Terra 6.1 | XHigh | Complete for the trial |
-| 4 | M6c geography and M6d living worlds | Astra 6.3 | Max | Next |
-| 5 | M6e reusable RPG systems | Sol 6.2 | XHigh | Planned |
+| 4 | M6c geography and M6d living worlds | Astra 6.3 | Max | Complete for the prototype |
+| 5 | M6e reusable RPG systems and tactical prototype | Sol 6.2 | XHigh | Next |
 | 6 | M6f AI production tools | Astra 6.3 | Max | Planned |
 | 7 | M6g visual inspection tools | Terra 6.1 | XHigh | Planned |
 | 8 | M6h automated testing and M6i narrative editor | Sol 6.2 | XHigh | Planned |
@@ -147,9 +147,9 @@ Six settlements with three service stocks each would require eighteen shop
 stocks, above the limit of sixteen. Twenty location triggers and ten
 operation zones use thirty of thirty-two regions. Three escorts and a siege
 with four groups and eight hooks apiece use all sixteen groups and
-thirty-two hooks. These are illustrative planning counts. Batches 4 and 5
-should measure actual definitions and separate persistent people and
-reserve stock from live encounter actors.
+thirty-two hooks. These are illustrative planning counts. Batch 4 separates
+scheduled scenery and reserve stock from live encounter units. Batch 5
+should measure the remaining budgets for persistent people and services.
 
 ## Batch 3. Visual inspection of terrain and editing
 
@@ -165,27 +165,40 @@ editor and player agree on the initial Citadel reveal.
 **Scope.** A pixel-driven walker reached the unmarked infirmary on the
 snowbound layout. A first-time human player's ability to recognise and
 remember these landmarks remains open. These are separate test locations.
-Batch 4 will make changes persist at a single location over time.
+Batch 4 tests changes at a single location over time.
 
-## Work after Batch 3
+## Batch 4. Geography and living worlds
 
-### Batch 4. Geography and living worlds
+**M6c VERIFIED.** Named planet and town regions can depend on a terrain
+change. A single resolved surface supplies graphics, the overhead map,
+collision, routing, combat rules, deployment and line of sight. The
+[freight yard trial](TESTING.md#m6-batch-4) crosses the town boundary
+without a prompt, saves inside and outside, cuts the west road, opens the
+east wall, reseals it and reopens it from the other side. A timed link
+takes the party to another planet and a separate link brings them back.
+The change on Aster leaves the same coordinates on Boreal untouched.
 
-**M6c.** Add named districts, roads, terrain and encounter zones, settlement
-boundaries and travel between planets. Support persistent terrain changes
-that alter collision, line of sight, pathfinding, the overhead view and
-encounters together. Use an authored link for the interplanetary journey.
-A town remains walkable terrain. Test crossing, saving on either side,
-backtracking, a cut road and a wall breached from both directions.
+**M6d VERIFIED.** The opt-in [clock and schedule](LIVING_WORLDS.md#clock-and-events)
+sample actors on both planets when time advances. Eight checkpoint
+continuations reproduce the same final saves. The freight train blocks,
+clears and blocks a firing lane. The observation post stays disabled and
+the lift stays empty across retreat, travel, reload and an eight-hour wait.
+The Construction Kit and revisioned authoring API support the new records.
 
-**M6d.** Add deterministic time, schedules, persistent NPC and vehicle
-identities, world events and bounded updates for inactive areas. Define how
-rounds, exploration, menus, travel and fast-forward advance time. Save the
-clock and pending work. Prototype a train moving through a firing lane, a
-disabled observation point, a finite off-map reserve and an empty lift. A
-retreat, reload or visit to the other world must not replenish that reserve.
+**Scope.** The trial uses 512 sectors, 32,768 discovery cells, 2 local maps,
+5 regions, 2 terrain changes, 4 scheduled actors, 2 links, 2 timed events,
+23 event nodes, 1 combat group and 2 hooks. A scheduled actor has a
+one-tile footprint and a loop of stops. A reserve persists as a count.
+The live combat slot limit and the per-battle unit lifecycle remain in place.
+The clock scale and the scripted two-round encounter are test design choices.
+
+## Work after Batch 4
 
 ### Batch 5. Reusable RPG and tactical systems
+
+**First acceptance test.** Accept a paid contract, borrow a unit, complete
+an objective, settle damage charges and collect payment once. Reload before
+and after hand-in and prove that a repeated hand-in cannot pay twice.
 
 **M6e.** Define contracts, earnings and deductions, debt, licenses, temporary
 loans, ownership, damage-based fees, recruitment, relationships, evidence,
@@ -196,8 +209,9 @@ rounding, a failed or repeated hand-in and an alternate rescue.
 Budget a separate combat prototype within this batch. The [current encounter
 adapter](../port/data/adventure.c) allows 12 **non-party units in total**,
 including friendlies, neutrals and undeployed reserves. Hook routes prohibit
-services and retreat resets local groups. Demonstrate a persistent reserve
-larger than the live slot count, reusable disabled emplacements, moving cover,
+services and retreat resets local units. Extend Batch 4's finite stock
+to a demonstration with more reserve units than live slots, multiple
+waves in one battle, reusable disabled emplacements, moving cover,
 repairing a single unavailable unit over several rounds, two independently
 protected convoy routes and consequences per survivor. Resolve exhausted,
 blocked, retreat and interrupted-save cases. Split this work into additional

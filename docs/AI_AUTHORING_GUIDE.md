@@ -7,6 +7,13 @@ and `city.refresh` after editing the template. The native `preview-world`
 command reports compiled terrain and entrance positions for a crop.
 See [Large worlds](LARGE_WORLDS.md).
 
+For timed journeys, terrain changes, scheduled actors and finite reserve
+groups, check `runtime.living_world` in `author.py capabilities`. Use
+revisioned object edits and verify both the original and changed terrain
+with a scenario. A preview samples minute zero before startup events.
+See [Living worlds](LIVING_WORLDS.md#authoring-and-replay) for the
+collections, clock rules, save boundary and assertion examples.
+
 For 0.3.0, run `python3 tools/author.py capabilities` and check
 `runtime.gameplay` and `chi_reference`. Inspect a project with
 `python3 tools/author.py inspect examples/battletech-demo`. Read

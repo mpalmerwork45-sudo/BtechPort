@@ -1,5 +1,20 @@
 # Project status — 2027-01-01
 
+## M6 Batch 4
+
+**VERIFIED in source build 0.5.0.** [The Last Freight](LIVING_WORLDS.md)
+is a playable, editable test campaign with two seamless planet surfaces.
+Changing a wall alters the route, firing lane and overhead map. A train,
+lookout, clerk and truck have persistent identities. Timed dispatches and
+remaining reserve stock survive save, withdrawal and interplanetary travel.
+The Construction Kit and command-line authoring tools support these v4
+features. Existing campaigns retain their previous save formats.
+See [reproduction and limits](TESTING.md#m6-batch-4).
+
+Batch 5 starts with a paid contract that settles only once. It also needs
+a tactical prototype with more reserve units than live slots.
+See the [roadmap and model handoff](M6_CAMPAIGN_ROADMAP.md).
+
 ## M6 Batch 3
 
 **VERIFIED.** V4 planets display roads and composed terrain at one overhead
@@ -8,9 +23,6 @@ across sector edges. The Construction Kit offers independent grid, entrance,
 artwork, overhead and wall controls. [Terrain review](TESTING.md#m6-batch-3)
 reproduces the findings, including the private three-layout navigation test.
 The original and updated CHI scene checks still pass.
-
-Batch 4 begins with persistent geography and living worlds.
-See the [roadmap and model handoff](M6_CAMPAIGN_ROADMAP.md).
 
 ## M6 Batch 2
 
