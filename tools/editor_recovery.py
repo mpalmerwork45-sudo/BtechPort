@@ -24,7 +24,7 @@ ROUTES={
  'AdventureEditor': 'new_map map_properties overlay_dialog capture_building place_building move_building edit_tile entrance_dialog encounter_dialog service_template person_dialog shop_dialog flag_dialog start_dialog save_pattern',
  'GraphicsEditor': 'new import_file original binding',
  'PixelEditor': 'rename_layer resize_dialog',
- 'WorldEditor': 'new_world rename_world generate city_form save_pattern',
+ 'WorldEditor': 'new_world rename_world generate city_form layout_form save_pattern',
  'JigsawEditor': 'save_pattern',
  'ConstructionEditor': 'rename reshape',
  'ConstructionBrowser': 'export_dialog export_tile_dialog new',

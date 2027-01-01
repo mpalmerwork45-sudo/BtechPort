@@ -33,6 +33,8 @@ def scroll_frame(parent, width=660, height=590):
     body=ttk.Frame(canvas,padding=8);item=canvas.create_window(0,0,window=body,anchor="nw")
     tag='EditorScroll'+str(id(canvas))
     def wheel(event):
+        if event.state & 0x4 and getattr(event.widget,'ctrl_wheel_zoom',False):
+            return
         canvas.yview_scroll(-1 if getattr(event,'num',None)==4 or getattr(event,'delta',0)>0 else 1,'units');return 'break'
     for sequence in ('<MouseWheel>','<Button-4>','<Button-5>'):canvas.bind_class(tag,sequence,wheel)
     def layout(_=None):

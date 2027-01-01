@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from adventure_editing import composite,paint
 from editor_model import EditorError,encoded
-from world_editing import identity,token,upgrade,world_size,world_tile,patch_cells,set_patch,get_world
+from world_editing import identity,token,upgrade,world_size,patch_cells,set_patch,get_world
 from tile_editing import metadata,check_budget
 
 
@@ -59,17 +59,19 @@ def save_pattern(document,rows,name,pattern_id=None):
     return value['id']
 
 
-def world_capture(document,world_id,rect):
+def world_capture(document,world_id,rect,include_cities=True,include_patches=True):
     x0,y0,x1,y1=rect;w,h=world_size(document.adventure,world_id)
     if min(x0,y0)<0 or x1>=w or y1>=h or x1<x0 or y1<y0 or x1-x0>=64 or y1-y0>=64:raise EditorError('Select an in-bounds world rectangle up to 64×64 tiles.')
-    return [[world_tile(document.adventure,x,y,world_id=world_id) for x in range(x0,x1+1)] for y in range(y0,y1+1)]
+    from world_review import Surface
+    surface=Surface(document,world_id)
+    return [surface.row(y,x0,x1-x0+1,include_cities,include_patches) for y in range(y0,y1+1)]
 
 
-def world_paste(adventure,world_id,x,y,rows):
+def world_paste(adventure,world_id,x,y,rows,*,under_towns=False):
     w,h=world_size(adventure,world_id)
     if min(x,y)<0 or x+len(rows[0])>w or y+len(rows)>h:raise EditorError('The complete pattern must fit in the world.')
     world=get_world(adventure,world_id)
-    for scene in adventure['maps']:
+    for scene in (() if under_towns else adventure['maps']):
         ox,oy=scene['origin']
         if scene['id'] in world['cities'] and x<ox+len(scene['rows'][0]) and ox<x+len(rows[0]) and y<oy+len(scene['rows']) and oy<y+len(rows):
             raise EditorError('This area overlaps a city. Edit its local map to change the visible tiles.')

@@ -103,16 +103,19 @@ ORIGINAL_WORLD_JIGSAWS = 128
 
 
 def create_world(adventure, prefix, width=ORIGINAL_WORLD_JIGSAWS, height=ORIGINAL_WORLD_JIGSAWS, name="World"):
+    from campaign_limits import world_limits
     if not 8 <= width <= 128 or not 8 <= height <= 128 or width % 8 or height % 8:
         raise EditorError("World dimensions are 8..128 jigsaws, in multiples of eight. Each jigsaw is 8x8 tiles.")
+    existing=all_worlds(adventure)
+    if len(existing)>=16:raise EditorError('A project supports up to 16 planets.')
+    sectors,_=world_limits(adventure)
+    if sum(len(w['pieces'])*len(w['pieces'][0]) for w in existing)+width*height>sectors*64:
+        raise EditorError(f'These planets exceed the {sectors}-sector budget. '
+            + ('Enable Large worlds (v4) or choose smaller dimensions.' if sectors==256 else 'Choose smaller dimensions.'))
     upgrade(adventure)
     if not adventure["jigsaws"]:
         add_jigsaw(adventure, prefix, name="Open ground")
     piece = adventure["jigsaws"][0]["id"]
-    existing=all_worlds(adventure)
-    if len(existing)>=16:raise EditorError('A project supports up to 16 planets.')
-    if sum(len(w['pieces'])*len(w['pieces'][0]) for w in existing)+width*height>16384:
-        raise EditorError('Planets share a total of 256 sectors (1,048,576 tiles). Choose a smaller world.')
     world=dict(id=identity(prefix,existing,'world') if existing else f'{prefix}:world',name=name,pieces=[[piece]*width for _ in range(height)],patches=[],cities=[])
     if existing:
         adventure.pop('world',None);adventure['worlds']=[*existing,world]
@@ -122,6 +125,18 @@ def create_world(adventure, prefix, width=ORIGINAL_WORLD_JIGSAWS, height=ORIGINA
 
 def all_worlds(adventure):
     return adventure.get('worlds', [adventure['world']] if 'world' in adventure else [])
+
+
+def discovery_cells(adventure):
+    """Match the loader's 8×8 discovery grid, including unaligned interiors."""
+    worlds=all_worlds(adventure)
+    total=sum(len(w['pieces'])*len(w['pieces'][0]) for w in worlds)
+    if worlds or adventure.get('schema_version',1)>=3:
+        placed={m for w in worlds for m in w['cities']}
+        total+=sum(((m['origin'][0]%8+len(m['rows'][0])+7)//8)*
+                   ((m['origin'][1]%8+len(m['rows'])+7)//8)
+                   for m in adventure.get('maps',[]) if m['id'] not in placed)
+    return total
 
 
 def get_world(adventure,world_id=None):
@@ -184,16 +199,18 @@ def assign_city(adventure, map_id, at=None, enabled=True, world_id=None):
     world=get_world(adventure,world_id)
     scene = next(m for m in adventure["maps"] if m["id"] == map_id)
     if enabled:
-        if at is not None: scene["origin"] = list(at)
         if any(w is not world and map_id in w['cities'] for w in all_worlds(adventure)):
             raise EditorError('This city is on another planet. Remove that placement first, or clone the local map.')
-        w, h = world_size(adventure,world_id); x, y = scene["origin"]
+        w, h = world_size(adventure,world_id); x, y = scene["origin"] if at is None else at
         if x < 0 or y < 0 or x+len(scene["rows"][0]) > w or y+len(scene["rows"]) > h:
             raise EditorError("The whole city must fit inside the world.")
+        if adventure['schema_version']<4 and max(x,y)>960:
+            raise EditorError('Origins above 960 tiles require Large worlds (v4).')
         for other in adventure["maps"]:
             if other is scene or other["id"] not in world["cities"]: continue
             ox, oy = other["origin"]
             if x < ox+len(other["rows"][0]) and ox < x+len(scene["rows"][0]) and y < oy+len(other["rows"]) and oy < y+len(scene["rows"]):
                 raise EditorError("City rectangles cannot overlap.")
+        scene["origin"]=[x,y]
         if map_id not in world["cities"]: world["cities"].append(map_id)
     elif map_id in world["cities"]: world["cities"].remove(map_id)

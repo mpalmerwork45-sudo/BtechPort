@@ -1,5 +1,8 @@
 # Larger authored campaigns — AI7b
 
+For the newer v4 sector and discovery budgets, see [Large worlds](LARGE_WORLDS.md).
+The limits and measurements here describe v3.
+
 **Delivered 2026-10-22, runtime 0.2.0.** Adventure v3 deliberately opts into
 larger campaign budgets. Original CHI and adventure v1/v2 keep their existing
 rules, limits and save layouts. Source projects and ordinary package directories

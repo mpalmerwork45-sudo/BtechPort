@@ -2,8 +2,13 @@
 
 ## M6 campaign work
 
-* Measure the editor, simulation and save cost of two 1,024² worlds plus
-  interiors before choosing a larger format. Today's limits are shared.
+* Check the visual and navigation quality of a detailed CHI-style seasonal
+  town. The two-planet route covers the format and workflow with simple
+  fixtures. Include the blind route and seam checks in Batch 3.
+* Measure memory, load time and editor latency with a real campaign's
+  asset mix and many different pieces. The two-planet fixture allowed
+  load-time composition. Dense terrain and quest content can also approach
+  the parser budget even if the sector count fits.
 * Decide which changes survive withdrawal from a battle. The present
   encounter model cannot keep an entire siege, a queue of replacements
   and repairs under fire across repeated visits. Define save and retreat
@@ -11,7 +16,7 @@
 * Check new terrain joins, silhouettes, movement and readability in the
   native frame. Palette and canvas checks only identify possible issues.
   Physical XT speaker output and wall-clock timing remain approximate.
-* Verify the 0.3.0 editor on a Windows desktop and check refreshed installers
+* Verify the 0.4.0 editor on a Windows desktop and check refreshed installers
   at packaging time. The current Windows test record uses Wine.
 
 The [M6 roadmap](M6_CAMPAIGN_ROADMAP.md) gives proposed tests and assignments.

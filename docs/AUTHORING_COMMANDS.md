@@ -564,16 +564,18 @@ Write scope: `adventure.start`.
 
 ## campaign.upgrade
 
-Opt into adventure v3 campaign budgets (runtime 0.2.0+). Changes save identity; retain the old package for its saves.
+Opt into v3 campaign budgets or v4 large worlds. The upgrade changes save identity. Retain the earlier package for its saves.
 
 Write scope: `adventure`.
 
 | Field | Structural constraint |
 | --- | --- |
+| `version` | `{"type":"integer","minimum":3,"maximum":4}` |
 
 ```json
 {
-  "op": "campaign.upgrade"
+  "op": "campaign.upgrade",
+  "version": 4
 }
 ```
 
@@ -851,6 +853,56 @@ Write scope: `adventure.maps`, `adventure.world`, `adventure.worlds`.
     64,
     64
   ]
+}
+```
+
+## city.variant
+
+Place a linked variant of a local map. Use named tile substitutions with the same terrain rules.
+
+Write scope: `adventure`, `editor.town_layouts`.
+
+| Field | Structural constraint |
+| --- | --- |
+| `map` * | `{"type":"string","maxLength":63,"pattern":"^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"}` |
+| `source` * | `{"type":"string","maxLength":63,"pattern":"^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"}` |
+| `name` * | `{"type":"string","minLength":1,"maxLength":1024}` |
+| `world` * | `{"type":"string","maxLength":63,"pattern":"^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"}` |
+| `at` * | `{"type":"array","items":{"type":"integer","minimum":0,"maximum":1023},"minItems":2,"maxItems":2}` |
+| `tiles` | `{"type":"object","additionalProperties":{"type":"string","maxLength":63,"pattern":"^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"}}` |
+
+```json
+{
+  "op": "city.variant",
+  "map": "demo:winter-yard",
+  "source": "demo:yard",
+  "name": "Winter yard",
+  "world": "demo:second",
+  "at": [
+    64,
+    64
+  ],
+  "tiles": {
+    "demo:grass": "demo:snow"
+  }
+}
+```
+
+## city.refresh
+
+Refresh the shared layout and entrance positions in a variant. Omit tiles to keep the existing substitutions.
+
+Write scope: `adventure.maps`, `editor.town_layouts`.
+
+| Field | Structural constraint |
+| --- | --- |
+| `map` * | `{"type":"string","maxLength":63,"pattern":"^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"}` |
+| `tiles` | `{"type":"object","additionalProperties":{"type":"string","maxLength":63,"pattern":"^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"}}` |
+
+```json
+{
+  "op": "city.refresh",
+  "map": "demo:winter-yard"
 }
 ```
 

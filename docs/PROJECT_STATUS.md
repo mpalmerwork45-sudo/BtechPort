@@ -1,5 +1,19 @@
 # Project status — 2027-01-01
 
+## M6 Batch 2
+
+**VERIFIED in source build 0.4.0.** Adventure v4 supports two or three
+full-size planets plus interiors. The editor has a zoomable world view,
+settlement navigation, terrain layers, linked town variants and a preview
+from the native compiler. The test campaign walks normally into towns on
+both planets, uses an interior and resumes both planet and interior
+discovery. Both CHI editions passed the regression scenes.
+See [large worlds](LARGE_WORLDS.md) and [verification](TESTING.md#m6-batch-2).
+
+Batch 3 covers visual inspection of terrain joins, water, movement,
+entrances and seasonal variants at the original display scale.
+See the [roadmap and model handoff](M6_CAMPAIGN_ROADMAP.md).
+
 ## M6 Batch 1
 
 **VERIFIED in source build 0.3.0.** A project can select its starting
@@ -13,12 +27,6 @@ game data. The replay check matched all 48 pre-M6 scene checkpoints.
 Both built-in editions matched their fresh editable imports on the tested
 routes. The [verification record](TESTING.md#m6-batch-1) distinguishes
 these comparisons from observations of the DOS executable.
-
-**Next work.** M6a and M6b will address the shared world budgets and
-map editor. The first target is two continuous 1,024 × 1,024 planets with
-towns, separate exploration history and a visitable interior. See the
-[roadmap and model handoff](M6_CAMPAIGN_ROADMAP.md). Existing desktop
-archives have not been repackaged for Batch 1.
 
 ## Original fidelity and editable projects, 2026-10-24
 

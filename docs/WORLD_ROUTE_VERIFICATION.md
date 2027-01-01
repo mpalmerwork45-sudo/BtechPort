@@ -1,5 +1,10 @@
 # World-route verification
 
+The same route probes support the [v4 full-size planet fixture](LARGE_WORLDS.md).
+Use `"discovered":{"map":"survey:interior","at":[6,6],"seen":1}` to
+assert exploration on a detached map with its own discovery range.
+The map coordinates are local tiles. Planet assertions still use world tiles.
+
 The AI4 world-route extension checks actual travel across jigsaw boundaries,
 town overlays and generated 64-tile sectors. Planet changes use normal transfer
 events. The game engine, original campaign rules and save formats are unchanged.

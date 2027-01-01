@@ -1,5 +1,74 @@
 # Build, verification and original oracle — 2027-01-01
 
+## M6 Batch 2
+
+Build normally, then run these checks from the repository root. Choose new
+output directories. The Windows check uses the cross-build and test prefix.
+The editor smoke test uses a private X display and Pillow.
+
+```sh
+python3 tools/large_world_demo.py --output work/world-lab
+python3 tools/large_world_demo.py --chi --output work/world-lab-chi
+python3 tools/large_world_demo.py --windows --output work/world-lab-windows
+xvfb-run -a -s '-screen 0 1440x940x24 -nolisten tcp' \
+    python3 tools/editor_large_world_smoke.py --output work/world-lab-editor
+python3 -m unittest discover -s tests -p test_large_worlds.py
+python3 tools/chi_fidelity.py check --scenes-only
+```
+
+**VERIFIED.** The two full planets and detached interior used 512 sectors
+and 32,784 discovery cells. The 53-step, 282-tick independent route on Linux
+and Windows under Wine produced identical final BTG1 v54 saves. The route
+also passed with local CHI art and presentation on Linux. A second process
+resumed the named checkpoint at the final sector of the second planet and
+reproduced the final save bytes. The tests check an undiscovered coordinate
+on the second planet and in the interior before either is visited. Re-entering
+the first planet leaves both other discovery ranges intact. A checksum-valid
+save with an out-of-range fog bit is refused. Three full planets validate
+and adding a further sector is rejected.
+
+**VERIFIED editor workflow.** Two full-size planets were created in Tk.
+The test placed and dragged a town, undid the move, made a linked variant,
+painted under its overlay and stamped a jigsaw. The compiler returned the
+variant's visible tiles and its own entrance position. The game launched
+from the unsaved second-planet draft, then the project saved, reopened,
+rebuilt from modules and passed the prescribed route. The dedicated refresh
+test retains local overlay art, entrance identity and event after a shared
+entrance moves. The smoke test uses owned sample art for edit verification.
+
+**VERIFIED compatibility.** Native Linux, Windows under Wine and the address,
+undefined behavior and leak sanitizer runs each passed 95 CTest cases.
+The Python suite passed 532 tests. The frozen 48 scene checks passed for
+Original and Updated, including the editable imports and restore comparisons.
+The same two smaller planets on the 0.3.0 and 0.4.0 players produce identical
+20,640-byte v3 saves. The historical v49–v51 fixtures also reload and resave
+identically. The two reference trees matched all 1,287 entries recorded at
+batch entry. The older guard still shows the two pre-existing Git paths
+documented below.
+
+### Measurements on this host
+
+Warm filesystem, optimized Linux x86-64 build, seven new validator processes
+per package. Times include process startup. Peak RSS is the highest observed.
+
+| Package | 0.3.0 validation and RSS | 0.4.0 validation and RSS |
+| --- | --- | --- |
+| Beacon demo | 7.7 ms, 21.9 MiB | 2.8 ms, 6.1 MiB |
+| Two 512 × 512 planets and an interior | 14.2 ms, 25.6 MiB | 10.0 ms, 12.6 MiB |
+| Two 1,024 × 1,024 planets and an interior | Over budget | 29.3 ms, 33.4 MiB |
+
+The full fixture's compiled adventure file is 911,842 bytes. The native
+scenario and its checkpoints took about 0.10 seconds. Its route searches
+examined up to 84 positions. The existing planner uses a bounded 16 MiB
+position index for one full planet at a time. Simple Tk fixture actions took
+48–141 ms, with the save and validation handled by the worker in about
+201 ms. A repeated open, edit and build verifies this workflow. More varied
+terrain, large assets and long obstructed paths will have different costs.
+
+**UNKNOWN.** Visual fidelity of a finished seasonal town, native Windows
+desktop usability and performance at the largest valid content mix.
+Installers and distributable desktop archives are outside this source batch.
+
 ## M6 Batch 1
 
 Run from the repository root. Use a Python environment with Pillow and Tk,

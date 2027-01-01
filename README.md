@@ -4,7 +4,7 @@ The editor and desktop launcher are named **BattleTech Construction Kit**. They
 create and edit game packages for the BtechPort player, including maps, events,
 artwork and shared Unit and Construction Libraries.
 
-In the 0.3.0 source build, **Project → Campaign rules** sets the starting
+**Project → Campaign rules** sets the starting
 combat rules, movement and presentation for an authored game. See
 [campaign rules and saves](docs/CAMPAIGN_RULES.md), the
 [CHI art and reference guide](docs/CHI_STYLE_GUIDE.md) and the
@@ -237,6 +237,11 @@ the reproducible two-planet Cairn example. Existing projects need no conversion.
 This optional v3 format requires runtime 0.2.0 and a new campaign; retain the
 old package for its existing saves. AI authors use `campaign.upgrade`.
 See [limits and the reproducible 20-contract fixture](docs/CAMPAIGN_CAPACITY.md).
+
+**Large worlds** are available in runtime 0.4.0. Choose **Enable large worlds**
+in the sources panel or while creating a world. The v4 format supports
+several 1,024 × 1,024 planets with seamless settlements and separate
+exploration. See the [world editor workflow and playable test](docs/LARGE_WORLDS.md).
 
 The [shared authoring format and project loader](docs/M5_AUTHORING_PROJECTS.md)
 now support editable CHI-dependent projects, up to 256 mech definitions, custom

@@ -62,6 +62,13 @@ def usages(document,identity):
     editor=json.loads(document.metadata.get('EDITOR.json',b'{}'))
     for collection in ('building_stamps','map_patterns','construction_sets','map_constructions'):
         if collection in editor:walk(editor[collection],'editor',(collection,))
+    for i,link in enumerate(editor.get('town_layouts',[])):
+        for field in ('map','source'):
+            if link[field]==identity:
+                found.append(Usage('editor',('town_layouts',i,field),link['map'],identity))
+        for before,after in link['tiles'].items():
+            if before==identity or after==identity:
+                found.append(Usage('editor',('town_layouts',i,'tiles',before),link['map'],identity))
     name=document.manifest.get('presentation')
     if name:walk(json.loads(document.metadata.get(name,document.snapshot[name])),'presentation')
     return found
@@ -80,6 +87,8 @@ def remove(document,identity,replacement=None):
     all_items=definitions(document)
     if identity not in all_items:raise EditorError('The selected asset no longer exists.')
     section,collection,index,value=all_items[identity];refs=usages(document,identity)
+    if any(ref.section=='editor' and ref.path[0]=='town_layouts' for ref in refs):
+        raise EditorError('Detach the linked town layout or update its tile substitutions before deleting this asset.')
     if replacement and replacement not in replacements(document,identity):raise EditorError('Choose a compatible replacement from this collection.')
     if refs and not replacement:raise EditorError(f'{identity} is used in {len(refs)} places. Choose a replacement or update those references first.')
     data={name:copy.deepcopy(getattr(document,name)) for name in ('content','adventure','art','manifest')}

@@ -1,10 +1,10 @@
 # M6 campaign architecture and production roadmap
 
-**Batch 1 delivered on 2027-01-01.** The runtime reports 0.3.0. New campaigns
-can share the CHI presentation and combat engine while owning their story,
-worlds and rules. The target for subsequent batches is two continuous planets
-at least 1,024 by 1,024 tiles each, towns on the same walkable surface, and
-persistent consequences that survive a return trip.
+**Batches 1 and 2 delivered on 2027-01-01.** Runtime 0.4.0 supports
+continuous 1,024 × 1,024 worlds, walkable settlements and independent
+exploration history. New campaigns can use the CHI presentation and combat
+engine with their own story and content. Persistent terrain and world
+changes are scheduled in Batch 4.
 
 Use [Campaign rules](CAMPAIGN_RULES.md) to inspect or change a project,
 the [CHI style guide](CHI_STYLE_GUIDE.md) to prepare references, and
@@ -22,8 +22,8 @@ status and a proposed next action at every batch handoff.
 | Batch | Scope | Recommended model | Effort | Status |
 | ---: | --- | --- | --- | --- |
 | 1 | M6 architecture and M6.1 CHI authenticity | Astra 6.3 | Max | Complete within the limits below |
-| 2 | M6a capacity and M6b world editor | Sol 6.2 | XHigh | Next |
-| 3 | Inspect world editing and terrain visually | Terra 6.1 | XHigh | Planned |
+| 2 | M6a capacity and M6b world editor | Sol 6.2 | XHigh | Complete |
+| 3 | Inspect world editing and terrain visually | Terra 6.1 | XHigh | Next |
 | 4 | M6c geography and M6d living worlds | Astra 6.3 | Max | Planned |
 | 5 | M6e reusable RPG systems | Sol 6.2 | XHigh | Planned |
 | 6 | M6f AI production tools | Astra 6.3 | Max | Planned |
@@ -120,38 +120,38 @@ XT, the artistic quality of new content, and unobserved DOS states remain
 open. A palette warning is a request for visual review. The tool cannot judge
 silhouette, visual storytelling, reading rhythm or play balance.
 
-## Work after Batch 1
+## Batch 2. Capacity and world editor
 
-These are proposed acceptance criteria. Resolve new format names and budgets
-against measurements before freezing them. Previously released campaigns must
-continue to work unchanged.
+**VERIFIED.** Adventure v4 provides 768 sectors and 57,344 discovery cells
+across all worlds and interiors. Two full-size planets and the test workshop
+use 512 sectors and 32,784 cells. V1–v3 retain their limits and save identity.
+The loader allocates sectors in proportion to world dimensions, composes them
+at load and stores discovery independently of terrain. Measurements on the
+two-planet fixture support keeping this eager approach. See the
+[format and editor workflow](LARGE_WORLDS.md) and [evidence](TESTING.md#m6-batch-2).
 
-### Batch 2. Capacity and world editor
+**VERIFIED.** The Tk editor created two planets, placed a town across a sector
+boundary, moved and undid the placement, made a linked variant and painted
+with both brushes. The native preview resolved the masked tile under the
+variant and located its own shuttle entrance. Save, reopen, source build
+and Play here reached the second planet's last sector. Ordinary route inputs
+crossed the settlement edge on both planets, used the interior and saved
+and resumed fog, an overhead map and held entrances. The same scenario runs
+with the independent sample art and supplied CHI presentation.
 
-**M6a.** First measure a reproducible fixture with two 1,024² terrain worlds,
-town overlays and a separate interior. The existing [v3 limits](CAMPAIGN_CAPACITY.md)
-share 256 sectors of 64² tiles and 16,384 discovery cells. One 1,024² world uses
-all of both budgets. Two need 512 sectors and 32,768 discovery cells before
-interiors. Existing support for 16 world IDs does not solve this. Also measure
-the current cap of 16 person definitions, 16 shops, 32 regions, 16 combat
-groups and 32 hooks against a representative campaign outline.
+**Capacity planning.** A representative two-planet outline with six town
+districts, six interiors and twelve operation maps fits the 64 local map
+slots. Eight core characters plus twelve named workers, crew or civilians
+would require twenty person definitions, above the limit of sixteen.
+Six settlements with three service stocks each would require eighteen shop
+stocks, above the limit of sixteen. Twenty location triggers and ten
+operation zones use thirty of thirty-two regions. Three escorts and a siege
+with four groups and eight hooks apiece use all sixteen groups and
+thirty-two hooks. These are illustrative planning counts. Batches 4 and 5
+should measure actual definitions and separate persistent people and
+reserve stock from live encounter actors.
 
-Prototype an opt-in larger format. Load immutable pieces by stable IDs, store
-per-world discovery and sparse changes separately, keep allocations off the
-stack, and check multiplication and upper bounds at every load. Compare
-resident memory, load/save time, package size, route planning and editor
-latency before picking between eager composition and chunk caching. Decode
-older saves through their original readers. Exercise a high-numbered sector,
-two planets with identical local coordinates, returning from a separate
-interior, an old save and explicit rejection of over-budget packages.
-
-**M6b.** Give the editor a zoomable overview, named settlements, layer controls,
-painting with pieces and individual tiles, linked layouts with independent
-art variants and preview of the actual runtime composition. Keep entrances and
-events aligned through move, clone, Undo and rebuild. Make a new planet in
-the GUI, place a town across a sector boundary, step into it normally, save,
-reload and walk back out without a town-transition dialog. Run that route
-on both planets through the existing [route probes](WORLD_ROUTE_VERIFICATION.md).
+## Work after Batch 2
 
 ### Batch 3. Visual inspection of terrain and editing
 

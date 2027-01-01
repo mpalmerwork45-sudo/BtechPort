@@ -1,5 +1,12 @@
 # Authoring games with commands
 
+For full-size authored worlds, inspect the installed format limits and use
+`{"op":"campaign.upgrade","version":4}` before allocating the second planet.
+Use stable local map IDs for settlements, `city.variant` for related layouts
+and `city.refresh` after editing the template. The native `preview-world`
+command reports compiled terrain and entrance positions for a crop.
+See [Large worlds](LARGE_WORLDS.md).
+
 For 0.3.0, run `python3 tools/author.py capabilities` and check
 `runtime.gameplay` and `chi_reference`. Inspect a project with
 `python3 tools/author.py inspect examples/battletech-demo`. Read

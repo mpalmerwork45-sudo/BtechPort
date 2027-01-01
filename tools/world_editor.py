@@ -8,7 +8,7 @@ from adventure_editing import composite
 from editor_recovery import recoverable_forms
 from editor_model import EditorError
 from editor_session import guard, register, apply_draft, scope_of
-from editor_workspace import view_window,open_view
+from editor_workspace import view_window,open_view,workspace_of
 from world_editing import (create_world, add_jigsaw, assign_city, world_size,
                            patch_cells, set_patch, line, token, all_worlds, get_world)
 
@@ -21,11 +21,23 @@ class WorldEditor:
         self.stroke=None;self.drag=None;self.cache={};self.pending=False;self.last=None;self.city=None;self.world_id=None
         self.selection_rect=None;self.clipboard=None;self.select_start=None
         self.problem_location=None;self.hover=None;self.overview_key=None;self.overview_image=None;self.overview_photos=[]
+        self.overview_size=(192,192);self.town_choices=[]
         bar=ttk.Frame(self.window,padding=8);bar.pack(fill='x')
         for title,cb in [('Create world',self.new_world),('Place city',self.city_form),('Edit city',self.edit_city),('Remove city',self.remove_city),('Undo',owner.undo),('Redo',owner.redo),('Save',owner.save),('Validate',owner.validate)]:
             ttk.Button(bar,text=title,width=0,style='Toolbar.TButton',command=lambda f=cb:self.guard(f)).pack(side='left',padx=3)
         controls=ttk.Frame(self.window,padding=(8,0,8,8));controls.pack(fill='x')
         self.planet=ttk.Combobox(controls,state='readonly',width=22);self.planet.pack(side='left',padx=(0,8));self.planet.bind('<<ComboboxSelected>>',lambda _:self.change_planet())
+        self.layer=tk.StringVar(value='Composed')
+        layer_group=ttk.Frame(controls)
+        layer_group.pack(side='left',padx=(0,8))
+        self.layer_choice=ttk.Combobox(layer_group,textvariable=self.layer,values=('Composed','Terrain','Jigsaws'),state='readonly',width=11)
+        ttk.Label(layer_group,text='View').pack(side='left',padx=(0,4))
+        self.layer_choice.pack(side='left')
+        self.layer_choice.bind('<<ComboboxSelected>>',lambda _:self.draw())
+        self.markers=tk.BooleanVar(value=True)
+        ttk.Checkbutton(controls,text='Entrances',variable=self.markers,command=self.draw).pack(side='left',padx=(0,8))
+        self.preview_button=ttk.Button(controls,text='Runtime preview',command=lambda:self.guard(self.preview))
+        self.preview_button.pack(side='left',padx=(0,8))
         ttk.Button(controls,text='Rename',command=lambda:self.guard(self.rename_world)).pack(side='left',padx=(0,8))
         ttk.Button(controls,text='Generate...',command=lambda:self.guard(self.generate)).pack(side='left',padx=(0,8))
         self.tool=tk.StringVar(value='Jigsaw')
@@ -37,15 +49,31 @@ class WorldEditor:
             ('Jigsaw','Jigsaw','Paint with the selected 8 by 8 jigsaw.'),('Tile','Tile','Paint individual terrain tiles.'),
             ('Erase patch','Erase','Remove tile patches to reveal the jigsaw beneath.'),('Select','Select','Select a block to copy or save as a pattern.'),
             ('Paste','Paste','Place a copied block or pattern.'),('Move city','Move city','Drag a city overlay to a new location.'),
-            ('Play here','Play here','Click to playtest from this location.')])],lambda _:self.guard(self.finish))
+            ('Play here','Play here','Click to playtest from this location.')])],lambda tool:self.guard(lambda:self.change_tool(tool)))
         self.drawing_tools.pack(fill='x')
         body=ttk.Panedwindow(self.window,orient='horizontal');body.pack(fill='both',expand=True,padx=8)
         from adventure_editor import scroll_frame
         side_shell,side=scroll_frame(body,width=230,height=480);view=ttk.Frame(body);body.add(side_shell,weight=1);body.add(view,weight=5)
         from editor_pickers import ReferenceBox,pick_reference
-        self.overview=tk.Canvas(side,width=192,height=160,background='#263842',highlightthickness=1)
+        self.overview=tk.Canvas(side,width=192,height=192,background='#263842',highlightthickness=0)
+        self.overview.ctrl_wheel_zoom=True
         self.overview.pack();self.overview.bind('<Button-1>',self.navigate);self.overview.bind('<B1-Motion>',self.navigate)
+        self.overview.bind('<Configure>',lambda _:self.schedule())
+        self.overview.bind('<Control-Button-4>',lambda e:self.zoom_at_overview(e,1))
+        self.overview.bind('<Control-Button-5>',lambda e:self.zoom_at_overview(e,-1))
+        self.overview.bind('<Control-MouseWheel>',lambda e:self.zoom_at_overview(e,1 if e.delta>0 else -1) if e.delta else 'break')
         ttk.Label(side,text='Click overview to navigate',style='Muted.TLabel').pack(anchor='w')
+        ttk.Label(side,text='Settlements',style='Section.TLabel').pack(anchor='w',pady=(8,3))
+        self.town_choice=ttk.Combobox(side,state='readonly',width=22)
+        self.town_choice.pack(fill='x')
+        self.town_choice.bind('<<ComboboxSelected>>',lambda _:self.guard(self.navigate_town))
+        layout=ttk.Menubutton(side,text='Town layout')
+        self.layout_actions=tk.Menu(layout,tearoff=False)
+        self.layout_actions.add_command(label='Create linked variant...',command=lambda:self.guard(lambda:self.layout_form(False)))
+        self.layout_actions.add_command(label='Refresh layout...',command=lambda:self.guard(lambda:self.layout_form(True)))
+        self.layout_actions.add_command(label='Detach layout',command=lambda:self.guard(self.detach_layout))
+        layout.configure(menu=self.layout_actions)
+        layout.pack(fill='x',pady=(4,0))
         self.tile_id=tk.StringVar(value=owner.adventure['tiles'][0]['id'])
         ttk.Label(side,text='Tile brush',style='Section.TLabel').pack(anchor='w',pady=6)
         self.tile_choice=ReferenceBox(side,self,self.tile_id,[t['id'] for t in owner.adventure['tiles']],width=22);self.tile_choice.pack(fill='x')
@@ -84,11 +112,36 @@ class WorldEditor:
         from editor_ui import flow_toolbar
         flow_toolbar(bar);flow_toolbar(controls)
     def guard(self, fn):return guard(self,fn)
+    def show_error(self,error):self.info.set(str(error))
     def navigate(self,e):
         if not all_worlds(self.adventure):return
-        w,h=world_size(self.adventure,self.world_id);z=int(self.zoom.get())
-        self.canvas.xview_moveto((e.x/192*w*z-self.canvas.winfo_width()/2)/(w*z))
-        self.canvas.yview_moveto((e.y/160*h*z-self.canvas.winfo_height()/2)/(h*z));self.draw()
+        w,h=world_size(self.adventure,self.world_id)
+        ow,oh=self.overview_size
+        if not (0<=e.x<ow and 0<=e.y<oh):return
+        self.center(e.x/ow*w,e.y/oh*h)
+
+    def zoom_at_overview(self,event,direction):
+        self.navigate(event)
+        scale=self.zoom_control.scale()
+        candidates=[s for s in self.zoom_control.steps if (s-scale)*direction>0]
+        if candidates:self.zoom_control.set(min(candidates,key=lambda s:abs(scale-s)))
+        return 'break'
+
+    def center(self,x,y):
+        w,h=world_size(self.adventure,self.world_id)
+        z=int(self.zoom.get())
+        self.canvas.xview_moveto((x*z-self.canvas.winfo_width()/2)/(w*z))
+        self.canvas.yview_moveto((y*z-self.canvas.winfo_height()/2)/(h*z))
+        self.draw()
+
+    def navigate_town(self):
+        selected=self.town_choice.current()
+        if selected<0:return
+        scene=self.town_choices[selected]
+        self.city=scene['id']
+        x,y=scene['origin']
+        self.center(x+len(scene['rows'][0])/2,y+len(scene['rows'])/2)
+
     def pan(self,e):self.canvas.scan_dragto(e.x,e.y,gain=1);self.schedule()
     def hover_at(self,e):
         z=int(self.zoom.get());self.hover=(int(self.canvas.canvasx(e.x)//z),int(self.canvas.canvasy(e.y)//z));self.draw_hover()
@@ -104,31 +157,58 @@ class WorldEditor:
         from construction_editor import tile_menu
         z=int(self.zoom.get());p=(int(self.canvas.canvasx(e.x)//z),int(self.canvas.canvasy(e.y)//z));surface=Surface(self.document,self.world_id)
         if not(0<=p[0]<surface.width and 0<=p[1]<surface.height):return
-        current=surface.row(p[1],p[0],1)[0];rows=[[v or ' ' for v in surface.row(y,p[0]-1,3)] for y in range(p[1]-1,p[1]+2)]
+        cities=self.layer.get()=='Composed'
+        patches=self.layer.get()!='Jigsaws'
+        current=surface.row(p[1],p[0],1,cities,patches)[0]
+        rows=[[v or ' ' for v in surface.row(y,p[0]-1,3,cities,patches)] for y in range(p[1]-1,p[1]+2)]
         def assign(identity):
             city=self.city_at(p)
-            if city:raise EditorError('This cell belongs to '+city['name']+'. Double-click the city to edit its visible tiles.')
+            if city and cities:raise EditorError('This cell belongs to '+city['name']+'. Double-click the city to edit its visible tiles.')
+            if not patches:raise EditorError('Use the Terrain view to paint a fine tile patch.')
             a=copy.deepcopy(self.document.adventure);world=get_world(a,self.world_id);cells=patch_cells(world);cells[p]=identity;set_patch(world,cells);self.owner.commit(a)
         tile_menu(self,self.owner,current,assign,e,lambda:dict(world_neighbourhood=rows,name=self.current_world()['name']+' at '+str(p),at=[1,1]))
     def draw_overview(self,x0,y0,x1,y1):
         from world_review import Surface
-        # A bounded 192x160 sample gives navigation without rasterizing a
-        # million terrain tiles on each pointer move. Rebuild only on edits.
-        key=(self.document.revision,self.world_id)
+        # Sample at overview resolution. Camera moves reuse the terrain image.
+        w,h=world_size(self.adventure,self.world_id)
+        scale=min(self.overview.winfo_width()/w,self.overview.winfo_height()/h,384/max(w,h))
+        ow,oh=max(1,int(w*scale)),max(1,int(h*scale))
+        self.overview_size=(ow,oh)
+        key=(self.document.revision,self.world_id,self.layer.get(),ow,oh)
         if self.overview_key!=key:
             surface=Surface(self.document,self.world_id);tiles={token(t):t for t in self.document.adventure['tiles']};rows=[]
-            for py in range(160):
-                source=surface.row(py*surface.height//160);row=[]
-                for px in range(192):
-                    t=tiles[source[px*surface.width//192]]
+            cities=self.layer.get()=='Composed'
+            patches=self.layer.get()!='Jigsaws'
+            for py in range(oh):
+                source=surface.row(py*surface.height//oh,cities=cities,patches=patches);row=[]
+                for px in range(ow):
+                    t=tiles[source[px*surface.width//ow]]
                     try:color=self.owner.graphics[t['sheet']][t['graphic']][8][8]
                     except (KeyError,IndexError,TypeError):color='#558866'
                     row.append(color)
                 rows.append('{'+ ' '.join(row)+'}')
-            self.overview_image=tk.PhotoImage(master=self.window,width=192,height=160);self.overview_image.put(' '.join(rows));self.overview_key=key
-        w,h=world_size(self.adventure,self.world_id);self.overview.delete('all');self.overview.create_image(0,0,image=self.overview_image,anchor='nw')
-        self.overview.create_rectangle(x0*192/w,y0*160/h,x1*192/w,y1*160/h,outline='#ffff00',width=2)
-    def choose_tile_brush(self,identity):self.tile_id.set(identity);self.tool.set('Tile')
+            self.overview_image=tk.PhotoImage(master=self.window,width=ow,height=oh)
+            self.overview_image.put(' '.join(rows));self.overview_key=key
+        self.overview.delete('all')
+        self.overview.create_image(0,0,image=self.overview_image,anchor='nw')
+        for town in self.town_choices:
+            x,y=town['origin']
+            tx,ty=x*ow/w,y*oh/h
+            color='#ffff88' if town['id']==self.city else '#ffffff'
+            self.overview.create_rectangle(tx,ty,max(tx+3,(x+len(town['rows'][0]))*ow/w),
+                max(ty+3,(y+len(town['rows']))*oh/h),outline=color)
+        self.overview.create_rectangle(x0*ow/w,y0*oh/h,x1*ow/w,y1*oh/h,outline='#ffff00',width=2)
+    def choose_tile_brush(self,identity):
+        self.tile_id.set(identity)
+        self.tool.set('Tile')
+        self.change_tool('Tile')
+
+    def change_tool(self,tool):
+        self.finish()
+        if self.layer.get()=='Jigsaws' and tool in ('Tile','Erase patch','Paste'):
+            self.layer.set('Terrain')
+        if tool=='Move city':self.layer.set('Composed')
+        self.draw()
     def city_at(self,point):
         world=self.current_world()
         return next((city for city in self.adventure['maps'] if city['id'] in world['cities']
@@ -145,12 +225,16 @@ class WorldEditor:
     def copy_selection(self):
         from map_patterns import world_capture
         if not self.selection_rect:raise EditorError('Choose Select and drag a rectangle first; Ctrl+C copies and Ctrl+V pastes.')
-        self.clipboard=world_capture(self.document,self.world_id,self.selection_rect);self.info.set('Copied world terrain. Ctrl+V, then click to place.')
+        self.clipboard=world_capture(self.document,self.world_id,self.selection_rect,
+            self.layer.get()=='Composed',self.layer.get()!='Jigsaws')
+        self.info.set('Copied world terrain. Ctrl+V, then click to place.')
     def cut_selection(self):
         from map_patterns import world_paste
         self.copy_selection();a=copy.deepcopy(self.adventure)
         ground=next(t['id'] for t in a['tiles'] if t['terrain']=='clear')
-        world_paste(a,self.world_id,*self.selection_rect[:2],[[ground]*len(self.clipboard[0]) for _ in self.clipboard]);self.owner.commit(a)
+        world_paste(a,self.world_id,*self.selection_rect[:2],[[ground]*len(self.clipboard[0]) for _ in self.clipboard],
+                    under_towns=self.layer.get()!='Composed')
+        self.owner.commit(a)
     def use_pattern(self,rows,name='Pattern',overlay=False):
         from map_patterns import check_rows
         if not self.current_world():raise EditorError('Create or select a world first.')
@@ -159,7 +243,8 @@ class WorldEditor:
     def save_pattern(self):
         from map_patterns import world_capture,save_pattern
         if not self.selection_rect:raise EditorError('Choose Select and drag a rectangle first.')
-        rows=world_capture(self.document,self.world_id,self.selection_rect);f=Form(self,'Save world pattern');f.field('name','World pattern');f.submit(lambda v:save_pattern(self.document,rows,v['name']));return f
+        rows=world_capture(self.document,self.world_id,self.selection_rect,self.layer.get()=='Composed',self.layer.get()!='Jigsaws')
+        f=Form(self,'Save world pattern');f.field('name','World pattern');f.submit(lambda v:save_pattern(self.document,rows,v['name']));return f
     def restore_draft(self,state):self.stroke=state['stroke'];self.drag=state['drag'];self.draw()
     def close(self):
         if hasattr(self.window,'workspace'):
@@ -173,7 +258,12 @@ class WorldEditor:
         if not self.pending:self.pending=True;self.window.after_idle(self.draw)
     def current_world(self,a=None):return get_world(self.adventure if a is None else a,self.world_id)
     def change_planet(self):
-        self.cancel();self.selection_rect=None;self.world_id=all_worlds(self.document.adventure)[self.planet.current()]['id'];self.city=None;self.cache={};self.draw()
+        selected=self.planet.current()
+        if selected<0:return
+        self.stroke=None;self.drag=None;self.selection_rect=None;self.hover=None
+        self.world_id=all_worlds(self.document.adventure)[selected]['id']
+        self.city=None
+        self.refresh()
     def show_location(self,world,at,message,coordinate_space='world_movement'):
         # Diagnostic coordinates are movement half-tiles; the world canvas
         # draws tiles. Keep the marker through redraws, zoom and scrolling.
@@ -201,7 +291,7 @@ class WorldEditor:
         z=int(self.zoom.get());x=self.canvas.canvasx(event.x)/z;y=self.canvas.canvasy(event.y)/z
         world=self.current_world()
         if not world:return
-        for scene in self.adventure['maps']:
+        for scene in self.adventure['maps'] if self.layer.get()=='Composed' else ():
             ox,oy=scene['origin']
             if scene['id'] in world['cities'] and ox<=x<ox+len(scene['rows'][0]) and oy<=y<oy+len(scene['rows']):
                 self.cancel();self.owner.map_choice.current(self.adventure['maps'].index(scene));self.owner.change_map();self.owner.tabs.select(self.owner.map_tab);self.owner.window.lift();return
@@ -209,16 +299,27 @@ class WorldEditor:
         # press is still a paint action, not an event to silently discard.
         self.pointer(event,True)
     def new_world(self):
-        from world_editing import ORIGINAL_WORLD_JIGSAWS
+        from campaign_limits import upgrade_adventure, world_limits
+        from world_editing import ORIGINAL_WORLD_JIGSAWS, discovery_cells
         f=Form(self,'Create world');f.field('name','World');f.field('width',ORIGINAL_WORLD_JIGSAWS,label='Width in 8x8 jigsaws');f.field('height',ORIGINAL_WORLD_JIGSAWS,label='Height in 8x8 jigsaws')
-        f.field('cities','Yes' if not all_worlds(self.adventure) else 'No',['Yes','No'],label='Place current local maps as cities')
-        ttk.Label(f.body,text='Original CHI size: 1024 × 1024 tiles. Planets currently share 256 sectors; choose smaller dimensions when dividing that space between planets.',wraplength=480).grid(row=f.row,column=0,columnspan=3,padx=10,pady=8);f.row+=1
+        f.field('cities','No',['Yes','No'],label='Place unassigned maps as settlements')
+        if self.adventure['schema_version']<4 and self.document.manifest.get('requires')!='chi-local-dos-1.03':
+            f.field('large','Yes',['Yes','No'],label='Enable large worlds (v4)')
+            ttk.Label(f.body,text='A 128 × 128 jigsaw grid covers 1,024 × 1,024 tiles. V4 supports several full-size worlds. Keep a copy of the earlier package for its saves.',wraplength=530).grid(row=f.row,column=0,columnspan=3,padx=10,pady=8)
+            f.row+=1
         def apply(v):
-            a=copy.deepcopy(self.document.adventure);world_id=create_world(a,self.document.content['package_id'],int(v['width']),int(v['height']),v['name'])
+            a=copy.deepcopy(self.document.adventure)
+            if v.get('large')=='Yes':upgrade_adventure(a,self.document.validator,4)
+            if not v['name'].strip() or len(v['name'])>63 or not v['name'].isascii() or not v['name'].isprintable():
+                raise EditorError('Use a printable planet name of 1–63 characters.')
+            world_id=create_world(a,self.document.content['package_id'],int(v['width']),int(v['height']),v['name'])
             if v['cities']=='Yes':
                 for scene in a['maps']:
                     if not any(scene['id'] in w['cities'] for w in all_worlds(a)):assign_city(a,scene['id'],world_id=world_id)
-            self.owner.commit(a);self.world_id=world_id;self.refresh()
+            if discovery_cells(a)>world_limits(a)[1]:
+                raise EditorError('Worlds and detached maps exceed discovery capacity. Enable large worlds, place the local maps, or use smaller dimensions.')
+            self.world_id=world_id
+            self.owner.commit(a)
         f.submit(apply,'Create world')
         return f
     def rename_world(self):
@@ -253,16 +354,118 @@ class WorldEditor:
         if j:return open_view(self,'jigsaw',lambda:JigsawEditor(self,j),j['id'])
     def city_form(self):
         if not all_worlds(self.adventure):raise EditorError('Create a world first.')
-        f=Form(self,'Place city on world');f.field('map',self.city or self.adventure['maps'][0]['id'],[m['id'] for m in self.adventure['maps']]);f.field('x',0);f.field('y',0)
+        world=self.current_world()
+        elsewhere={m for w in all_worlds(self.adventure) if w is not world for m in w['cities']}
+        candidates=[m for m in self.adventure['maps'] if m['id'] not in elsewhere]
+        if not candidates:raise EditorError('All maps are placed on other worlds. Create a map or a linked town variant.')
+        chosen=next((m for m in candidates if m['id']==self.city),candidates[0])
+        f=Form(self,'Place settlement')
+        f.field('map',chosen['id'],[m['id'] for m in candidates])
+        f.field('x',chosen['origin'][0],label='World tile X')
+        f.field('y',chosen['origin'][1],label='World tile Y')
         def apply(v):
-            a=copy.deepcopy(self.document.adventure);assign_city(a,v['map'],(int(v['x']),int(v['y'])),world_id=self.world_id);self.city=v['map'];self.owner.commit(a)
+            a=copy.deepcopy(self.document.adventure)
+            x,y=int(v['x']),int(v['y'])
+            assign_city(a,v['map'],(x,y),world_id=self.world_id)
+            self.city=v['map']
+            self.owner.commit(a)
+            self.center(x,y)
         f.submit(apply)
+        return f
     def remove_city(self):
         if self.city:
             a=copy.deepcopy(self.document.adventure);assign_city(a,self.city,enabled=False,world_id=self.world_id);self.city=None;self.owner.commit(a)
     def edit_city(self):
         if not self.city:raise EditorError('Choose Move city and click a city, or place one first.')
-        self.owner.scene_index=next(i for i,m in enumerate(self.adventure['maps']) if m['id']==self.city);self.owner.layer_choice.current(0);self.owner.refresh();self.owner.window.lift()
+        self.owner.scene_index=next(i for i,m in enumerate(self.adventure['maps']) if m['id']==self.city)
+        self.owner.layer_choice.current(0)
+        self.owner.refresh()
+        self.owner.tabs.select(self.owner.map_tab)
+        self.owner.window.lift()
+
+    def detach_layout(self):
+        from town_layouts import detach_layout
+        detach_layout(self.document,self.city)
+        self.owner.refresh()
+
+    def layout_form(self,refresh):
+        from town_layouts import change_layout, layout_for
+        from world_editing import identity
+        from event_editing import editor_data
+        if not all_worlds(self.adventure):raise EditorError('Create a world first.')
+        current=self.city
+        link=layout_for(self.document,current)
+        if refresh and link is None:raise EditorError('Select a linked town variant.')
+        f=Form(self,'Refresh town layout' if refresh else 'Create linked town')
+        if refresh:
+            ttk.Label(f.body,text='Layout template · '+link['source'],padding=10).grid(row=f.row,column=0,columnspan=3,sticky='w')
+            f.row+=1
+        else:
+            variants={entry['map'] for entry in editor_data(self.document).get('town_layouts',[])}
+            choices=[m['id'] for m in self.adventure['maps'] if m['id'] not in variants]
+            source=link['source'] if link else current if current in choices else choices[0]
+            f.field('source',source,choices,label='Layout template')
+            f.field('name','Town variant')
+            f.field('x',int(self.canvas.canvasx(self.canvas.winfo_width()/2)//int(self.zoom.get())),label='World tile X')
+            f.field('y',int(self.canvas.canvasy(self.canvas.winfo_height()/2)//int(self.zoom.get())),label='World tile Y')
+        f.field('tiles',', '.join(f'{a}={b}' for a,b in link['tiles'].items()) if refresh and link else '',
+                label='Tile substitutions')
+        ttk.Label(f.body,text='Optional. Use tile-id=variant-tile-id, separated by commas. Both tiles must have the same terrain rule. Edit local details on overlays to keep them when refreshing.',wraplength=530).grid(row=f.row,column=0,columnspan=3,padx=10,pady=8)
+        f.row+=1
+        world_id=self.world_id
+        def apply(v):
+            tiles={}
+            for substitution in v['tiles'].split(','):
+                if not substitution.strip():continue
+                before,sep,after=substitution.partition('=')
+                if not sep or not before.strip() or not after.strip():raise EditorError('Use tile-id=variant-tile-id for each substitution.')
+                tiles[before.strip()]=after.strip()
+            if refresh:
+                change_layout(self.document,current,tiles=tiles)
+            else:
+                map_id=identity(self.document.manifest['package_id'],self.adventure['maps'],'town')
+                x,y=int(v['x']),int(v['y'])
+                change_layout(self.document,map_id,source_id=v['source'],name=v['name'],world=world_id,at=[x,y],tiles=tiles)
+                self.city=map_id
+            self.owner.refresh()
+            if not refresh:self.center(x,y)
+        f.submit(apply,'Refresh layout' if refresh else 'Create variant')
+        return f
+
+    def preview(self):
+        from editor_tasks import signature, snapshot
+        scope=scope_of(self)
+        draft=snapshot(scope)
+        stamp=signature(scope)
+        world_id=self.world_id
+        width,height=world_size(draft.adventure,world_id)
+        cols,rows=32,24
+        scale=int(self.zoom.get())
+        x=max(0,min(width-cols,int(self.canvas.canvasx(self.canvas.winfo_width()/2)//scale)-cols//2))
+        y=max(0,min(height-rows,int(self.canvas.canvasy(self.canvas.winfo_height()/2)//scale)-rows//2))
+        def work(cancel):
+            import json, subprocess, tempfile
+            from pathlib import Path
+            with tempfile.TemporaryDirectory(prefix='btp-world-preview-') as folder:
+                draft.stage(Path(folder))
+                result=subprocess.run([str(draft.validator),'preview-world',folder,world_id,
+                    str(x),str(y),str(cols),str(rows)],capture_output=True,timeout=20)
+            if result.returncode:
+                raise EditorError(result.stderr.decode(errors='replace').strip())
+            return json.loads(result.stdout)
+        def ready(result):
+            if stamp!=signature(scope):
+                self.info.set('The draft changed. Refresh the runtime preview to check the current terrain.')
+                return
+            view=open_view(self,'compiled-world',lambda:RuntimeWorldPreview(self))
+            view.show(draft,result)
+            view.window.lift()
+            if workspace:workspace.status.set('Runtime terrain preview ready.')
+        workspace=workspace_of(self)
+        if workspace:
+            return workspace.tasks.submit('Compiling world preview',self,work,ready,quiet=True)
+        else:
+            ready(work(None))
     def picture(self,j,z,tiles):
         key=(j['id'],z)
         if key not in self.cache:
@@ -282,21 +485,37 @@ class WorldEditor:
         if not self.window.winfo_exists():return
         self.canvas.delete('all');a=self.adventure
         if not all_worlds(a):
+            self.overview.delete('all')
+            self.town_choices=[]
+            self.town_choice.set('')
+            self.town_choice.configure(values=())
             self.info.set('Create a world, paint jigsaws, then place local maps as cities.');return
+        world=self.current_world(a)
+        towns=[m for m in a['maps'] if m['id'] in world['cities']]
+        if towns!=self.town_choices:
+            self.town_choices=towns
+            self.town_choice.configure(values=[m['name'] for m in towns])
+        chosen=next((i for i,m in enumerate(towns) if m['id']==self.city),None)
+        if chosen is None:self.town_choice.set('')
+        else:self.town_choice.current(chosen)
+        composed=self.layer.get()=='Composed'
+        show_patches=self.layer.get()!='Jigsaws'
         z=int(self.zoom.get());w,h=world_size(a,self.world_id);self.canvas.configure(scrollregion=(0,0,w*z,h*z))
         x0=max(0,int(self.canvas.canvasx(0)//z));y0=max(0,int(self.canvas.canvasy(0)//z))
         x1=min(w,int(self.canvas.canvasx(self.canvas.winfo_width())//z)+2);y1=min(h,int(self.canvas.canvasy(self.canvas.winfo_height())//z)+2)
         tiles={token(t):t for t in a['tiles']};jigs={j['id']:j for j in a['jigsaws']}
         for py in range(y0//8,(y1+7)//8):
             for px in range(x0//8,(x1+7)//8):
-                j=jigs[self.current_world(a)['pieces'][py][px]];self.canvas.create_image(px*8*z,py*8*z,image=self.picture(j,z,tiles),anchor='nw')
+                j=jigs[world['pieces'][py][px]]
+                self.canvas.create_image(px*8*z,py*8*z,image=self.picture(j,z,tiles),anchor='nw')
                 if z>=4:self.canvas.create_rectangle(px*8*z,py*8*z,(px+1)*8*z,(py+1)*8*z,outline='#57615f')
-        cells=patch_cells(self.current_world(a))
+        cells=patch_cells(world) if show_patches else {}
         # Only draw the visible viewport. A 1024-square world must not create
         # a million Tk canvas items every time a brush moves.
-        for m in a['maps']:
-            if m['id'] not in self.current_world(a)['cities']:continue
-            ox,oy=m['origin'];grid=composite(m)
+        for m in towns if composed else ():
+            ox,oy=m['origin']
+            if ox>=x1 or oy>=y1 or ox+len(m['rows'][0])<=x0 or oy+len(m['rows'])<=y0:continue
+            grid=composite(m)
             for y in range(max(0,y0-oy),min(len(grid),y1-oy)):
                 for x in range(max(0,x0-ox),min(len(grid[0]),x1-ox)):cells[ox+x,oy+y]=grid[y][x]
         for (x,y),value in cells.items():
@@ -304,11 +523,15 @@ class WorldEditor:
             tile=tiles[value];im=self.owner.tile_image(tile['sheet'],tile['graphic'],z)
             if im:self.canvas.create_image(x*z,y*z,image=im,anchor='nw')
             else:self.canvas.create_rectangle(x*z,y*z,(x+1)*z,(y+1)*z,fill='#558866',outline='')
-        for m in a['maps']:
-            if m['id'] not in self.current_world(a)['cities']:continue
+        for m in towns if composed else ():
             ox,oy=m['origin'];color='#ffff88' if m['id']==self.city else '#ffffff'
             self.canvas.create_rectangle(ox*z,oy*z,(ox+len(m['rows'][0]))*z,(oy+len(m['rows']))*z,outline=color,width=2)
             self.canvas.create_text(ox*z+3,oy*z+3,text=m['name'],fill=color,anchor='nw')
+            if self.markers.get():
+                for door in m['entrances']:
+                    x=(ox+door['at'][0]/2)*z
+                    y=(oy+door['at'][1]/2)*z
+                    self.canvas.create_oval(x-3,y-3,x+3,y+3,fill='#80ddee',outline='#142029',tags='entrance')
         from authoring_protection import rules
         for rule in rules(self.document):
             if rule['kind']=='world_region' and rule['world']==self.world_id:
@@ -321,12 +544,16 @@ class WorldEditor:
             self.canvas.create_rectangle(cx-6,cy-6,cx+6,cy+6,outline='#ffdb6e',width=2,tags='problem-location')
             self.canvas.create_line(cx-12,cy,cx+12,cy,fill='#ffdb6e',tags='problem-location')
             self.canvas.create_line(cx,cy-12,cx,cy+12,fill='#ffdb6e',tags='problem-location')
-        self.info.set(f"{self.current_world(a)['name']} | {w} x {h} tiles | {len(a['jigsaws'])} jigsaws | {len(self.current_world(a)['cities'])} cities")
+        self.info.set(f"{world['name']} · {w} × {h} tiles · {len(a['jigsaws'])} jigsaws · {len(towns)} settlements")
         self.draw_hover();self.draw_overview(x0,y0,x1,y1)
     def pointer(self,e,start):
         if not all_worlds(self.adventure):raise EditorError('Create a world first.')
         z=int(self.zoom.get());p=(int(self.canvas.canvasx(e.x)//z),int(self.canvas.canvasy(e.y)//z));w,h=world_size(self.adventure,self.world_id)
         if not(0<=p[0]<w and 0<=p[1]<h):return
+        composed=self.layer.get()=='Composed'
+        tool=self.tool.get()
+        if start and self.layer.get()=='Jigsaws' and tool in ('Tile','Erase patch','Paste'):
+            self.layer.set('Terrain')
         if start:self.canvas.focus_set();self.city_skipped=False
         if self.tool.get()=='Select':
             if start:self.select_start=p
@@ -336,22 +563,27 @@ class WorldEditor:
         if self.tool.get()=='Paste':
             if start and self.clipboard:
                 from map_patterns import world_paste
-                a=copy.deepcopy(self.document.adventure);world_paste(a,self.world_id,*p,self.clipboard);self.owner.commit(a)
+                a=copy.deepcopy(self.document.adventure)
+                world_paste(a,self.world_id,*p,self.clipboard,under_towns=not composed)
+                self.owner.commit(a)
             return
         if start:
-            if self.tool.get() not in ('Move city','Play here'):
+            if composed and self.tool.get() not in ('Move city','Play here'):
                 for city in self.document.adventure['maps']:
                     ox,oy=city['origin']
                     if city['id'] in self.current_world()['cities'] and ox<=p[0]<ox+len(city['rows'][0]) and oy<=p[1]<oy+len(city['rows']):
                         self.city=city['id'];self.draw();self.info.set(city['name']+': double-click to edit its visible tiles in the local map. World brushes paint outside cities.');return
+            if tool=='Play here':
+                self.cancel()
+                planet=f"planet-{all_worlds(self.adventure).index(self.current_world())+1}-" if 'worlds' in self.adventure else ''
+                self.owner.parent.launch_player((f'world:{planet}sector-{p[0]//64}-{p[1]//64}',(p[0]%64)*2,(p[1]%64)*2))
+                return
             self.stroke=copy.deepcopy(self.document.adventure);self.last=p
             if self.tool.get()=='Move city':
                 self.drag=None
                 for m in self.stroke['maps']:
                     ox,oy=m['origin']
                     if m['id'] in self.current_world(self.stroke)['cities'] and ox<=p[0]<ox+len(m['rows'][0]) and oy<=p[1]<oy+len(m['rows']):self.city=m['id'];self.drag=(p[0]-ox,p[1]-oy);break
-            elif self.tool.get()=='Play here':
-                self.cancel();self.owner.save();self.owner.parent.launch_player((f"world:{'planet-'+str(all_worlds(self.adventure).index(self.current_world())+1)+'-' if 'worlds' in self.adventure else ''}sector-{p[0]//64}-{p[1]//64}",(p[0]%64)*2,(p[1]%64)*2));return
         if self.stroke is None:return
         skipped_city=False
         if self.tool.get()=='Move city':
@@ -374,7 +606,7 @@ class WorldEditor:
                 # A city supplies the visible terrain here. Do not silently
                 # hide a water/tile stroke underneath it when dragging in
                 # from outside; the city map has its own visible-tile brush.
-                if self.city_at((x,y)):skipped_city=True;continue
+                if composed and self.city_at((x,y)):skipped_city=True;continue
                 if self.tool.get()=='Erase patch':cells.pop((x,y),None)
                 else:cells[x,y]=value
             set_patch(self.current_world(self.stroke),cells)
@@ -389,6 +621,53 @@ class WorldEditor:
         self.owner.commit(a)
         if getattr(self,'city_skipped',False):self.info.set('City tiles were left unchanged. Double-click the city to paint its local map.')
     def cancel(self):self.stroke=None;self.drag=None;self.draw()
+
+
+class RuntimeWorldPreview:
+    """Read-only crop of a compiled draft, using the editor's tile artwork."""
+    def __init__(self,owner):
+        self.owner=owner
+        self.window=view_window(self,owner,'compiled-world','Runtime terrain')
+        bar=ttk.Frame(self.window,padding=8)
+        bar.pack(fill='x')
+        ttk.Button(bar,text='Refresh from world view',command=lambda:owner.guard(owner.preview)).pack(side='right')
+        self.info=tk.StringVar()
+        ttk.Label(bar,textvariable=self.info).pack(side='left')
+        canvas=ttk.Frame(self.window,padding=(8,0,8,8))
+        canvas.pack(fill='both',expand=True)
+        self.canvas=tk.Canvas(canvas,background='#263842',highlightthickness=0)
+        scrollbar=ttk.Scrollbar(canvas,command=self.canvas.yview)
+        self.canvas.configure(yscrollcommand=scrollbar.set)
+        scrollbar.pack(side='right',fill='y')
+        horizontal=ttk.Scrollbar(canvas,orient='horizontal',command=self.canvas.xview)
+        self.canvas.configure(xscrollcommand=horizontal.set)
+        horizontal.pack(side='bottom',fill='x')
+        self.canvas.pack(fill='both',expand=True)
+
+    def show(self,draft,result):
+        x,y=result['at']
+        rows=result['rows']
+        world=get_world(draft.adventure,result['world'])
+        self.info.set(f"{world['name']} · tile {x}, {y} · compiled draft")
+        tiles={tile['id']:tile for tile in draft.adventure['tiles']}
+        side=16
+        self.canvas.delete('all')
+        self.canvas.configure(scrollregion=(0,0,side*len(rows[0]),side*len(rows)))
+        self.canvas.xview_moveto(0);self.canvas.yview_moveto(0)
+        self.images={}
+        for yy,row in enumerate(rows):
+            for xx,value in enumerate(row):
+                tile=tiles[value]
+                if value not in self.images:
+                    self.images[value]=self.owner.owner.tile_image(tile['sheet'],tile['graphic'],side)
+                image=self.images[value]
+                px,py=xx*side,yy*side
+                if image:self.canvas.create_image(px,py,image=image,anchor='nw')
+                else:self.canvas.create_rectangle(px,py,px+side,py+side,fill='#558866',outline='')
+        for door in result['entrances']:
+            px,py=8*(door['at'][0]-2*x),8*(door['at'][1]-2*y)
+            self.canvas.create_oval(px-4,py-4,px+4,py+4,fill='#80ddee',outline='#142029',tags='entrance')
+        self.result=result
 
 
 @recoverable_forms

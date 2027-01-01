@@ -6,7 +6,7 @@ from pathlib import Path
 from authoring_contract import API_VERSION, OPERATIONS, COLLECTIONS, AuthoringError
 from authoring_service import revision, find
 from event_editing import edges, editor_data
-from world_editing import all_worlds, token
+from world_editing import all_worlds, discovery_cells, token
 
 
 def capabilities(tool):
@@ -39,7 +39,7 @@ def capabilities(tool):
         scenarios=dict(format='btp-author-scenario-v1',suite_format='btp-author-suite-v1',battle_policies=['computer','hold','retreat'],
             seed_encoding='24-bit integer, little-endian RNG bytes; default 11223583',
             walk_destinations=['entrance ID','map ID + local movement coordinates','world ID + world movement coordinates'],
-            discovery_coordinates='World tiles; each discovery cell covers 8 by 8 tiles, with a 3 by 3 reveal around the cursor.',
+            discovery_coordinates='Tiles on a world or a detached map. Each discovery cell covers 8 by 8 tiles.',
             coverage='Declared inputs and actual world travel; bounded initial-party local/world geometry. Arbitrary conditions/Lua and general balance are unproven.'),
         bounds=dict(operations_per_batch=512,request_bytes=16777216,query_page=100,receipts=512,contact_sheet_items=32,
             animation_frames_per_strip=32,preview_region_tiles=64,scenario_steps=256,scenario_ticks=120000,scenario_seconds=45,
@@ -54,7 +54,7 @@ def capabilities(tool):
             scenario_selections_per_review=32,dependency_nodes=16384,dependency_edges=262144,
             suite_input_files=256,suite_input_bytes=67108864),
         source_projects=dict(format='btp-campaign-source-v1',index='SOURCE.json',files_max=4096,bytes_max=134217728,
-            commands=['source convert','source build','source locations'],runtime_limits='See runtime.limits and format_limits; campaign.upgrade opts into v3.'),
+            commands=['source convert','source build','source locations'],runtime_limits='See runtime.limits and format_limits. Use campaign.upgrade with version 4 for large worlds.'),
         recipes=dict(commands=['recipe list','recipe build'],format='btp-greybank-recipe-v1',guide='docs/CAMPAIGN_RECIPES.md'),
         chi_recipes=dict(commands=['chi-recipe export','chi-recipe build'],format='btp-chi-recipe-v1',schema='schemas/chi-recipe-v1.schema.json',guide='docs/CHI_RECONSTRUCTION.md',dependency='User-supplied unmodified DOS 1.03 files; matching importer revision'),
         schemas='schemas/',guide='docs/AI_AUTHORING_GUIDE.md')
@@ -82,15 +82,12 @@ def summary(doc, tool, include_profile=True):
     counts.update(images=len(doc.art['images']),art_pixels=sum(im['width']*im['height']*len(im['frames']) for im in doc.art['images']),
         animation_tracks=sum(len(im.get('animations',{})) for im in doc.art['images']),
         world_sectors_total=sum(len(w['pieces'])*len(w['pieces'][0])//64 for w in worlds))
-    placed={c for w in worlds for c in w['cities']}
-    counts['discovery_cells']=sum(len(w['pieces'])*len(w['pieces'][0]) for w in worlds)
-    if worlds or a.get('schema_version',1)>=3:
-        counts['discovery_cells']+=sum(((m['origin'][0]%8+len(m['rows'][0])+7)//8)*((m['origin'][1]%8+len(m['rows'])+7)//8)
-                                       for m in a.get('maps',[]) if m['id'] not in placed)
+    counts['discovery_cells']=discovery_cells(a)
     native=a.get('chi_native')
     if native:
         counts.update(worlds=1,events=0,world_sectors_total=256,discovery_cells=16384)
-        limits.update(maps=15,worlds=1,events=0,flags=0,people=0,shops=0,encounters=0)
+        limits.update(maps=15,worlds=1,events=0,flags=0,people=0,shops=0,encounters=0,
+                      world_sectors_total=256,discovery_cells=16384)
     capacity={key:dict(used=count,limit=limits[key],remaining=limits[key]-count) for key,count in counts.items()}
     for key in ('mechs','weapons','equipment','ammunition','presentations'):
         count=len(doc.content.get(key,[]));maximum=limits['definitions_per_collection']

@@ -189,9 +189,13 @@ def apply_operation(doc, op, imports):
         return op.get('id',op.get('map',doc.manifest['package_id']))
     if name=='campaign.upgrade':
         from campaign_limits import upgrade_campaign
-        upgrade_campaign(doc);return doc.manifest['package_id']
+        upgrade_campaign(doc,op.get('version',3));return doc.manifest['package_id']
     if name.startswith(('map.','entrance.','marker.','world.','city.','construction.','road.','pattern.','event.','start.','flags.')) and a is None:
         raise AuthoringError('capability.unavailable','This operation requires an authored adventure.')
+    if name in ('city.variant','city.refresh'):
+        from town_layouts import change_layout
+        return change_layout(doc,op['map'],source_id=op.get('source'),name=op.get('name'),
+                             world=op.get('world'),at=op.get('at'),tiles=op.get('tiles'))
     scene_index=find(a['maps'],op['map'])[0] if 'map' in op else None
     if name.startswith('object.'):
         collection=op['collection']; section=COLLECTIONS[collection]

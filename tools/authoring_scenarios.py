@@ -14,7 +14,7 @@ DEFAULT_SEED=11223583  # Little-endian bytes 31, 66, 171 used by normal games.
 MOVEMENT=array(integer(0,2047),2,2)
 CHECKPOINT_NAME=dict(type='string',minLength=1,maxLength=48,pattern=r'^[a-zA-Z0-9][a-zA-Z0-9_-]*$')
 CHECKPOINT=obj(dict(file=dict(type='string',minLength=1,maxLength=1024),sha256=dict(type='string',pattern='^[0-9a-f]{64}$')),['file','sha256'])
-MAX_SAVE_BYTES=160+20480  # Current project-save envelope and serialized state.
+MAX_SAVE_BYTES=160+20480+8192  # Project header, base payload and largest optional tail (CHI bridge).
 
 STEP_SCHEMAS = [
     obj(dict(op={'const':'input'},action=TEXT,repeat=integer(1,120000)),['op','action']),
@@ -30,7 +30,8 @@ STEP_SCHEMAS = [
         structure_min=integer(0,2040),structure_max=integer(0,2040),ammo_min=integer(0,2550),ammo_max=integer(0,2550),
         phase=enum('exploration','entry','text','choice','shop','battle','fault','complete'),
         world=ID,world_at=MOVEMENT,formation=enum('compact'),
-        discovered=obj(dict(world=ID,at=array(integer(0,1023),2,2),seen=integer(0,1)),['world','at','seen']),
+        discovered=dict(oneOf=[obj(dict(**{area:ID},at=array(integer(0,1023 if area=='world' else 63),2,2),seen=integer(0,1)),[area,'at','seen'])
+                               for area in ('world','map')]),
         map=ID,event=ID,flag=ID,variable=ID,region=ID,group=ID,measure=enum('alive','destroyed','deployed','arrived'),value=integer(0,1000000),objective=ID,status=enum('inactive','active','complete','failed')),['op']),
         anyOf=[dict(required=[key]) for key in ('world','world_at','formation','discovered','credits','party_count','phase','map','event','flag','variable','region','group','objective','owned_mechs','alive_party','battle_outcome','round_min','round_max','person','mech')],
         allOf=[dict(**{'if':dict(required=['flag'])},then=dict(required=['value'])),

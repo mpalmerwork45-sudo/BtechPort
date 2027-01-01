@@ -48,7 +48,7 @@ class Surface:
             x,y=patch['at']
             for dy,row in enumerate(patch['rows']):self.patches.setdefault(y+dy,[]).append((x,row))
 
-    def row(self,y,x=0,width=None,cities=True):
+    def row(self,y,x=0,width=None,cities=True,patches=True):
         width=self.width if width is None else width;result=[None]*width
         if not 0<=y<self.height:return result
         left,right=max(0,x),min(self.width,x+width)
@@ -60,7 +60,7 @@ class Surface:
             start,end=max(left,piece*8),min(right,(piece+1)*8)
             source=self.jigsaws[self.world['pieces'][y//8][piece]][y%8]
             result[start-x:end-x]=source[start-piece*8:end-piece*8]
-        for px,row in self.patches.get(y,[]):
+        for px,row in self.patches.get(y,[]) if patches else ():
             start,end=max(left,px),min(right,px+len(row))
             if start<end:result[start-x:end-x]=row[start-px:end-px]
         if cities:

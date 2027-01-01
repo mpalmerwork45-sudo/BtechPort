@@ -170,7 +170,8 @@ operation('project.configure','Change title, version or rules. Patch new-game de
                                 gameplay=dict(oneOf=[obj(GAMEPLAY_FIELDS),dict(const='inherit')])))),['changes'],['manifest','content'],dict(changes={'title':'Relay Contract'}))
 operation('start.set','Patch the starting location, party, credits or briefing; movement coordinates.',
           dict(changes=RECORD),['changes'],['adventure.start'],dict(changes={'event':'demo:briefing'}))
-operation('campaign.upgrade','Opt into adventure v3 campaign budgets (runtime 0.2.0+). Changes save identity; retain the old package for its saves.',{},[],['adventure'],{})
+operation('campaign.upgrade','Opt into v3 campaign budgets or v4 large worlds. The upgrade changes save identity. Retain the earlier package for its saves.',
+          dict(version=integer(3,4)),[],['adventure'],dict(version=4))
 operation('flags.add','Declare persistent mission flags, without duplicating existing IDs.',dict(ids=array(ID,1,64)),['ids'],['adventure.flags'],dict(ids=['demo:complete']))
 operation('map.create','Create a local map filled with a named tile; dimensions and origin in tiles.',
           dict(id=ID,name=TEXT,width=integer(16,64),height=integer(16,64),tile=ID,origin=POINT),['id','name','width','height','tile'],['adventure.maps'],dict(id='demo:town',name='Relay town',width=32,height=24,tile='demo:grass'))
@@ -192,6 +193,13 @@ operation('world.patch','Paint an explicit world-tile rectangle, excluding city 
           dict(world=ID,at=POINT,rows=array(array(ID,1,64),1,64)),['world','at','rows'],['adventure.world','adventure.worlds'],dict(world='demo:world',at=[5,5],rows=[['demo:grass']]))
 operation('city.place','Place/remove a local map over a planet; at is a world-tile coordinate.',
           dict(world=ID,map=ID,at=POINT,enabled=dict(type='boolean')),['world','map'],['adventure.maps','adventure.world','adventure.worlds'],dict(world='demo:world',map='demo:town',at=[64,64]))
+operation('city.variant','Place a linked variant of a local map. Use named tile substitutions with the same terrain rules.',
+          dict(map=ID,source=ID,name=TEXT,world=ID,at=POINT,tiles=dict(type='object',additionalProperties=ID)),
+          ['map','source','name','world','at'],['adventure','editor.town_layouts'],
+          dict(map='demo:winter-yard',source='demo:yard',name='Winter yard',world='demo:second',at=[64,64],tiles={'demo:grass':'demo:snow'}))
+operation('city.refresh','Refresh the shared layout and entrance positions in a variant. Omit tiles to keep the existing substitutions.',
+          dict(map=ID,tiles=dict(type='object',additionalProperties=ID)),['map'],['adventure.maps','editor.town_layouts'],
+          dict(map='demo:winter-yard'))
 operation('construction.style','Define building/wall/road parts and demo footprint; missing parts receive editable art.',
           dict(value=RECORD),['value'],['editor.construction_sets','editor.tile_names','art.images','adventure.tiles'],dict(value={'id':'demo:building','name':'Depot','kind':'Building','footprint':[[1,1],[1,1]],'parts':{}}))
 operation('construction.complete','Complete all roof/face or road parts; refresh generated joins from owned art while preserving hand edits.',

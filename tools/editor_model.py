@@ -368,6 +368,9 @@ class ProjectDocument:
 
     def validate(self) -> str:
         self.unchanged_on_disk()
+        if 'EDITOR.json' in self.metadata:
+            from town_layouts import validate_layouts
+            validate_layouts(self,json.loads(self.metadata['EDITOR.json']))
         with tempfile.TemporaryDirectory(prefix="btp-editor-validate-") as directory:
             self.stage(Path(directory))
             try:return run_validator(self.validator, Path(directory))
