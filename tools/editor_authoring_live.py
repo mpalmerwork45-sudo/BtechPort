@@ -64,9 +64,17 @@ class Authoring:
             except (OSError,ValueError):result=dict(status='failed',diagnostics=[diagnostic(error)])
             scope.owner.status.set(str(error));self.notify(scope)
             if finished:finished(result,folder)
-        job=self.workspace.tasks.submit('Prepare authoring review',scope.owner,
-            lambda cancel:review.prepare(candidate,request,folder,base_dir=base_dir,selected=selected,settings=settings,
-                allowed_scope=allowed_scope,retained_imports=retained_imports,cancelled=cancel.is_set),done,fail)
+        def prepare_review(cancel):
+            # Expand a loaded district in the worker on the same frozen draft
+            # used for the review. Live sessions still accept command batches.
+            from district_recipe import FORMAT
+            if isinstance(request,dict) and request.get('format')==FORMAT:
+                from district_review import prepare
+                prepare(candidate,request,folder,settings=settings,cancelled=cancel.is_set,allowed_scope=allowed_scope)
+                return review.read(folder)
+            return review.prepare(candidate,request,folder,base_dir=base_dir,selected=selected,settings=settings,
+                allowed_scope=allowed_scope,retained_imports=retained_imports,cancelled=cancel.is_set)
+        job=self.workspace.tasks.submit('Prepare authoring review',scope.owner,prepare_review,done,fail)
         return job,folder
 
     def apply(self,scope,folder,overrides=(),finished=None):

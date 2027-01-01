@@ -27,6 +27,9 @@ class ReviewChecksPane:
         self.note=tk.StringVar(value='Choose a scenario suite to see which cases the proposed changes may affect.')
         bar=ttk.Frame(selection);bar.pack(fill='x')
         owner.button(bar,'Choose suite...',self.choose)
+        self.recipe_cases=owner.button(bar,'Recipe tests',lambda:self.choose(self.owner.folder/'scenarios/suite.json'))
+        self.recipe_cases.pack_forget()
+        self.case_bar=bar
         note=ttk.Label(bar,textvariable=self.note,wraplength=300,padding=(6,4));note.pack(side='left',fill='x',expand=True)
         note.bind('<Configure>',lambda event:note.configure(wraplength=max(120,event.width-12)),add='+')
         controls=ttk.Frame(selection);controls.pack(fill='x')
@@ -63,6 +66,9 @@ class ReviewChecksPane:
         from editor_changes import fill
         identity=(str(folder),record.get('result_revision'))
         if identity!=self.identity:
+            self.recipe_cases.pack_forget()
+            if record.get('result_revision') and (Path(folder)/'scenarios/suite.json').is_file():
+                self.recipe_cases.pack(side='left',padx=3,pady=3,before=self.case_bar.pack_slaves()[0])
             self.generation+=1
             if self.job:self.job.cancelled.set();self.job=None
             self.identity=identity;self.impact=None;self.chosen=set();self.listing.delete(*self.listing.get_children())

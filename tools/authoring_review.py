@@ -103,12 +103,26 @@ def dependencies(document):
                 provenance=json.loads(document.metadata.get('LIBRARY-SOURCES.json',b'[]')))
 
 
+def route_text(events,notes=None):
+    """Summarize editable events while the worker has the compiled source."""
+    from event_editing import edges,event_description
+    return '\n\n'.join(
+        '\n'.join([e['id']+' — '+e['op'],event_description(e,notes)[:240],
+                   *('  '+branch+' → '+target for branch,target in edges(e))]) for e in events)
+
+
 def visual_artifacts(before,after,changes,folder,settings,cancelled,world_changes=()):
     from authoring_visuals import map_svg,event_graph
     artifacts=[];diagnostics=[]
     maps=[c['object_id'] for c in changes if c['path'].startswith('adventure.maps/')]
     events=any(c['path'].startswith('adventure.events') for c in changes)
     for side,document in [('before',before),('after',after)]:
+        if document.source is not None:
+            # Source projects have no project.json. Avoid re-reading thousands
+            # of modules in the UI thread just to display the two event lists.
+            notes=json.loads(document.metadata.get('EDITOR.json',b'{}'))
+            routes=route_text((document.adventure or {}).get('events',[]),notes)
+            (folder/(side+'-routes.txt')).write_text(routes,encoding='utf-8')
         for n,identity in enumerate(maps[:8]):
             if cancelled():raise AuthoringError('job.cancelled','Review preparation cancelled.')
             if not any(m['id']==identity for m in (document.adventure or {}).get('maps',[])):continue

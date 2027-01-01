@@ -1325,6 +1325,7 @@ def main():
     parser.add_argument('--editor-world-routes-only',action='store_true',help='Check world-route diagnostics, town/planet navigation and repair')
     parser.add_argument('--editor-world-review-only',action='store_true',help='Check paired planet reviews, world-region protection, groups and Undo/save')
     parser.add_argument('--editor-review-selection-only',action='store_true',help='Check explained scenario selection, retained inputs and native selected/full checks')
+    parser.add_argument('--editor-district-only',action='store_true',help='Review district recipes, run generated routes and undo a scoped correction')
     parser.add_argument('--editor-suites-only',action='store_true',help='Check suite authoring, recovery, native runs and coverage navigation')
     parser.add_argument('--editor-chi-import-only',action='store_true',help='Check CHI import wizard, native dialogue edits, isolated Play and cancellation')
     parser.add_argument('--editor-chi-spatial-only',action='store_true',help='Check native CHI maps, world/jigsaw, artwork and shared Save/Play')
@@ -1508,6 +1509,10 @@ def main():
                 return
             if args.editor_review_selection_only:
                 from editor_review_selection_smoke import run
+                run(env,work)
+                return
+            if args.editor_district_only:
+                from editor_district_smoke import run
                 run(env,work)
                 return
             if args.editor_suites_only:

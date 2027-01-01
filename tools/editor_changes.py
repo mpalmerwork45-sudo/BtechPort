@@ -63,7 +63,7 @@ class Changes:
 
     def build_review(self):
         bar=ttk.Frame(self.review_page,padding=4);bar.pack(fill='x')
-        self.button(bar,'Load commands...',self.load_file);self.button(bar,'Open review...',self.open_saved)
+        self.button(bar,'Commands or recipe...',self.load_file);self.button(bar,'Open review...',self.open_saved)
         self.button(bar,'Refresh',self.refresh);self.button(bar,'Cancel tasks',lambda:self.workspace.tasks.cancel(self.scope))
         flow_toolbar(bar)
         actions=ttk.Frame(self.review_page,padding=4);actions.pack(side='bottom',fill='x')
@@ -239,16 +239,18 @@ class Changes:
         self.status.set('Map previews use the exact before/after tile pixels. Ctrl + wheel zooms; scroll to compare edges.')
 
     def show_routes(self):
-        from event_editing import edges
         for side in ('before','after'):
+            routes=self.folder/(side+'-routes.txt')
+            if routes.is_file():
+                fill(self.routes[side],routes.read_text(encoding='utf-8'));continue
             manifest=self.folder/side/'project.json'
             if not manifest.exists():fill(self.routes[side],'No retained candidate.');continue
             package=read_json(manifest);name=package.get('adventure')
             events=read_json(self.folder/side/name)['events'] if name else []
-            fill(self.routes[side],'\n\n'.join(e['id']+' — '+e['op']+'\n'+ '\n'.join('  '+branch+' → '+target for branch,target in edges(e)) for e in events))
+            fill(self.routes[side],review.route_text(events))
 
     def load_file(self,path=None):
-        path=path or filedialog.askopenfilename(parent=self.window,title='Review authoring command file',filetypes=[('JSON commands','*.json')])
+        path=path or filedialog.askopenfilename(parent=self.window,title='Review commands or a district recipe',filetypes=[('JSON','*.json')])
         if not path:return
         path=Path(path);job,self.folder=self.manager.prepare(self.scope,read_json(path),base_dir=path.parent,finished=self.prepared);return job
 
