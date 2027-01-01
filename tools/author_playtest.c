@@ -6,6 +6,7 @@
 #include "frontend/authored_route.h"
 #include "frontend/world_route.h"
 #include "core/events.h"
+#include "frontend/living_report.h"
 #include "core/world.h"
 #include "core/mission_state.h"
 #include "core/battle_mission.h"
@@ -122,6 +123,7 @@ static void input(BtpState *s,const BtpResources *r,BtpAction action)
 }
 static void group_state(FILE *f,const BtpState *s,const BtpAdventure *a)
 {
+    living_report(f,s,a);
     if (!a->combat_missions) return;
     fprintf(f,",\"combat_round\":%u,\"combat_hook\":%s,\"combat_groups\":{",s->battle_mission.round,s->battle_mission.in_hook ? "true":"false");
     for (unsigned i=0;i<a->group_count;++i) {
@@ -466,6 +468,46 @@ static int execute(BtpJson *j,unsigned node,BtpState *s,const BtpResources *r)
             if(!btp_json_string(j,n,value,sizeof value) || !btp_json_uint(j,btp_json_field(j,node,"value"),0,BTP_COUNTER_MAX,&expected))return 0;
             unsigned i=0;while(i<a->variable_count && strcmp(value,a->variables[i].id))++i;
             if(i==a->variable_count || s->event.variables[i]!=expected)return fail("Mission variable assertion failed");
+        }
+        n=btp_json_optional(j,node,"minutes");
+        if (n && (!s->living.enabled || !btp_json_uint(j,n,0,BTP_TIME_LIMIT,&expected) || s->living.minutes!=expected))
+            return fail("Campaign minute assertion failed");
+        const char *const keys_living[]={"changed","enabled","stop","stock","fired"};
+        for (unsigned k=0;k<5;++k) if ((n=btp_json_optional(j,node,keys_living[k]))) {
+            if (!btp_json_string(j,n,value,sizeof value) || !btp_json_uint(j,btp_json_field(j,node,"value"),0,65535,&expected)) return 0;
+            unsigned actual=65536;
+            if (k==0) {
+                for (unsigned i=0;i<a->change_count;++i) if (!strcmp(value,a->changes[i].id)) actual=s->living.changed[i];
+            } else if (k<3) {
+                for (unsigned i=0;i<a->actor_count;++i) if (!strcmp(value,a->actors[i].id))
+                    actual=k==1 ? s->living.active[i] : s->living.stop[i];
+            } else if (k==3) {
+                for (unsigned i=0;i<a->group_count;++i) if (a->groups[i].finite && !strcmp(value,a->groups[i].id)) actual=s->living.stock[i];
+            } else {
+                for (unsigned i=0;i<a->schedule_count;++i) if (!strcmp(value,a->schedule[i].id)) actual=s->living.fired[i];
+            }
+            if (actual!=expected) return fail("World change, actor, stock or schedule assertion failed");
+        }
+        for (unsigned line=0;line<2;++line) if ((n=btp_json_optional(j,node,line ? "los" : "tile"))) {
+            if (!text_field(j,n,"map",value,sizeof value)) return 0;
+            unsigned i=0,x,y;while (i<a->local_count && strcmp(value,a->maps[i].id)) ++i;
+            if (i==a->local_count) return fail("Local map absent");
+            const BtpScene *m=&a->maps[i];
+            if (line) {
+                unsigned tx,ty;BtpMap rules;
+                if (!pair(j,btp_json_field(j,n,"from"),127,&x,&y) || !pair(j,btp_json_field(j,n,"to"),127,&tx,&ty) ||
+                    !btp_json_uint(j,btp_json_field(j,n,"clear"),0,1,&expected)) return 0;
+                if (x>=2u*m->rules.width || tx>=2u*m->rules.width || y>=2u*m->rules.height || ty>=2u*m->rules.height)
+                    return fail("Line of sight outside local map");
+                btp_living_rules(a,s,m,&rules);
+                if ((unsigned)btp_combat_los(&rules,85,(int)x,(int)y,(int)tx,(int)ty)!=expected)
+                    return fail("Line of sight assertion failed");
+            } else {
+                if (!pair(j,btp_json_field(j,n,"at"),63,&x,&y) || !text_field(j,n,"id",value,sizeof value)) return 0;
+                if (x>=m->rules.width || y>=m->rules.height || strcmp(value,btp_living_tile(a,s,m,(int)x,(int)y)->id))
+                    return fail("Terrain tile assertion failed");
+            }
+            if (!btp_json_done(j,n)) return 0;
         }
         n=btp_json_optional(j,node,"region");if(n) {
             if(!btp_json_string(j,n,value,sizeof value) || !btp_json_uint(j,btp_json_field(j,node,"value"),0,1,&expected))return 0;

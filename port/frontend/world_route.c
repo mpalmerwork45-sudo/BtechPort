@@ -1,5 +1,6 @@
 #include "frontend/world_route.h"
 #include "core/party.h"
+#include "core/living_world.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -151,6 +152,9 @@ int btp_authored_walk(BtpState *s,const BtpResources *r,const BtpRouteTarget *t,
                 if(door>=0) {
                     if(t->entrance && !strcmp(t->entrance,a->maps[owner].entrances[door].id)) {found=1;last=n;final_action=directions[d];}
                     break;
+                }
+                if(probe->living.enabled && btp_living_contact(probe,r,probe->x_half,probe->y_half)<BTP_EVENT_NODES) {
+                    door=0;break; /* Direct contact yields an event, even on passable artwork. */
                 }
                 if(!btp_party_can_stand(probe,r,nx,ny))break;
                 x=nx;y=ny;

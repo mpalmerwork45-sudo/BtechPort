@@ -1674,6 +1674,13 @@ void btp_render(const BtpResources *r, const BtpState *s, int debug, uint32_t f[
     const BtpScene *scene=btp_scene(r,s);
     if (s->campaign.encounter || s->campaign.invasion) { btp_combat_map(r,s,&encounter_map);map=&encounter_map; }
     int camera_x = cx * 8 - 96, camera_y = cy * 8 - 96;
+    /* At most 15 by 14 tiles intersect the 216 by 200 viewport. Resolve
+       changes and actors once per cell, including at negative camera edges. */
+    const BtpSceneTile *view[15*14]={0};
+    int left=camera_x>=0 ? camera_x/16 : (camera_x-15)/16;
+    int tile_top=camera_y>=0 ? camera_y/16 : (camera_y-15)/16;
+    if (scene) for (int row=0;row<14;++row) for (int col=0;col<15;++col)
+        view[row*15+col]=btp_living_tile(btp_adventure(r),s,scene,left+col,tile_top+row);
     int outdoors=s->mode==BTP_EXPLORE || s->mode==BTP_ENTRY || s->mode==BTP_MISSION ||
         s->mode==BTP_YARD || s->mode==BTP_ACTIONS || s->mode==BTP_CACHE || s->mode==BTP_ENCOUNTER || s->mode==BTP_GAME_OVER;
     for (int y = 0; y < 200; ++y)
@@ -1686,7 +1693,7 @@ void btp_render(const BtpResources *r, const BtpState *s, int debug, uint32_t f[
                     int ox=s->campaign.encounter || s->campaign.invasion ? s->campaign.battle_x/2 : s->map_id ? (int)(map->entrance_x[0]>>8)*64 : 0;
                     int oy=s->campaign.encounter || s->campaign.invasion ? s->campaign.battle_y/2 : s->map_id ? (int)(map->entrance_y[0]>>12)*64 : 0;
                     unsigned tile;
-                    const BtpSceneTile *authored=scene ? btp_living_tile(btp_adventure(r),s,scene,tx,ty) : NULL;
+                    const BtpSceneTile *authored=scene ? view[(ty-tile_top)*15+tx-left] : NULL;
                     if (authored) tile=authored->graphic;
                     else if (scene) tile=255; /* Finite authored maps never leak CHI world tiles. */
                     else if (s->cache.active) tile=btp_cache_tile(r,s,tx,ty);

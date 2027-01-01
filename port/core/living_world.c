@@ -48,8 +48,10 @@ int btp_living_stand(const BtpAdventure *a,const BtpState *s,const BtpScene *m,i
 }
 static int touches(const BtpAdventure *a,const BtpScene *m,const BtpArea *p,int x,int y,int mech)
 {
+    /* The leader can have crossed a sector before an outer follower. */
+    x+=(int)(m->origin_x*2);y+=(int)(m->origin_y*2);
     if (x<0 || y<0) return 0;
-    unsigned tx=m->origin_x+(unsigned)(x+!mech)/2,ty=m->origin_y+(unsigned)y/2;
+    unsigned tx=(unsigned)(x+!mech)/2,ty=(unsigned)y/2;
     return btp_area_contains(a,p,m,tx,ty) || (mech && btp_area_contains(a,p,m,tx+1,ty));
 }
 /* Protect both the tactical occupants and the compact return formation.
@@ -102,12 +104,11 @@ int btp_living_edit(BtpState *s,const BtpResources *r,const BtpEventNode *e)
         v->changed[i]=(uint8_t)e->value;
     } else {
         if (v->active[i]==e->value) return 1;
-        if (e->value) {
-            const BtpWorldActor *u=&a->actors[i];unsigned k=v->minutes/u->period%u->count;
-            BtpArea p=stop_area(u,k);
-            if (occupied(s,r,&p,s->x_half,s->y_half)) return 0;
-            v->stop[i]=(uint8_t)k;
-        }
+        const BtpWorldActor *u=&a->actors[i];
+        unsigned k=e->value ? v->minutes/u->period%u->count : v->stop[i];
+        BtpArea p=stop_area(u,k);
+        if (occupied(s,r,&p,s->x_half,s->y_half)) return 0;
+        v->stop[i]=(uint8_t)k;
         v->active[i]=(uint8_t)e->value;
     }
     return 1;
@@ -123,8 +124,9 @@ int btp_living_advance(BtpState *s,const BtpResources *r,unsigned minutes)
     for (unsigned i=0;i<a->actor_count;++i) if (v->active[i]) {
         const BtpWorldActor *u=&a->actors[i];unsigned k=v->minutes/u->period%u->count;
         if (v->stop[i]==k) continue;
-        BtpArea p=stop_area(u,k);
-        if (!occupied(s,r,&p,s->x_half,s->y_half)) v->stop[i]=(uint8_t)k;
+        BtpArea p=stop_area(u,k),old=stop_area(u,v->stop[i]);
+        if (!occupied(s,r,&p,s->x_half,s->y_half) && !occupied(s,r,&old,s->x_half,s->y_half))
+            v->stop[i]=(uint8_t)k;
     }
     return 1;
 }
@@ -150,6 +152,7 @@ int btp_living_valid(const BtpState *s,const BtpAdventure *a)
     for (unsigned i=0;i<BTP_COMBAT_GROUPS;++i) {
         const BtpCombatGroup *g=&a->groups[i];
         if (v->stock[i]>g->stock || (g->finite && (g->stock-v->stock[i])%g->count)) return 0;
+        if (g->finite && (s->battle_mission.deployed&(1u<<i)) && v->stock[i]==g->stock) return 0;
     }
     return 1;
 }

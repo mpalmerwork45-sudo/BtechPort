@@ -97,8 +97,13 @@ static WorldCheck world_navigation(BtpState *s,const BtpResources *r,unsigned wo
         unsigned map,x,y;const char *id;
         if(!n) {map=a->start_map;x=a->start_x;y=a->start_y;id="start";}
         else {
-            const BtpEventNode *e=&a->nodes[n-1];if(e->op!=BTP_EVENT_TRANSFER)continue;
-            map=e->argument;x=e->x;y=e->y;id=e->id;
+            const BtpEventNode *e=&a->nodes[n-1];
+            if(e->op==BTP_EVENT_TRAVEL) {
+                const BtpTravelLink *link=&a->links[e->argument];
+                map=link->map;x=link->x;y=link->y;id=link->id;
+            } else if(e->op==BTP_EVENT_TRANSFER) {
+                map=e->argument;x=e->x;y=e->y;id=e->id;
+            } else continue;
         }
         const BtpScene *m=&a->maps[map];if(m->world!=world)continue;
         ++result.anchors;
@@ -188,7 +193,7 @@ int main(int argc,char **argv)
     if(!a || !s || !visited || !queue) {fputs("Authored project or analysis allocation unavailable\n",stderr);free(s);free(visited);free(queue);btp_content_close(&content);return 1;}
     btp_start(s);s->project=1;
     (void)btp_events_preview(s,r,a->maps[a->start_map].id,a->start_x,a->start_y);
-    printf("{\"basis\":\"Initial party, compact formation, real C collision and door contacts; potential local/world routes from start/transfer arrivals. One-step geometry, not event feasibility.\",\"diagnostics\":[");
+    printf("{\"basis\":\"Initial party, compact formation, real C collision and door contacts; potential routes from start, transfer and travel arrivals. Checks one-step geometry at minute zero. Later events can change accessibility.\",\"diagnostics\":[");
     unsigned scenes=a->local_count ? a->local_count : a->map_count,cells=0;
     for(unsigned i=0;i<scenes;++i)if(!a->maps[i].world)cells+=navigation(s,r,i,visited,queue);
     WorldCheck worlds[BTP_WORLDS]={0};

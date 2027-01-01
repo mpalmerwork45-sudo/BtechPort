@@ -95,6 +95,12 @@ static int free_site(BtpJson *j,unsigned n,const BtpAdventure *a,const BtpArea *
 static int living_definitions(BtpJson *j,BtpAdventure *a)
 {
     unsigned records[BTP_TERRAIN_CHANGES];
+    if (a->version<4) {
+        const char *const fields[]={"terrain_changes","world_actors","travel_links","world_events"};
+        for (unsigned i=0;i<4;++i) if (btp_json_optional(j,1,fields[i]))
+            return btp_json_error(j,1,"living worlds require adventure v4");
+        return 1;
+    }
     if (btp_json_optional(j,1,"terrain_changes")) {
         if (!ids(j,"terrain_changes",a->changes,sizeof *a->changes,BTP_TERRAIN_CHANGES,&a->change_count,records)) return 0;
         for (unsigned i=0;i<a->change_count;++i) {
@@ -537,7 +543,7 @@ static int combat_hook_routes(BtpJson *j,const BtpAdventure *a,const unsigned *n
         case BTP_EVENT_CHOICE:case BTP_EVENT_LUA:
             for (unsigned i=0;i<e->count;++i) edges[length++]=i;
             edges[length++]=5;break;
-        default:return btp_json_error(j,nodes[n],"combat hook cannot enter a battle, building service, transfer, recruit or finish the game; use end to resume combat");
+        default:return btp_json_error(j,nodes[n],"combat hook cannot start a battle, use services, transfer, wait, travel, recruit or finish the game. Use end to resume combat");
         }
         for (unsigned i=0;i<length;++i) { unsigned target=e->next[edges[i]];if (!seen[target]) { seen[target]=1;queue[count++]=target; } }
     }

@@ -9,6 +9,8 @@
 #include "data/art.h"
 #include "core/animation.h"
 #include "core/commands.h"
+#include "core/mission_state.h"
+#include "core/living_world.h"
 #include "chi_resources.h"
 #include <errno.h>
 #include <stdio.h>
@@ -44,7 +46,8 @@ static int capabilities(void)
         "\"btp-adventure-v4\":{\"minimum_runtime\":\"0.4.0\",\"save_version\":%u,\"upgrade_operation\":\"campaign.upgrade\",\"version\":4}},"
         "\"memory_bytes\":{\"adventure\":%zu,\"project\":%zu,\"scene\":%zu,\"resources\":%zu,\"state\":%zu,"
         "\"save_payload\":%u,\"large_world_payload\":%u},"
-        "\"living_world\":{\"minimum_runtime\":\"0.5.0\",\"save_version\":55,\"terrain_changes\":128,\"world_actors\":32,\"stops\":64,\"travel_links\":64,\"world_events\":64},"
+        "\"living_world\":{\"minimum_runtime\":\"0.5.0\",\"save_version\":%u,\"terrain_changes\":%u,\"world_actors\":%u,"
+        "\"stops\":%u,\"travel_links\":%u,\"world_events\":%u,\"max_minute\":%u,\"payload_bytes\":%u},"
         "\"event_ops\":[\"end\",\"say\",\"choice\",\"if\",\"flag\",\"reward\",\"recruit\",\"transfer\",\"shop\",\"battle\",\"lua\",\"finish\",\"picture\",\"repair\",\"rearm\",\"heal\",\"salvage\",\"variable\",\"objective\",\"check\",\"reinforce\",\"battle_end\",\"terrain\",\"actor\",\"travel\",\"wait\"],"
         "\"lua_api\":[\"game.flag\",\"game.credits\",\"game.command\",\"game.variable\",\"game.objective\",\"game.in_region\",\"game.combat_round\",\"game.group_count\",\"game.party_skill\",\"game.has_kit\",\"game.minutes\",\"game.changed\",\"game.actor\",\"game.stock\"],"
         "\"gameplay\":{\"format\":\"" BTP_GAMEPLAY_FORMAT "\",\"minimum_runtime\":\"0.3.0\","
@@ -64,6 +67,8 @@ static int capabilities(void)
         BTP_WORLD_SECTORS,BTP_AUTHORED_DISCOVERY,BTP_LARGE_WORLD_SAVE_VERSION,
         sizeof(BtpAdventure),sizeof(BtpProject),sizeof(BtpScene),sizeof(BtpResources),sizeof(BtpState),
         BTP_STATE_BYTES,BTP_LARGE_STATE_BYTES,
+        BTP_LIVING_SAVE_VERSION,BTP_TERRAIN_CHANGES,BTP_WORLD_ACTORS,BTP_WORLD_STOPS,BTP_TRAVEL_LINKS,
+        BTP_WORLD_EVENTS,BTP_TIME_LIMIT,BTP_LIVING_STATE_BYTES,
         btp_skill_names[0],btp_skill_names[1],btp_skill_names[2],btp_skill_names[3],btp_skill_names[4],btp_skill_names[5],btp_skill_names[6]);
     return ferror(stdout) ? 1 : 0;
 }
@@ -115,12 +120,15 @@ static int preview_world(const char *directory,const char *identity,unsigned x,u
         fputs("Select an in-bounds crop of an authored world\n",stderr);
         goto done;
     }
+    /* Preview minute zero before start events, so timetable occupants use
+       the same tile selection as gameplay without running arbitrary events. */
+    BtpState initial={0};btp_mission_initialize(&initial,a);
     const BtpScene *first=&a->maps[a->worlds[i].base];
     printf("{\"world\":\"%s\",\"at\":[%u,%u],\"rows\":[",identity,x,y);
     for (unsigned dy=0;dy<height;++dy) {
         fputs(dy ? ",[" : "[",stdout);
         for (unsigned dx=0;dx<width;++dx) {
-            const BtpSceneTile *tile=btp_scene_tile(a,first,(int)(x+dx),(int)(y+dy));
+            const BtpSceneTile *tile=btp_living_tile(a,&initial,first,(int)(x+dx),(int)(y+dy));
             printf("%s\"%s\"",dx ? "," : "",tile->id);
         }
         putchar(']');
@@ -137,7 +145,8 @@ static int preview_world(const char *directory,const char *identity,unsigned x,u
             printf("%s{\"id\":\"%s\",\"map\":\"%s\",\"at\":[%u,%u]}",entries++ ? "," : "",door->id,town->id,ex,ey);
         }
     }
-    puts("]}");
+    if (a->living) fputs("],\"minute\":0}\n",stdout);
+    else puts("]}");
     ok=!ferror(stdout);
 done:
     btp_project_free(project);
