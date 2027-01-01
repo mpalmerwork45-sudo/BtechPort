@@ -70,7 +70,17 @@ static int expected(BtpJson *j,unsigned obj,const char *key,const char *want)
     return btp_json_string(j,node,v,sizeof v) && (!strcmp(v,want) || btp_json_error(j,node,"unsupported project option"));
 }
 void btp_project_free(BtpProject *p)
-{ if (p) { free(p->chi_resources);free(p->chi_spatial);free(p->chi_services);free(p->chi_missions);free(p->chi_bridge);btp_chi_scripts_free(p->chi_scripts);free(p); } }
+{
+    if (!p) return;
+    free(p->adventure.maps);
+    free(p->chi_resources);
+    free(p->chi_spatial);
+    free(p->chi_services);
+    free(p->chi_missions);
+    free(p->chi_bridge);
+    btp_chi_scripts_free(p->chi_scripts);
+    free(p);
+}
 BtpProject *btp_project_load(const char *root,BtpRoster *roster,BtpPortraits *portraits,BtpError *error)
 {
     BtpError ignored;if (!error) error=&ignored;
@@ -110,6 +120,7 @@ BtpProject *btp_project_load(const char *root,BtpRoster *roster,BtpPortraits *po
             p->chi_bridge=calloc(1,sizeof *p->chi_bridge);
             if (!p->chi_bridge || !btp_json_string(&j,events,relative,sizeof relative) || strcmp(relative,"chi-events.json") ||
                 !btp_project_path(root,relative,path,error) || !btp_adventure_load(path,&p->definitions,&p->adventure,error->text)) goto done;
+            if (p->adventure.version>=4) { btp_json_error(&j,events,"v4 requires an authored campaign startup");goto done; }
             btp_digest_add(&digest,p->adventure.source_digest,32);
             if (!btp_json_string(&j,bridge,relative,sizeof relative) || strcmp(relative,"chi-bridge.json") ||
                 !btp_chi_bridge_load(root,relative,p,&digest,error)) goto done;

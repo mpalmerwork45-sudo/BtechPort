@@ -34,6 +34,13 @@ void btp_world_animate_marks(BtpState *s,int camera_x,int camera_y)
     }
 }
 
+int btp_discovery_seen(const BtpState *s,unsigned bit)
+{
+    if (bit<BTP_AUTHORED_DISCOVERY) return !!(s->explored[bit/8]&(128u>>(bit%8)));
+    if (!s->event.large_world || bit>=BTP_LARGE_DISCOVERY) return 0;
+    return !!(s->explored_extra[(bit-BTP_AUTHORED_DISCOVERY)/8]&(128u>>(bit%8)));
+}
+
 void btp_world_reveal(BtpState *s)
 {
     if (s->event.enabled && s->event.explore_width) {
@@ -42,7 +49,10 @@ void btp_world_reveal(BtpState *s)
         for (int yy=y-1;yy<=y+1;++yy) for (int xx=x-1;xx<=x+1;++xx)
             if (xx>=0 && yy>=0 && xx<s->event.explore_width && yy<s->event.explore_height) {
                 unsigned bit=s->event.explore_offset+(unsigned)yy*s->event.explore_width+(unsigned)xx;
-                s->explored[bit/8]|=(uint8_t)(128u>>(bit&7u));
+                uint8_t mask=(uint8_t)(128u>>(bit%8));
+                if (bit<BTP_AUTHORED_DISCOVERY) s->explored[bit/8]|=mask;
+                else if (s->event.large_world && bit<BTP_LARGE_DISCOVERY)
+                    s->explored_extra[(bit-BTP_AUTHORED_DISCOVERY)/8]|=mask;
             }
         return;
     }
@@ -66,7 +76,7 @@ int btp_world_seen(const BtpState *s,unsigned x,unsigned y)
         if (!s->event.planet) { x-=(s->campaign.world_x-s->x_half)/16u;y-=(s->campaign.world_y-s->y_half)/16u; }
         if (x>=s->event.explore_width || y>=s->event.explore_height) return 0;
         unsigned bit=s->event.explore_offset+y*s->event.explore_width+x;
-        return s->explored[bit/8]&(128u>>(bit&7u));
+        return btp_discovery_seen(s,bit);
     }
     return x<128 && y<128 && (s->explored[y*16u+x/8u]&(128u>>(x&7u)));
 }

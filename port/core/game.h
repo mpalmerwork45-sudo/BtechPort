@@ -133,7 +133,7 @@ typedef struct {
     uint8_t flags[64],done[BTP_EVENT_DONE_BYTES],people[8];
     /* AI6 state has its own versioned save tail; legacy authored saves keep
        their exact layout when these optional mission features are absent. */
-    uint8_t mission_state,objectives[BTP_OBJECTIVES],capacity;
+    uint8_t mission_state,objectives[BTP_OBJECTIVES],capacity,large_world;
     uint32_t variables[BTP_VARIABLES],regions,enter_pending,leave_pending,entered,left;
 } BtpEventState;
 /* Mission units use stable combat IDs 12..23. Pilot ejection inserts array
@@ -207,7 +207,9 @@ typedef struct {
     BtpPresentationState presentation;
     BtpOriginalState original;
     BtpAftermathState aftermath;
-    uint8_t explored[2048]; /* Original CB0C: 128 rows, sixteen MSB-first bytes. */
+    uint8_t explored[BTP_DISCOVERY_BYTES]; /* Original CB0C: 128 MSB-first rows. */
+    /* Additional authored regions. The DOS bitmap and old save offsets stay intact. */
+    uint8_t explored_extra[BTP_EXTRA_DISCOVERY_BYTES];
     BtpCacheState cache;
     BtpLateState late;
     BtpYardState yard;
@@ -226,7 +228,9 @@ typedef struct {
        the package fingerprint already binds the corresponding map data. */
     uint16_t content_origin_x,content_origin_y;
 } BtpState;
-enum { BTP_STATE_BYTES = 20480 };
+enum { BTP_STATE_BYTES=20480, BTP_LARGE_WORLD_SAVE_VERSION=54,
+    BTP_LARGE_STATE_BYTES=BTP_STATE_BYTES+BTP_EXTRA_DISCOVERY_BYTES,
+    BTP_MAX_STATE_BYTES=BTP_STATE_BYTES+BTP_BRIDGE_BYTES };
 
 void btp_start(BtpState *state);
 void btp_apply_gameplay_defaults(BtpState *state,const BtpResources *resources);
@@ -253,6 +257,7 @@ unsigned btp_building_kind(const BtpResources *resources,const BtpState *state);
 const BtpBld *btp_state_bld(const BtpResources *resources,const BtpState *state);
 /* state_codec.c preserves the original-profile payload and historic migrations. */
 void btp_state_encode(const BtpState *state, uint8_t output[BTP_STATE_BYTES]);
+size_t btp_state_encode_payload(const BtpState *state,uint8_t output[BTP_MAX_STATE_BYTES]);
 /* Content-aware validation retains exact project service prices/yard limits. */
 int btp_state_decode_resources(const uint8_t *bytes,size_t length,const BtpMap *map,const BtpBld *script,const BtpResources *resources,BtpState *state);
 int btp_state_decode(const uint8_t *bytes, size_t length, const BtpMap *map,

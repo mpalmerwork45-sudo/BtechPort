@@ -94,6 +94,7 @@ int main(void)
        The source bank, not the presence of a custom map, decides the loop. */
     r->project=calloc(1,sizeof *r->project);CHECK(r->project);
     BtpAdventure *a=&r->project->adventure;a->loaded=1;a->map_count=1;a->tile_count=1;
+    a->maps=calloc(1,sizeof *a->maps);CHECK(a->maps);
     BtpScene *scene=&a->maps[0];scene->rules=scene->visual=r->map;
     a->tiles[0]=(BtpSceneTile){.graphic=105,.sheet=0,.terrain=4};
     btp_start(&s);s.event.enabled=1;s.map_id=16;
@@ -121,7 +122,7 @@ int main(void)
     for (unsigned tick=0;tick<24;++tick) {
         s.tick=tick;btp_render(r,&s,0,f);CHECK(f[20*320+20]==btp_palette[10+(tick/4)%3]);
     }
-    free(r->project);
+    btp_project_free(r->project);
     free(restored_frame);
     free(f); free(r); printf("PASS: %u sprite bounds, compositing, gait and migration assertions.\n",checks);
     return 0;

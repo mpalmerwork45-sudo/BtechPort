@@ -76,12 +76,14 @@ typedef struct {
     uint8_t source_digest[32];
     unsigned start_map,start_x,start_y,start_event,credits,party_count;
     uint8_t party[8];uint16_t mechs[8]; /* 256 means on foot. */
-    BtpSceneTile tiles[BTP_SCENE_TILES];BtpScene maps[BTP_SCENES];
-    BtpJigsaw jigsaws[BTP_JIGSAWS];uint16_t pieces[128*128];
+    BtpSceneTile tiles[BTP_SCENE_TILES];
+    BtpScene *maps; /* Owns local maps followed by the compiled sectors in world order. */
+    BtpJigsaw jigsaws[BTP_JIGSAWS];
     BtpScenePerson people[BTP_SCENE_PEOPLE];BtpSceneShop shops[BTP_SCENE_SHOPS];
     BtpSceneBattle battles[BTP_SCENE_BATTLES];BtpEventNode nodes[BTP_EVENT_NODES];
     char flags[BTP_EVENT_FLAGS][64];
 } BtpAdventure;
+/* out is zero-initialized or owns a previously loaded adventure. */
 int btp_adventure_load(const char *path,const BtpDefinitions *definitions,BtpAdventure *out,char error[256]);
 int btp_scene_stand(const BtpScene *scene,int x,int y,int mech);
 /* Compiled world sectors keep the original tactical window small. Tile IDs

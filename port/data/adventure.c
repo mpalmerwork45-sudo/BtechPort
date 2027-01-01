@@ -212,6 +212,34 @@ static int jigsaws(BtpJson *j,BtpAdventure *a)
     }
     return 1;
 }
+static int grow_maps(BtpJson *j,unsigned n,BtpAdventure *a,unsigned count)
+{
+    if (!count || count>BTP_SCENES) return btp_json_error(j,n,"invalid scene count");
+    BtpScene *maps=realloc(a->maps,count*sizeof *maps);
+    if (!maps) return btp_json_error(j,n,"cannot allocate authored scenes");
+    a->maps=maps;
+    memset(maps+a->map_count,0,(count-a->map_count)*sizeof *maps);
+    return 1;
+}
+
+/* Check the shape and sector budget before materializing the terrain. */
+static int world_dimensions(BtpJson *j,unsigned grid,unsigned *width,unsigned *height)
+{
+    if (!btp_json_type(j,grid,'[')) return 0;
+    for (unsigned r=j->nodes[grid].first;r;r=j->nodes[r].next) {
+        if (*height==128 || !btp_json_type(j,r,'[')) return btp_json_error(j,r,"world exceeds 128x128 jigsaws");
+        unsigned x=0;
+        for (unsigned c=j->nodes[r].first;c;c=j->nodes[c].next)
+            if (++x>128) return btp_json_error(j,c,"world exceeds 128x128 jigsaws");
+        if (!x || (*height && x!=*width)) return btp_json_error(j,r,"world rows must form a rectangle");
+        *width=x;
+        ++*height;
+    }
+    if (!*width || !*height || *width%8 || *height%8)
+        return btp_json_error(j,grid,"world dimensions must be multiples of eight jigsaws (8..128)");
+    return 1;
+}
+
 static int world(BtpJson *j,unsigned n,BtpAdventure *a,int plural)
 {
     if (a->world_count==BTP_WORLDS) return btp_json_error(j,n,"at most 16 worlds");
@@ -219,29 +247,31 @@ static int world(BtpJson *j,unsigned n,BtpAdventure *a,int plural)
     if (!a->jigsaw_count || !string(j,n,"id",w->id,64) || !btp_content_id(w->id,1) || !string(j,n,"name",w->name,64)) return btp_json_error(j,n,"world needs jigsaws and a namespaced ID");
     for (unsigned i=0;i+1<wi;++i) if (!strcmp(a->worlds[i].id,w->id)) return btp_json_error(j,n,"duplicate world ID");
     unsigned grid=btp_json_field(j,n,"pieces"),width=0,height=0;
-    if (!btp_json_type(j,grid,'[')) return 0;
-    for (unsigned r=j->nodes[grid].first;r;r=j->nodes[r].next) {
-        unsigned x=0;if (height==128 || !btp_json_type(j,r,'[')) return btp_json_error(j,r,"world exceeds 128x128 jigsaws");
-        for (unsigned c=j->nodes[r].first;c;c=j->nodes[c].next) {
-            unsigned piece;if (x==128 || !reference(j,c,a->jigsaws,sizeof *a->jigsaws,a->jigsaw_count,&piece)) return 0;
-            a->pieces[height*128+x++]=(uint16_t)piece;
-        }
-        if (!x || (height && x!=width)) return btp_json_error(j,r,"world rows must form a rectangle");
-        width=x;++height;
-    }
-    if (!width || !height || width%8 || height%8) return btp_json_error(j,grid,"world dimensions must be multiples of eight jigsaws (8..128)");
+    if (!world_dimensions(j,grid,&width,&height)) return 0;
+    unsigned sectors=width*height/64;
+    if (a->map_count-a->local_count+sectors>(a->version>=4 ? BTP_LARGE_WORLD_SECTORS : BTP_WORLD_SECTORS))
+        return btp_json_error(j,n,a->version>=4 ? "worlds share at most 768 sectors (3145728 tiles)" :
+            "worlds share at most 256 sectors (1048576 tiles)");
+    if (!grow_maps(j,n,a,a->map_count+sectors)) return 0;
     w->width=8*width;w->height=8*height;w->base=a->map_count;w->explore_offset=a->explore_cells;
     a->explore_cells+=width*height;
-    if (a->explore_cells>BTP_AUTHORED_DISCOVERY || a->map_count-a->local_count+width*height/64>BTP_WORLD_SECTORS) return btp_json_error(j,n,"worlds share at most 256 sectors (1048576 tiles)");
     for (unsigned y=0;y<w->height;y+=64) for (unsigned x=0;x<w->width;x+=64) {
         BtpScene *m=&a->maps[a->map_count++];m->origin_x=x;m->origin_y=y;m->world=wi;m->explore_offset=w->explore_offset;m->explore_width=width;m->explore_height=height;m->visual.width=m->visual.height=64;
         if (plural) snprintf(m->id,sizeof m->id,"world:planet-%u-sector-%u-%u",wi,x/64,y/64);
         else snprintf(m->id,sizeof m->id,"world:sector-%u-%u",x/64,y/64);
         for (unsigned k=0;k<a->local_count;++k) if (!strcmp(m->id,a->maps[k].id)) return btp_json_error(j,n,"map uses a reserved generated sector ID");
         snprintf(m->name,sizeof m->name,"%s",w->name);
-        for (unsigned dy=0;dy<64;++dy) for (unsigned dx=0;dx<64;++dx) {
-            unsigned wx=x+dx,wy=y+dy,p=a->pieces[(wy/8)*128+wx/8];
-            m->cells[dy*64+dx]=a->jigsaws[p].cells[(wy&7u)*8+(wx&7u)];
+    }
+    unsigned py=0;
+    for (unsigned r=j->nodes[grid].first;r;r=j->nodes[r].next,++py) {
+        unsigned px=0;
+        for (unsigned c=j->nodes[r].first;c;c=j->nodes[c].next,++px) {
+            unsigned piece;
+            if (!reference(j,c,a->jigsaws,sizeof *a->jigsaws,a->jigsaw_count,&piece)) return 0;
+            BtpScene *m=&a->maps[w->base+(py/8)*(width/8)+px/8];
+            unsigned at=(py%8)*8*64+(px%8)*8;
+            for (unsigned y=0;y<8;++y)
+                memcpy(m->cells+at+y*64,a->jigsaws[piece].cells+y*8,8*sizeof(uint16_t));
         }
     }
     unsigned patches=btp_json_field(j,n,"patches");if (!btp_json_type(j,patches,'[')) return 0;
@@ -396,13 +426,21 @@ int btp_adventure_load(const char *path,const BtpDefinitions *d,BtpAdventure *ou
     unsigned tiles[BTP_SCENE_TILES],maps[BTP_LOCAL_SCENES],people[BTP_SCENE_PEOPLE],shops[BTP_SCENE_SHOPS],battles[BTP_SCENE_BATTLES],nodes[BTP_EVENT_NODES];
     if (!a) return 0;
     if (!btp_json_load_large(&j,path,error)) goto done;
-    if (!string(&j,1,"format",text,sizeof text) || !number(&j,1,"schema_version",1,3,&a->version) ||
-        strcmp(text,a->version==1 ? "btp-adventure-v1" : a->version==2 ? "btp-adventure-v2" : "btp-adventure-v3")) {
-        btp_json_error(&j,1,"expected btp-adventure-v1/v2/v3 with matching schema version");goto done;
+    const char *const formats[]={"btp-adventure-v1","btp-adventure-v2","btp-adventure-v3","btp-adventure-v4"};
+    if (!string(&j,1,"format",text,sizeof text) || !number(&j,1,"schema_version",1,4,&a->version) ||
+        strcmp(text,formats[a->version-1])) {
+        btp_json_error(&j,1,"expected btp-adventure-v1/v2/v3/v4 with matching schema version");goto done;
     }
-    /* v3 always uses versioned mission persistence, even before its first
+    /* v3 and v4 use versioned mission persistence, even before the first
        variable or objective is added. Old packages keep byte-identical saves. */
     a->mission_state=a->version>=3;
+    unsigned local_limit=a->version>=3 ? BTP_LOCAL_SCENES : BTP_LEGACY_LOCAL_SCENES;
+    unsigned local=btp_json_field(&j,1,"maps"),local_count=0;
+    if (!btp_json_type(&j,local,'[')) goto done;
+    for (unsigned m=j.nodes[local].first;m;m=j.nodes[m].next) {
+        if (++local_count>local_limit) { btp_json_error(&j,m,"too many definitions");goto done; }
+    }
+    if (!grow_maps(&j,local,a,local_count)) goto done;
     if (!ids(&j,"tiles",a->tiles,sizeof *a->tiles,a->version==1 ? 64u : BTP_SCENE_TILES,&a->tile_count,tiles) ||
         !ids(&j,"maps",a->maps,sizeof *a->maps,a->version>=3 ? BTP_LOCAL_SCENES : BTP_LEGACY_LOCAL_SCENES,&a->map_count,maps) ||
         !ids(&j,"people",a->people,sizeof *a->people,16,&a->person_count,people) ||
@@ -458,8 +496,11 @@ int btp_adventure_load(const char *path,const BtpDefinitions *d,BtpAdventure *ou
     }
     for (unsigned i=0;i<a->map_count;++i) {
         unsigned n=maps[i];BtpScene *m=&a->maps[i];
-        if (!string(&j,n,"name",m->name,sizeof m->name) || !pair(&j,btp_json_field(&j,n,"origin"),960,&m->origin_x,&m->origin_y) ||
+        if (!string(&j,n,"name",m->name,sizeof m->name) || !pair(&j,btp_json_field(&j,n,"origin"),a->version>=4 ? 1008 : 960,&m->origin_x,&m->origin_y) ||
             !rows(&j,btp_json_field(&j,n,"rows"),a,m,0,0,0)) goto done;
+        if (a->version>=4 && (m->origin_x+m->visual.width>1024 || m->origin_y+m->visual.height>1024)) {
+            btp_json_error(&j,n,"map extends beyond 1024x1024 tiles");goto done;
+        }
         unsigned overlays=btp_json_field(&j,n,"overlays");if (!btp_json_type(&j,overlays,'[')) goto done;
         unsigned count=0;
         for (unsigned o=j.nodes[overlays].first;o;o=j.nodes[o].next) {
@@ -509,7 +550,9 @@ int btp_adventure_load(const char *path,const BtpDefinitions *d,BtpAdventure *ou
         m->explore_width=(m->origin_x%8+m->visual.width+7)/8;
         m->explore_height=(m->origin_y%8+m->visual.height+7)/8;
         a->explore_cells+=m->explore_width*m->explore_height;
-        if (a->explore_cells>16384) { btp_json_error(&j,1,"worlds and unplaced local maps exceed discovery capacity");goto done; }
+        if (a->explore_cells>(a->version>=4 ? BTP_LARGE_DISCOVERY : BTP_AUTHORED_DISCOVERY)) {
+            btp_json_error(&j,1,"worlds and unplaced local maps exceed discovery capacity");goto done;
+        }
     }
     for (unsigned i=0;i<a->person_count;++i) {
         unsigned n=people[i];uint8_t *p=a->people[i].record;
@@ -734,10 +777,14 @@ int btp_adventure_load(const char *path,const BtpDefinitions *d,BtpAdventure *ou
     }
     if (!a->party_count || !btp_scene_stand(&a->maps[a->start_map],(int)a->start_x,(int)a->start_y,0)) { btp_json_error(&j,start,"party/start position invalid");goto done; }
     if (!btp_json_done(&j,start) || !btp_json_done(&j,1)) goto done;
-    a->loaded=1;memcpy(a->source_digest,j.source_digest,32);*out=*a;ok=1;
+    a->loaded=1;memcpy(a->source_digest,j.source_digest,32);
+    free(out->maps);
+    *out=*a;
+    a->maps=NULL;
+    ok=1;
 done:
     if (!ok && error && !*error) btp_json_error(&j,1,"invalid or excessive adventure definition");
-    btp_json_close(&j);free(a);return ok;
+    btp_json_close(&j);free(a->maps);free(a);return ok;
 }
 unsigned btp_event_lines(const char *input,char lines[96][28])
 {

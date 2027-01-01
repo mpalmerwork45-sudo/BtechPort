@@ -6,6 +6,7 @@
 #include "frontend/authored_route.h"
 #include "frontend/world_route.h"
 #include "core/events.h"
+#include "core/world.h"
 #include "core/mission_state.h"
 #include "core/battle_mission.h"
 #include "core/party.h"
@@ -186,7 +187,7 @@ static void state(const BtpState *s,const BtpResources *r)
         btp_authored_formation(s,r)?"true":"false");
     for(unsigned i=0;i<a->world_count;++i) {
         const BtpAuthoredWorld *w=&a->worlds[i];unsigned seen=0,total=w->width*w->height/64;
-        for(unsigned k=0;k<total;++k) {unsigned bit=w->explore_offset+k;seen+=(s->explored[bit/8]&(128u>>(bit&7u)))!=0;}
+        for(unsigned k=0;k<total;++k) seen+=(unsigned)btp_discovery_seen(s,w->explore_offset+k);
         printf("%s\"%s\":{\"seen_cells\":%u,\"total_cells\":%u}",i?",":"",w->id,seen,total);
     }
     fputc('}',stdout);
@@ -243,10 +244,10 @@ static int file_hash(const char *path,char out[65])
     FILE *f=btp_fopen(path,"rb");if(!f)return fail("Cannot read checkpoint save");
     BtpDigest digest;btp_digest_start(&digest);uint8_t buffer[4096],hash[32];size_t n,total=0;
     while((n=fread(buffer,1,sizeof buffer,f))) {
-        total+=n;if(total>160+BTP_STATE_BYTES)break;
+        total+=n;if(total>160+BTP_MAX_STATE_BYTES)break;
         btp_digest_add(&digest,buffer,n);
     }
-    int ok=!ferror(f) && total<=160+BTP_STATE_BYTES && total>=184;
+    int ok=!ferror(f) && total<=160+BTP_MAX_STATE_BYTES && total>=184;
     if(fclose(f))ok=0;
     if(!ok)return fail("Checkpoint save is truncated, oversized or unreadable");
     btp_digest_finish(&digest,hash);
@@ -266,12 +267,15 @@ static int checkpoint(BtpState *s,const BtpResources *r,const char *name)
         FILE *existing=btp_fopen(path,"rb");if(existing) {fclose(existing);return fail("Named checkpoint already exists; use a new artifact directory");}
         strcpy(checkpoint_names[checkpoint_count++],name);
     } else save_path(path,"checkpoint",r);
-    BtpState *loaded=malloc(sizeof *loaded);uint8_t *before=malloc(BTP_STATE_BYTES),*after=malloc(BTP_STATE_BYTES);
+    BtpState *loaded=malloc(sizeof *loaded);uint8_t *before=malloc(BTP_MAX_STATE_BYTES),*after=malloc(BTP_MAX_STATE_BYTES);
     /* CTest reuses its artifact directory after authored content changes.
        Namespace fixtures by content instead of weakening the player's guard
        against overwriting another project revision's save. */
     int ok=loaded && before && after && btp_save_write(path,s,r,&error) && btp_save_load(path,loaded,r,&error);
-    if(ok) { btp_state_encode(s,before);btp_state_encode(loaded,after);ok=!memcmp(before,after,BTP_STATE_BYTES); }
+    if(ok) {
+        size_t length=btp_state_encode_payload(s,before),restored=btp_state_encode_payload(loaded,after);
+        ok=length==restored && !memcmp(before,after,length);
+    }
     if(ok) {*s=*loaded;ok=file_hash(path,checkpoint_hash);if(ok)strcpy(checkpoint_file,path);}
     free(loaded);free(before);free(after);return ok || fail(error.text[0] ? error.text : "Save/reload changed logical state");
 }
@@ -423,12 +427,27 @@ static int execute(BtpJson *j,unsigned node,BtpState *s,const BtpResources *r)
             !btp_authored_formation(s,r)))return fail("Whole-party formation is detached or blocked");
         n=btp_json_optional(j,node,"discovered");if(n) {
             unsigned x,y,seen;
-            if(!text_field(j,n,"world",value,sizeof value) || !pair(j,btp_json_field(j,n,"at"),1023,&x,&y) ||
-               !btp_json_uint(j,btp_json_field(j,n,"seen"),0,1,&seen) || !btp_json_done(j,n))return fail("Discovery assertion needs world, tile coordinates and seen (0 or 1)");
-            unsigned wi=0;while(wi<a->world_count && strcmp(value,a->worlds[wi].id))++wi;
-            if(wi==a->world_count || x>=a->worlds[wi].width || y>=a->worlds[wi].height)return fail("Discovery location is outside the requested world");
-            const BtpAuthoredWorld *w=&a->worlds[wi];unsigned bit=w->explore_offset+(y/8)*(w->width/8)+x/8;
-            if((unsigned)!!(s->explored[bit/8]&(128u>>(bit&7u)))!=seen)return fail("World discovery assertion failed");
+            unsigned world=btp_json_optional(j,n,"world"),map=btp_json_optional(j,n,"map");
+            if((world!=0)==(map!=0) || !btp_json_string(j,world ? world : map,value,sizeof value) ||
+               !pair(j,btp_json_field(j,n,"at"),1023,&x,&y) ||
+               !btp_json_uint(j,btp_json_field(j,n,"seen"),0,1,&seen) || !btp_json_done(j,n))
+                return fail("Discovery needs a world or detached map, tile coordinates and seen (0 or 1)");
+            unsigned bit;
+            if(world) {
+                unsigned wi=0;while(wi<a->world_count && strcmp(value,a->worlds[wi].id))++wi;
+                if(wi==a->world_count || x>=a->worlds[wi].width || y>=a->worlds[wi].height)
+                    return fail("Discovery location is outside the requested world");
+                const BtpAuthoredWorld *w=&a->worlds[wi];
+                bit=w->explore_offset+(y/8)*(w->width/8)+x/8;
+            } else {
+                unsigned mi=0;while(mi<a->local_count && strcmp(value,a->maps[mi].id))++mi;
+                const BtpScene *m=mi<a->local_count ? &a->maps[mi] : NULL;
+                if(!m || m->world || !m->explore_width || x>=m->rules.width || y>=m->rules.height)
+                    return fail("Discovery location must be in a detached map with its own discovery region");
+                bit=m->explore_offset+((y+m->origin_y%8)/8)*m->explore_width+(x+m->origin_x%8)/8;
+            }
+            if((unsigned)btp_discovery_seen(s,bit)!=seen)
+                return fail(world ? "World discovery assertion failed" : "Interior discovery assertion failed");
         }
         n=btp_json_optional(j,node,"event");if(n && (!btp_json_string(j,n,value,sizeof value) || s->event.node>=a->node_count || strcmp(value,a->nodes[s->event.node].id)))return fail("Event assertion failed");
         n=btp_json_optional(j,node,"flag");if(n) {

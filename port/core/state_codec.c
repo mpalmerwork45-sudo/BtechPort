@@ -206,6 +206,22 @@ void btp_state_encode(const BtpState *s, uint8_t b[BTP_STATE_BYTES])
     memcpy(b+19308+sizeof s->yard,s->service.damaged,sizeof s->service.damaged);
     for (unsigned i=0;i<4;++i) b[19325+sizeof s->yard+i]=(uint8_t)(s->service.quote_credits>>(8u*i));
     if (s->bridge.enabled) { memcpy(b,"BTPr",4);b[4]=53; }
+    else if (s->event.large_world) { memcpy(b,"BTPs",4);b[4]=BTP_LARGE_WORLD_SAVE_VERSION; }
+}
+
+size_t btp_state_encode_payload(const BtpState *s,uint8_t b[BTP_MAX_STATE_BYTES])
+{
+    _Static_assert(BTP_LARGE_STATE_BYTES<=BTP_MAX_STATE_BYTES,"large world save buffer");
+    btp_state_encode(s,b);
+    if (s->bridge.enabled) {
+        btp_bridge_encode(s,b+BTP_STATE_BYTES);
+        return BTP_STATE_BYTES+BTP_BRIDGE_BYTES;
+    }
+    if (s->event.large_world) {
+        memcpy(b+BTP_STATE_BYTES,s->explored_extra,sizeof s->explored_extra);
+        return BTP_LARGE_STATE_BYTES;
+    }
+    return BTP_STATE_BYTES;
 }
 
 int btp_state_decode_resources(const uint8_t *b, size_t n, const BtpMap *m, const BtpBld *script, const BtpResources *resources, BtpState *s)
@@ -263,7 +279,8 @@ int btp_state_decode_resources(const uint8_t *b, size_t n, const BtpMap *m, cons
         n == BTP_STATE_BYTES && !memcmp(b,"BTPo",4) && b[4]==50 ? 50 :
         n == BTP_STATE_BYTES && !memcmp(b,"BTPp",4) && b[4]==51 ? 51 :
         n == BTP_STATE_BYTES && !memcmp(b,"BTPq",4) && b[4]==52 ? 52 :
-        n == BTP_STATE_BYTES+BTP_BRIDGE_BYTES && !memcmp(b,"BTPr",4) && b[4]==53 ? 53 : 0;
+        n == BTP_STATE_BYTES+BTP_BRIDGE_BYTES && !memcmp(b,"BTPr",4) && b[4]==53 ? 53 :
+        n == BTP_LARGE_STATE_BYTES && !memcmp(b,"BTPs",4) && b[4]==BTP_LARGE_WORLD_SAVE_VERSION ? BTP_LARGE_WORLD_SAVE_VERSION : 0;
     if (!version) return 0;
     if (version>=18 && version<38 && b[10232]) return 0; /* v38 critical report count. */
     if (version>=18 && version<35 && b[10233]) return 0; /* v35 weapon-window presentation bits. */
@@ -283,7 +300,7 @@ int btp_state_decode_resources(const uint8_t *b, size_t n, const BtpMap *m, cons
             if (version >= 10) {
                 if (b[425]) return 0;
                 unsigned start=version==10 ? 434u : version==11 ? 441u : version==12 ? 450u : version<15 ? 896u : version>=33 ? 19329u+(unsigned)sizeof(BtpYardState) : version>=31 ? 19308u+(unsigned)sizeof(BtpYardState) : version>=30 ? 19307u+(unsigned)sizeof(BtpYardState) : version>=29 ? 19306u+(unsigned)sizeof(BtpYardState) : version>=28 ? 19292u+(unsigned)sizeof(BtpLateState) : version>=27 ? 18483u+(unsigned)sizeof(BtpCacheState) : version>=26 ? 18483u : version>=25 ? 18433u : version>=24 ? 15702u : version>=22 ? 15693u : version>=21 ? 15414u : version>=20 ? 11388u : version>=19 ? 11326u : version>=18 ? 11314u : version>=17 ? 2684u : version>=16 ? 2399u : 1803u;
-                for (unsigned i=start;i<(version==53 ? BTP_STATE_BYTES : n);++i) if (b[i] && !(version>=45 && i>=20000 && i<(version>=50 ? 20185u+BTP_MISSION_BYTES : version>=48 ? 20185u : version>=47 ? 20057u : version>=46 ? 20006u : 20005u))) return 0;
+                for (unsigned i=start;i<(version>=53 ? BTP_STATE_BYTES : n);++i) if (b[i] && !(version>=45 && i>=20000 && i<(version>=50 ? 20185u+BTP_MISSION_BYTES : version>=48 ? 20185u : version>=47 ? 20057u : version>=46 ? 20006u : 20005u))) return 0;
                 if (version>=13) for (unsigned i=version>=15 ? 460u : 452u;i<512;++i) if (b[i]) return 0;
                 if (version==13 && b[878]) return 0; /* v14 firing-effect countdown. */
             }
@@ -292,6 +309,7 @@ int btp_state_decode_resources(const uint8_t *b, size_t n, const BtpMap *m, cons
     BtpState result = {.credits=35,.allowance_cap=50};
     if (version==53 && !btp_bridge_decode(&result,b+BTP_STATE_BYTES)) return 0;
     if (version>=48 && !btp_events_decode(&result,b+20057)) return 0;
+    if (result.event.large_world!=(version==BTP_LARGE_WORLD_SAVE_VERSION)) return 0;
     if (version>=50 && (version!=53 || b[20185]) && !btp_mission_decode(&result,b+20185)) return 0;
     if (version>=52 && (version!=53 || b[BTP_CAPACITY_OFFSET]) && !btp_capacity_decode(&result,b+BTP_CAPACITY_OFFSET)) return 0;
     if ((version==51 || (version>=52 && b[BTP_CAPACITY_OFFSET+1])) &&
@@ -324,6 +342,8 @@ int btp_state_decode_resources(const uint8_t *b, size_t n, const BtpMap *m, cons
     if (result.spy_discovered>1) return 0;
     if (version>=25) {
         memcpy(result.explored,b+16384,sizeof result.explored);
+        if (version==BTP_LARGE_WORLD_SAVE_VERSION)
+            memcpy(result.explored_extra,b+BTP_STATE_BYTES,sizeof result.explored_extra);
         for (unsigned i=version>=40 ? 16032u : version>=39 ? 16010u : version>=38 ? 15985u : version>=37 ? 15735u : 15702u;i<16384;++i) if (b[i]) return 0;
     }
     if (version>=22) {

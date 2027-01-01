@@ -215,6 +215,7 @@ static void initialize(BtpState *s,const BtpResources *r,int preview,const uint8
     memset(s->event.people,255,8);s->npc=(BtpNpcState){.rng={31,66,171}};
     if(seed)memcpy(s->npc.rng,seed,3);
     s->story_flags[4]=1;s->credits=a->credits;memset(s->explored,0,sizeof s->explored);
+    memset(s->explored_extra,0,sizeof s->explored_extra);
     btp_party_init(s);memset(s->party.people,0,sizeof s->party.people);
     for (unsigned i=0;i<8;++i) s->party.people[i][0]=255;
     unsigned bay=0;
@@ -394,7 +395,7 @@ void btp_events_encode(const BtpState *s,uint8_t b[128])
     memcpy(b+8,v->flags,64);memcpy(b+72,v->done,32);memcpy(b+104,v->people,8);
     b[112]=(uint8_t)v->map;b[113]=(uint8_t)(v->map>>8);
     b[114]=(uint8_t)v->return_map;b[115]=(uint8_t)(v->return_map>>8);
-    b[116]=(uint8_t)(v->origin_map>>8);b[127]=2;
+    b[116]=(uint8_t)(v->origin_map>>8);b[127]=v->large_world ? 3 : 2;
     b[117]=(uint8_t)v->explore_offset;b[118]=(uint8_t)(v->explore_offset>>8);
     b[119]=v->explore_width;b[120]=v->explore_height;b[121]=v->planet;
 }
@@ -403,18 +404,22 @@ int btp_events_decode(BtpState *s,const uint8_t b[128])
     BtpEventState *v=&s->event;
     *v=(BtpEventState){.enabled=b[0],.phase=b[1],.node=(uint16_t)(b[2]|(unsigned)b[3]<<8),.selected=b[4],.page=b[5],.origin_map=b[6],.origin_entry=b[7]};
     memcpy(v->flags,b+8,64);memcpy(v->done,b+72,32);memcpy(v->people,b+104,8);
-    if (b[127]>2) return 0;
+    if (b[127]>3) return 0;
+    v->large_world=(uint8_t)(b[127]==3);
+    unsigned discovery_limit=v->large_world ? BTP_LARGE_DISCOVERY : BTP_AUTHORED_DISCOVERY;
+    unsigned scene_limit=v->large_world ? BTP_SCENES : BTP_LOCAL_SCENES+BTP_WORLD_SECTORS;
     if (b[127]) {
         v->map=(uint16_t)(b[112]|(unsigned)b[113]<<8);v->return_map=(uint16_t)(b[114]|(unsigned)b[115]<<8);v->origin_map|=(uint16_t)((unsigned)b[116]<<8);
     }
-    if (b[127]==2) {
+    if (b[127]>=2) {
         v->explore_offset=(uint16_t)(b[117]|(unsigned)b[118]<<8);v->explore_width=b[119];v->explore_height=b[120];v->planet=b[121];
-        if (v->planet>BTP_WORLDS || v->explore_width>128 || v->explore_height>128 || v->explore_offset+(unsigned)v->explore_width*v->explore_height>16384) return 0;
+        if (v->planet>BTP_WORLDS || v->explore_width>128 || v->explore_height>128 ||
+            v->explore_offset+(unsigned)v->explore_width*v->explore_height>discovery_limit) return 0;
     }
-    for (unsigned i=b[127]==2 ? 122u : b[127] ? 117u : 112u;i<127;++i) if (b[i]) return 0;
+    for (unsigned i=b[127]>=2 ? 122u : b[127] ? 117u : 112u;i<127;++i) if (b[i]) return 0;
     for (unsigned i=0;i<64;++i) if (v->flags[i]>1) return 0;
     return (v->enabled==1 || (s->bridge.enabled && !v->enabled)) && v->phase<=(s->bridge.enabled ? BTP_EVENT_PRESENTATION : BTP_EVENT_COMPLETE) && v->node<BTP_EVENT_NODES && v->selected<6 && v->page<5 &&
-        v->origin_map<BTP_SCENES && v->map<BTP_SCENES && v->return_map<BTP_SCENES;
+        v->origin_map<scene_limit && v->map<scene_limit && v->return_map<scene_limit;
 }
 int btp_events_valid(const BtpState *s,const BtpResources *r)
 {
@@ -426,6 +431,18 @@ int btp_events_valid(const BtpState *s,const BtpResources *r)
         s->campaign.invasion || s->cache.active || s->yard.active || s->checkpoint_valid || s->script.status ||
         s->script.pc || s->mission.phase || s->campaign.building || s->entry_slot) return 0;
     if (!btp_mission_valid(s,a) || !btp_battle_mission_valid(s,a)) return 0;
+    /* A package allocates one discovery range per planet or interior.
+       Reject bits outside those ranges, including in the last partial byte. */
+    if (v->large_world) {
+        unsigned end=(a->explore_cells+7u)&~7u;
+        for (unsigned bit=a->explore_cells;bit<end;++bit)
+            if (btp_discovery_seen(s,bit)) return 0;
+        for (unsigned byte=end/8;byte<BTP_DISCOVERY_BYTES;++byte)
+            if (s->explored[byte]) return 0;
+        unsigned first=end>BTP_AUTHORED_DISCOVERY ? (end-BTP_AUTHORED_DISCOVERY)/8 : 0;
+        for (unsigned byte=first;byte<BTP_EXTRA_DISCOVERY_BYTES;++byte)
+            if (s->explored_extra[byte]) return 0;
+    }
     for (unsigned i=a->flag_count;i<64;++i) if (v->flags[i]) return 0;
     for (unsigned i=0;i<BTP_EVENT_NODES;++i) if ((v->done[i/8u]&(1u<<(i%8u))) &&
         (i>=a->node_count || (a->nodes[i].op!=BTP_EVENT_REWARD && a->nodes[i].op!=BTP_EVENT_RECRUIT && a->nodes[i].op!=BTP_EVENT_SALVAGE &&

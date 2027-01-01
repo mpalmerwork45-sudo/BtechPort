@@ -29,7 +29,7 @@ static int capabilities(void)
     /* Query the compiled adapter's constants. Authoring clients must not
        advertise expanded limits merely because a schema accepts them. */
     printf("{\"format\":\"btp-runtime-capabilities-v1\",\"runtime_version\":\"%s\","
-        "\"formats\":[\"" BTP_GAMEPLAY_FORMAT "\",\"btp-chi-bridge-v1\",\"btp-chi-missions-v1\",\"btp-chi-services-v1\",\"btp-chi-scripts-v1\",\"btp-chi-campaign-v1\",\"btp-chi-spatial-v1\",\"btp-chi-presentation-v1\",\"btp-project-v1\",\"btp-content-v1\",\"btp-adventure-v1\",\"btp-adventure-v2\",\"btp-adventure-v3\",\"btp-art-v1\",\"btp-presentation-v1\"],"
+        "\"formats\":[\"" BTP_GAMEPLAY_FORMAT "\",\"btp-chi-bridge-v1\",\"btp-chi-missions-v1\",\"btp-chi-services-v1\",\"btp-chi-scripts-v1\",\"btp-chi-campaign-v1\",\"btp-chi-spatial-v1\",\"btp-chi-presentation-v1\",\"btp-project-v1\",\"btp-content-v1\",\"btp-adventure-v1\",\"btp-adventure-v2\",\"btp-adventure-v3\",\"btp-adventure-v4\",\"btp-art-v1\",\"btp-presentation-v1\"],"
         "\"limits\":{\"maps\":%u,\"events\":%u,\"flags\":%u,\"tiles\":%u,\"jigsaws\":%u,\"worlds\":%u,"
         "\"people\":%u,\"shops\":%u,\"encounters\":%u,\"objectives\":%u,\"definitions_per_collection\":%u,"
         "\"images\":%u,\"frames_per_image\":%u,\"art_pixels\":%u,\"animation_tracks\":%u,"
@@ -37,10 +37,13 @@ static int capabilities(void)
         "\"overlays_per_map\":32,\"enemies_per_encounter\":12,\"choice_options\":%u,"
         "\"variables\":%u,\"regions\":%u,\"conditions_per_check\":%u,\"counter_maximum\":%u,\"combat_groups\":%u,\"combat_hooks\":%u,\"actor_waypoints\":%u},"
         "\"format_limits\":{"
-        "\"btp-adventure-v1\":{\"maps\":16,\"events\":256,\"encounters\":16,\"objectives\":32,\"variables\":32,\"tiles\":64},"
-        "\"btp-adventure-v2\":{\"maps\":16,\"events\":256,\"encounters\":16,\"objectives\":32,\"variables\":32}},"
-        "\"format_requirements\":{\"btp-adventure-v3\":{\"minimum_runtime\":\"0.2.0\",\"save_version\":52,\"upgrade_operation\":\"campaign.upgrade\"}},"
-        "\"memory_bytes\":{\"adventure\":%zu,\"project\":%zu,\"resources\":%zu,\"state\":%zu,\"save_payload\":%u},"
+        "\"btp-adventure-v1\":{\"maps\":16,\"events\":256,\"encounters\":16,\"objectives\":32,\"variables\":32,\"tiles\":64,\"world_sectors_total\":%u,\"discovery_cells\":%u},"
+        "\"btp-adventure-v2\":{\"maps\":16,\"events\":256,\"encounters\":16,\"objectives\":32,\"variables\":32,\"world_sectors_total\":%u,\"discovery_cells\":%u},"
+        "\"btp-adventure-v3\":{\"world_sectors_total\":%u,\"discovery_cells\":%u}},"
+        "\"format_requirements\":{\"btp-adventure-v3\":{\"minimum_runtime\":\"0.2.0\",\"save_version\":52,\"upgrade_operation\":\"campaign.upgrade\"},"
+        "\"btp-adventure-v4\":{\"minimum_runtime\":\"0.4.0\",\"save_version\":%u,\"upgrade_operation\":\"campaign.upgrade\",\"version\":4}},"
+        "\"memory_bytes\":{\"adventure\":%zu,\"project\":%zu,\"scene\":%zu,\"resources\":%zu,\"state\":%zu,"
+        "\"save_payload\":%u,\"large_world_payload\":%u},"
         "\"event_ops\":[\"end\",\"say\",\"choice\",\"if\",\"flag\",\"reward\",\"recruit\",\"transfer\",\"shop\",\"battle\",\"lua\",\"finish\",\"picture\",\"repair\",\"rearm\",\"heal\",\"salvage\",\"variable\",\"objective\",\"check\",\"reinforce\",\"battle_end\"],"
         "\"lua_api\":[\"game.flag\",\"game.credits\",\"game.command\",\"game.variable\",\"game.objective\",\"game.in_region\",\"game.combat_round\",\"game.group_count\",\"game.party_skill\",\"game.has_kit\"],"
         "\"gameplay\":{\"format\":\"" BTP_GAMEPLAY_FORMAT "\",\"minimum_runtime\":\"0.3.0\","
@@ -54,9 +57,12 @@ static int capabilities(void)
         BTP_RUNTIME_VERSION,BTP_LOCAL_SCENES,BTP_EVENT_NODES,BTP_EVENT_FLAGS,BTP_SCENE_TILES,BTP_JIGSAWS,BTP_WORLDS,
         BTP_SCENE_PEOPLE,BTP_SCENE_SHOPS,BTP_SCENE_BATTLES,BTP_OBJECTIVES,BTP_DEFINITION_LIMIT,
         BTP_ART_IMAGES,BTP_ART_FRAMES,BTP_ART_PIXELS,BTP_ART_TRACKS,BTP_SCENES-BTP_LOCAL_SCENES,
-        BTP_AUTHORED_DISCOVERY,BTP_SCENE_ENTRANCES,BTP_EVENT_OPTIONS-1,
+        BTP_LARGE_DISCOVERY,BTP_SCENE_ENTRANCES,BTP_EVENT_OPTIONS-1,
         BTP_VARIABLES,BTP_REGIONS,BTP_CONDITIONS,BTP_COUNTER_MAX,BTP_COMBAT_GROUPS,BTP_COMBAT_HOOKS,BTP_ACTOR_WAYPOINTS,
-        sizeof(BtpAdventure),sizeof(BtpProject),sizeof(BtpResources),sizeof(BtpState),BTP_STATE_BYTES,
+        BTP_WORLD_SECTORS,BTP_AUTHORED_DISCOVERY,BTP_WORLD_SECTORS,BTP_AUTHORED_DISCOVERY,
+        BTP_WORLD_SECTORS,BTP_AUTHORED_DISCOVERY,BTP_LARGE_WORLD_SAVE_VERSION,
+        sizeof(BtpAdventure),sizeof(BtpProject),sizeof(BtpScene),sizeof(BtpResources),sizeof(BtpState),
+        BTP_STATE_BYTES,BTP_LARGE_STATE_BYTES,
         btp_skill_names[0],btp_skill_names[1],btp_skill_names[2],btp_skill_names[3],btp_skill_names[4],btp_skill_names[5],btp_skill_names[6]);
     return ferror(stdout) ? 1 : 0;
 }
@@ -83,6 +89,58 @@ static void describe_profile(const BtpProject *p)
         native ? 1u : p->adventure.world_count,p->independent.loaded ? "independent" : "chi");
     for (unsigned i=0;i<32;++i) printf("%02x",p->digest[i]);
     puts("\"}");
+}
+
+/* Read the same composed cells used by movement and rendering. A bounded
+   crop keeps the editor preview independent of the total world size. */
+static int preview_world(const char *directory,const char *identity,unsigned x,unsigned y,unsigned width,unsigned height)
+{
+    BtpError error={0};
+    BtpRoster *roster=calloc(1,sizeof *roster);
+    BtpPortraits *portraits=calloc(1,sizeof *portraits);
+    BtpProject *project=NULL;
+    int ok=0;
+    if (roster && portraits) project=btp_project_load(directory,roster,portraits,&error);
+    free(roster);
+    free(portraits);
+    if (!project) {
+        fprintf(stderr,"%s\n",error.text[0] ? error.text : "Cannot allocate world preview");
+        return 0;
+    }
+    const BtpAdventure *a=&project->adventure;
+    unsigned i=0;
+    while (i<a->world_count && strcmp(identity,a->worlds[i].id)) ++i;
+    if (i==a->world_count || x+width>a->worlds[i].width || y+height>a->worlds[i].height) {
+        fputs("Select an in-bounds crop of an authored world\n",stderr);
+        goto done;
+    }
+    const BtpScene *first=&a->maps[a->worlds[i].base];
+    printf("{\"world\":\"%s\",\"at\":[%u,%u],\"rows\":[",identity,x,y);
+    for (unsigned dy=0;dy<height;++dy) {
+        fputs(dy ? ",[" : "[",stdout);
+        for (unsigned dx=0;dx<width;++dx) {
+            const BtpSceneTile *tile=btp_scene_tile(a,first,(int)(x+dx),(int)(y+dy));
+            printf("%s\"%s\"",dx ? "," : "",tile->id);
+        }
+        putchar(']');
+    }
+    fputs("],\"entrances\":[",stdout);
+    unsigned entries=0;
+    for (unsigned m=0;m<a->local_count;++m) {
+        const BtpScene *town=&a->maps[m];
+        if (town->world!=i+1) continue;
+        for (unsigned d=0;d<town->entrance_count;++d) {
+            const BtpSceneEntrance *door=&town->entrances[d];
+            unsigned ex=2*town->origin_x+door->x,ey=2*town->origin_y+door->y;
+            if (ex<2*x || ex>=2*(x+width) || ey<2*y || ey>=2*(y+height)) continue;
+            printf("%s{\"id\":\"%s\",\"map\":\"%s\",\"at\":[%u,%u]}",entries++ ? "," : "",door->id,town->id,ex,ey);
+        }
+    }
+    puts("]}");
+    ok=!ferror(stdout);
+done:
+    btp_project_free(project);
+    return ok;
 }
 
 static BtpResources *preview_resources(const char *directory,int project,BtpContent *content,BtpError *error)
@@ -329,6 +387,20 @@ int main(int argc,char **argv)
         if (argc==8) { count=strtoul(argv[7],&end,10);if (!*argv[7] || *end || !count || count>32) return 2; }
         return source_sprite(argv[3],(unsigned)first,(unsigned)count) ? 0 : 1;
     }
+    if (argc>=2 && !strcmp(argv[1],"preview-world")) {
+        unsigned box[4];
+        if (argc!=8) goto world_usage;
+        for (unsigned i=0;i<4;++i) {
+            char *end;
+            unsigned long value=strtoul(argv[i+4],&end,10);
+            if (!*argv[i+4] || *end || value>(i<2 ? 1023u : 64u) || (i>=2 && !value)) goto world_usage;
+            box[i]=(unsigned)value;
+        }
+        return preview_world(argv[2],argv[3],box[0],box[1],box[2],box[3]) ? 0 : 1;
+world_usage:
+        fputs("Usage: btp-project preview-world DIRECTORY WORLD X Y WIDTH HEIGHT (up to 64x64 tiles)\n",stderr);
+        return 2;
+    }
     if (argc>=2 && !strcmp(argv[1],"preview-tiles")) {
         if (argc!=6 || (strcmp(argv[2],"--data") && strcmp(argv[2],"--project")) || strcmp(argv[4],"--sheet")) {
             fputs("Usage: btp-project preview-tiles --data DIRECTORY --sheet chi:land|chi:destroyed\n",stderr);return 2;
@@ -339,6 +411,7 @@ int main(int argc,char **argv)
         return terrain_animations(argv[3],!strcmp(argv[2],"--project")) ? 0 : 1;
     if (argc<3) {
         fputs("Usage:\n  btp-project validate DIRECTORY\n  btp-project profile DIRECTORY\n  btp-project validate-content FILE\n"
+            "  btp-project preview-world DIRECTORY WORLD X Y WIDTH HEIGHT\n"
             "  btp-project export NEW_DIRECTORY --roster FILE --combat-data FILE\n"
             "  btp-project export-original-units NEW_FILE --combat-data FILE\n"
             "  btp-project preview-tiles --data DIRECTORY --sheet chi:land|chi:destroyed\n"

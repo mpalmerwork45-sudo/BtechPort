@@ -106,16 +106,14 @@ int btp_save_write(const char *path, const BtpState *s, const BtpResources *r, B
         !btp_combat_switchable(r))
         return fail(e,"Updated combat settings require their rule definition");
     size_t header=project ? PROJECT_HEADER_BYTES : updated ? UPDATED_HEADER_BYTES : HEADER_BYTES;
-    uint8_t bytes[PROJECT_HEADER_BYTES+BTP_STATE_BYTES+BTP_BRIDGE_BYTES] = {'B','T','S','1'};
+    uint8_t bytes[PROJECT_HEADER_BYTES+BTP_MAX_STATE_BYTES] = {'B','T','S','1'};
     if (updated) {
         memcpy(bytes,"BTU1",4);
         memcpy(bytes+16,r->roster.package,32);memcpy(bytes+48,r->roster.version,32);
         put32(bytes+80,r->roster.fingerprint);
     }
     BtpState validated;
-    btp_state_encode(s,bytes+header);
-    size_t payload=BTP_STATE_BYTES;
-    if (s->bridge.enabled) { btp_bridge_encode(s,bytes+header+payload);payload+=BTP_BRIDGE_BYTES; }
+    size_t payload=btp_state_encode_payload(s,bytes+header);
     if (updated && bytes[header+4]>=45) {
         /* BTU2 binds rules as well as roster. Old BTU1 remains Legacy. */
         memcpy(bytes,"BTU2",4);put32(bytes+84,s->combat_profile);
@@ -178,7 +176,7 @@ int btp_save_load(const char *path, BtpState *s, const BtpResources *r, BtpError
     if (!path || !*path || !s || !r) return fail(e,"Invalid load request");
     FILE *f = btp_fopen(path,"rb");
     if (!f) return io_fail(e,"Cannot open save");
-    uint8_t bytes[PROJECT_HEADER_BYTES+BTP_STATE_BYTES+BTP_BRIDGE_BYTES+1];
+    uint8_t bytes[PROJECT_HEADER_BYTES+BTP_MAX_STATE_BYTES+1];
     size_t n = fread(bytes,1,sizeof bytes,f);
     int ok = !ferror(f); if (fclose(f)) ok = 0;
     if (!ok) return fail(e,"Cannot read save");
@@ -197,7 +195,7 @@ int btp_save_load(const char *path, BtpState *s, const BtpResources *r, BtpError
     int updated=v2 || (n>=4 && !memcmp(bytes,"BTU1",4));
     size_t header=project ? PROJECT_HEADER_BYTES : updated ? UPDATED_HEADER_BYTES : HEADER_BYTES;
     if (n < header+24 || (!updated && memcmp(bytes,"BTS1",4)) || get32(bytes+12) ||
-        get32(bytes+4) != n-HEADER_BYTES || n > header+BTP_STATE_BYTES+(project ? BTP_BRIDGE_BYTES : 0u) ||
+        get32(bytes+4) != n-HEADER_BYTES || n > header+(project ? BTP_MAX_STATE_BYTES : BTP_STATE_BYTES) ||
         checksum(bytes+HEADER_BYTES,n-HEADER_BYTES) != get32(bytes+8))
         return fail(e,"Save is damaged or uses an unsupported format");
     unsigned saved_count=r->roster.count;
@@ -220,7 +218,7 @@ int btp_save_load(const char *path, BtpState *s, const BtpResources *r, BtpError
         return fail(e,"Save contains an invalid or unsupported game state");
     unsigned rule_offset=project ? 112u : 84u;
     if (!!loaded.project!=project || (!v2 && (loaded.combat_profile || bytes[header+4]>=45)) ||
-        (v2 && ((project ? bytes[header+4]<47 || bytes[header+4]>53 : bytes[header+4]!=45 && bytes[header+4]!=46) || get32(bytes+rule_offset)!=loaded.combat_profile || get32(bytes+rule_offset+4)!=loaded.combat_fingerprint)) ||
+        (v2 && ((project ? bytes[header+4]<47 || bytes[header+4]>BTP_LARGE_WORLD_SAVE_VERSION : bytes[header+4]!=45 && bytes[header+4]!=46) || get32(bytes+rule_offset)!=loaded.combat_profile || get32(bytes+rule_offset+4)!=loaded.combat_fingerprint)) ||
         !btp_combat_permitted(r,loaded.combat_profile) || (loaded.combat_profile && !btp_active_combat_profile(&loaded,r)) ||
         (loaded.campaign.ui>=BTP_MENU_UPDATED_SETTINGS && loaded.campaign.ui<=BTP_MENU_COMBAT_RULES &&
             (!updated || !btp_combat_switchable(r))))

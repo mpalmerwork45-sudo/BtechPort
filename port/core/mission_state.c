@@ -84,6 +84,7 @@ void btp_mission_initialize(BtpState *s,const BtpAdventure *a)
 {
     s->event.mission_state=(uint8_t)a->mission_state;
     s->event.capacity=(uint8_t)(a->version>=3);
+    s->event.large_world=(uint8_t)(a->version>=4);
     for (unsigned i=0;i<a->variable_count;++i) s->event.variables[i]=a->variables[i].initial;
     for (unsigned i=0;i<a->objective_count;++i) s->event.objectives[i]=(uint8_t)a->objectives[i].initial;
 }
@@ -116,7 +117,8 @@ unsigned btp_mission_trigger(BtpState *s,const BtpAdventure *a)
 int btp_mission_valid(const BtpState *s,const BtpAdventure *a)
 {
     const BtpEventState *v=&s->event;
-    if (v->mission_state!=a->mission_state || v->capacity!=(a->version>=3)) return 0;
+    if (v->mission_state!=a->mission_state || v->capacity!=(a->version>=3) ||
+        v->large_world!=(a->version>=4)) return 0;
     for (unsigned i=0;i<BTP_VARIABLES;++i)
         if (v->variables[i]>(i<a->variable_count ? a->variables[i].maximum : 0u)) return 0;
     for (unsigned i=0;i<BTP_OBJECTIVES;++i) {
