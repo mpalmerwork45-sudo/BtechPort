@@ -21,6 +21,12 @@ class CampaignSaveRecoveryTests(unittest.TestCase):
         self.source=self.root/'work';self.source.mkdir()
         self.state=self.root/'desktop'
 
+    def test_player_setup_is_local_to_the_active_profile(self):
+        self.state.mkdir()
+        (self.state/'settings.json').write_text(json.dumps({'data':'Separate game folder'}))
+        self.assertEqual(app_runtime.settings(self.state)['data'],'Separate game folder')
+        self.assertEqual(app_runtime.settings(self.source),app_runtime.default_settings())
+
     def test_both_editions_keep_slot_numbers_and_sources(self):
         originals={}
         for edition in ('','-updated'):

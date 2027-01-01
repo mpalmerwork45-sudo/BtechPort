@@ -4,11 +4,10 @@ from pathlib import Path
 import tempfile
 import time
 import tkinter as tk
-from unittest.mock import patch
 
 from PIL import ImageGrab
 
-from app_runtime import binary, default_settings
+from app_runtime import binary, settings
 from authoring_service import revision
 from campaign_source import build
 from editor_model import ProjectDocument, encoded
@@ -17,7 +16,7 @@ from launcher import Launcher, BELL_RUN
 from reference_session import WindowKeys
 
 
-def run(env, work):
+def run(env, work, source=None):
     with tempfile.TemporaryDirectory(prefix="bell-run-gui-", dir=work) as temporary:
         folder = Path(temporary)
         window = tk.Tk()
@@ -49,8 +48,7 @@ def run(env, work):
         def launch(resume):
             # Use the actual launcher's command and SDL input in an isolated
             # profile. No test reads the owner's saves or writes to their project.
-            with patch("launcher.settings", default_settings):
-                process = desktop.play(resume)
+            process = desktop.play(resume)
             pump(lambda: process.poll() is not None or player())
             assert process.poll() is None, (desktop.state_dir / "player.log").read_text()
             handle = player()
@@ -67,11 +65,32 @@ def run(env, work):
             assert process.returncode == 0
 
         try:
+            if source:
+                # Exercise a real first launch with the DOS folder outside
+                # the kit and all three cache files absent. Keep test data
+                # out of both the distribution and the user's own profile.
+                desktop.setup()
+                setup = desktop.editors[-1]
+                pump()
+                dialog = next(w for w in setup.window.winfo_children()
+                              if isinstance(w, tk.Toplevel) and w.title() == "Player setup")
+                paths = [Path(source), folder / "talk.bin", folder / "combat.bin", folder / "world.bin"]
+                for row, path in enumerate(paths, 3):
+                    entry = dialog.grid_slaves(row=row, column=1)[0]
+                    entry.delete(0, tk.END)
+                    entry.insert(0, str(path))
+                next(w for w in dialog.winfo_children()
+                     if w.winfo_class() == "TButton" and w.cget("text") == "Save setup").invoke()
+                pump()
+                assert settings(desktop.state_dir)["data"] == str(source)
+                setup.window.withdraw()
             desktop.game.set(BELL_RUN)
             desktop.game.event_generate("<<ComboboxSelected>>")
             pump()
             assert BELL_RUN in desktop.game["values"]
             launch(False)
+            if source:
+                assert all(path.is_file() for path in paths[1:])
             save = next(desktop.state_dir.glob("games/bell-run/*/*.btp"))
             data = save.read_bytes()
             assert len(data) > 160
@@ -79,7 +98,7 @@ def run(env, work):
             print("PASS Bell Run launcher, ordinary SDL input, F5 and Continue", flush=True)
 
             app = desktop.edit()
-            app.settings.update(default_settings())
+            assert app.settings == desktop.paths
             workspace = app.window.workspace
             app.window.geometry("1280x860+0+0")
             doc = app.document
@@ -155,6 +174,8 @@ def run(env, work):
                 flush=True,
             )
         finally:
+            if source and desktop.editors:
+                desktop.editors[0].window.workspace.tasks.shutdown()
             if workspace:
                 workspace.play_session.shutdown()
                 workspace.tasks.shutdown()

@@ -42,17 +42,21 @@ def run(kit,base,source=None,output=None):
         evidence.write_bytes(encoded(report))
         if result.returncode:raise EditorError('Packaged '+name+' failed; see '+str(output/(name+'.log')))
         print('PASS packaged '+name,flush=True)
+    def desktop(name,module,originals=None):
+        script=("import importlib,os,sys;from pathlib import Path;sys.path.insert(0,sys.argv[1]);"
+                "probe=importlib.import_module(sys.argv[2]);"
+                "probe.run(os.environ,Path(sys.argv[3]),**({'source':Path(sys.argv[4])} if len(sys.argv)>4 else {}))")
+        invoke(name,[python,'-B','-c',script,str(kit/'tools'),module,str(output),*([str(originals)] if originals else [])])
     try:
         invoke('runtime-and-authoring',[str(kit/'ConstructionKit'),'--check-runtime'])
         if source:
+            desktop('bell-run','editor_bell_smoke',source)
             invoke('chi-import-and-reconstruction',[python,'-B',str(kit/'tools/chi_delivery_probe.py'),
                 '--data',str(source),'--output',str(output/'campaigns')])
-            script="import os,sys;from pathlib import Path;sys.path.insert(0,sys.argv[1]);from editor_chi_import_smoke import run;run(os.environ,Path(sys.argv[2]),source=Path(sys.argv[3]))"
-            invoke('chi-editor',[python,'-B','-c',script,str(kit/'tools'),str(output),str(source)])
-        script="import os,sys;from pathlib import Path;sys.path.insert(0,sys.argv[1]);from saved_games_smoke import run;run(os.environ,Path(sys.argv[2]))"
-        invoke('saved-games',[python,'-B','-c',script,str(kit/'tools'),str(output)])
+            desktop('chi-editor','editor_chi_import_smoke',source)
+        desktop('saved-games','saved_games_smoke')
         report['artifacts']=[]
-        for name in (['campaigns/evidence.json','chi-import-gui.json'] if source else [])+['saved-games-gui.json']:
+        for name in (['bell-run-gui-report.json','campaigns/evidence.json','chi-import-gui.json'] if source else [])+['saved-games-gui.json']:
             payload=(output/name).read_bytes()
             if json.loads(payload).get('status')!='passed':raise EditorError('Packaged proof did not pass: '+name)
             report['artifacts'].append(dict(file=name,sha256=hashlib.sha256(payload).hexdigest()))

@@ -53,7 +53,7 @@ class Launcher:
     def __init__(self,window,state_dir=STATE):
         self.window,self.state_dir=window,Path(state_dir)
         self.state_dir.mkdir(parents=True,exist_ok=True)
-        self.paths=settings();self.editors=[];self.running=[];self.build_process=None;self.callbacks=set()
+        self.paths=settings(self.state_dir);self.editors=[];self.running=[];self.build_process=None;self.callbacks=set()
         self.user_projects={}
         configure_editor_style(window)
         window.title('BattleTech Construction Kit');window.geometry('780x610');window.minsize(730,570)
@@ -123,7 +123,8 @@ class Launcher:
         return self.user_projects.get(self.choice.get(),PROJECTS.get(self.choice.get()))
 
     def play(self,resume=False):
-        self.paths=settings()
+        # Player setup belongs to the same profile as these saves and projects.
+        self.paths=settings(self.state_dir)
         command=game_command(self.choice.get(),self.paths,self.state_dir,self.selected_project(),resume)
         process=spawn(command,self.state_dir);self.running.append(process)
         self.status.set('Game started. F5 saves; F9 loads. Close the game to return here.')
@@ -132,7 +133,7 @@ class Launcher:
 
     def saved_games(self):
         from saved_games_view import launcher_saved_games
-        self.paths=settings()
+        self.paths=settings(self.state_dir)
         return launcher_saved_games(self)
 
     def monitor(self,process):

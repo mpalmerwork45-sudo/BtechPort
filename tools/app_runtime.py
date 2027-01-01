@@ -30,9 +30,9 @@ def default_settings():
                    [('dialogue','talk-data.bin'),('combat','combat-data.bin'),('world','world-data.bin')]})
 
 
-def settings():
+def settings(state_dir=STATE):
     value=default_settings()
-    try: value.update(json.loads((STATE/'settings.json').read_text()))
+    try: value.update(json.loads((Path(state_dir)/'settings.json').read_text()))
     except (OSError,ValueError): pass
     return value
 
