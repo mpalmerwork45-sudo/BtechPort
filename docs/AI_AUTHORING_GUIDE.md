@@ -1,5 +1,14 @@
 # Authoring games with commands
 
+For an editable two-planet chapter with a planned production budget, start
+with [The Cinder Line](CINDER_LINE.md#edit). Its v5 source uses 17 people,
+12 shop inventories, two contracts and nine tested routes. Run
+`python3 tools/author.py inspect PROJECT --query summary` to check remaining
+capacity. To upgrade an existing authored project, request
+`{"op":"campaign.upgrade","version":5}` with `adventure` write scope.
+Resolve duplicate actor identities first and keep the package for existing
+saves. Read the [v5 limits](CAMPAIGN_CAPACITY.md) before adding actors.
+
 For a working district on a v4 planet, start with
 [The Night Shift](DISTRICT_RECIPES.md). Use `inspect --query region` for a
 bounded map or world crop and `inspect --query context` for the owners,
@@ -9,8 +18,9 @@ terrain, narrative facts, contracts, encounters and ordinary player tests.
 unreachable-door report. `recipe replay` rebuilds from retained inputs in
 a fresh directory. Use `recipe list` for the schemas.
 
-For full-size authored worlds, inspect the installed format limits and use
-`{"op":"campaign.upgrade","version":4}` before allocating the second planet.
+For full-size authored worlds, inspect the installed format limits. For
+projects older than v4, use `{"op":"campaign.upgrade","version":4}` or
+upgrade directly to v5 before allocating a second full-size planet.
 Use stable local map IDs for settlements, `city.variant` for related layouts
 and `city.refresh` after editing the template. The native `preview-world`
 command reports compiled terrain and entrance positions for a crop.

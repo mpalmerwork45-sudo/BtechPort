@@ -2,16 +2,24 @@
 
 ## M6 campaign work
 
+* Can a first-time player follow [Dead Weight](CINDER_LINE.md#play)
+  without route hints, identify both booking offices, recognise the lake
+  detour on the return and find the changed yard? Try the five-round
+  defence manually with and without Kit, including a withdrawal and retry.
+  The automated checks cover computer-controlled combat. Both planetary
+  navigation searches stopped after 262,144 reachable positions each.
+  Give new settlements explicit travel and return tests.
+* Does the [six-chapter outline](CINDER_LINE.md#production-plan) match
+  the desired scale and story? It leaves three distinct actors, three
+  combat groups and five hooks free. The simultaneous capacity test uses
+  placeholders. Measure the actual chapters as their dialogue, encounters
+  and services are written.
+
 * [Batch 11](M6_COMPATIBILITY_AUDIT.md) passed on Linux and Wine. Can a
   Windows user complete [desktop acceptance](CONSTRUCTION_KIT_DELIVERY.md#native-windows-acceptance-sequence)
   and play, edit, save and resume The Bell Run from a new profile? Record
   the host, toolkit and archive identity. A separate reviewer can repeat
   the compatibility checks using [these inputs](TESTING.md#m6-batch-11).
-* How many distinct people and shop stocks will the intended campaign need?
-  The two worlds share 16 of each. The Bell Run uses one person definition
-  and no shop stock definitions. Its seven routes cover the authored roads.
-  Both planet-wide navigation searches hit the automatic search budget.
-  Add tested routes for each new settlement and timed return.
 
 * [Batch 10](TESTING.md#m6-batch-10) recovered a missed Eastport entrance
   with two steps east. Can a new player see the bell signs at native size,

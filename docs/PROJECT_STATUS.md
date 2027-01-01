@@ -1,5 +1,25 @@
 # Project status — 2027-01-01
 
+## M6 Batch 12
+
+**VERIFIED locally.** Choose **The Cinder Line (chapter 1) → New game**
+in `./BtechPort`. [Dead Weight](CINDER_LINE.md) connects four settlements
+on two 1,024 × 1,024 planets. An investigation leads to a rescue. The
+player can recruit a second pilot, acquire another machine, change the
+towns and keep exploring after settlement. **Open editor** works on a
+personal copy. Both earlier editions and The Bell Run remain available.
+
+Runtime 0.7.0 adds opt-in [adventure v5](CAMPAIGN_CAPACITY.md) for 32
+distinct actors and 32 inventories per campaign. The chapter needs 17
+actors. The [provisional plan](CINDER_LINE.md#production-plan) needs
+29 actors and 18 inventories across six chapters. A test fits all
+projected counts together. Only chapter one is playable.
+
+All [nine route checks](TESTING.md#m6-batch-12) matched on Linux and
+Windows under Wine. **UNKNOWN** for first-time human navigation, manual
+difficulty, a native Windows desktop and the unexplored wilderness beyond
+the search budget. Next, observe an unaided run before growing the map.
+
 ## M6 Batch 11
 
 **VERIFIED locally.** [The Bell Run](BELL_RUN.md) passed a fresh Linux
@@ -11,8 +31,7 @@ profile settings, save migration and packaging. Runtime formats remain
 unchanged. [Reproduction commands](TESTING.md#m6-batch-11)
 
 **UNKNOWN** on a native Windows desktop. First-time navigation, physical
-audio and combat balance still need human review. Next, count the proposed
-campaign's shared definitions and prove two connected contracts in play.
+audio and combat balance still need human review.
 
 ## M6 Batch 10
 

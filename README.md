@@ -41,7 +41,14 @@ project. **Build application** builds the local executables; **Player setup**
 sets the original files if needed. The independent demos run without them.
 See the [launcher and Unit Library guide](docs/UNIT_LIBRARY_AND_LAUNCHER.md).
 
-To try the new two-planet adventure, select **The Bell Run (campaign)** and
+For a two-planet game with two connected jobs, choose **The Cinder Line
+(chapter 1)** and **New game**. Find a missing rail crew, recruit a pilot,
+and decide whether to publish the evidence. The chapter uses your local
+CHI DOS 1.03 files. **Open editor** opens your editable copy. The
+[chapter guide](docs/CINDER_LINE.md) includes controls, optional directions
+and a plan for the rest of the campaign.
+
+For a shorter rescue mission, select **The Bell Run (campaign)** and
 **New game**. Walk north to the brass sign at Bellwater dispatch. **Open
 editor** opens your own copy of the same campaign. It uses your local CHI
 DOS 1.03 resources. [Play, edit or rebuild The Bell Run](docs/BELL_RUN.md).
@@ -279,6 +286,12 @@ Keep the old package for existing saves before adding these features.
 Build jobs with loaned units, damage charges, evidence and one-time
 settlement. In combat, use repeatable waves, named escorts and repairable
 emplacements. Try the independent [Copper Line campaign](docs/CAMPAIGN_PROGRESS.md).
+
+**Larger casts and markets** are available in runtime 0.7.0. Choose
+**Project → Campaign sources and build → Expand people and shops** in an
+authored project for up to 32 distinct actors and 32 shop inventories.
+Review [the v5 limits and save boundaries](docs/CAMPAIGN_CAPACITY.md)
+before upgrading.
 
 The [shared authoring format and project loader](docs/M5_AUTHORING_PROJECTS.md)
 now support editable CHI-dependent projects, up to 256 mech definitions, custom

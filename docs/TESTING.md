@@ -1,5 +1,95 @@
 # Build, verification and original oracle — 2027-01-01
 
+## M6 Batch 12
+
+[Play or edit The Cinder Line](CINDER_LINE.md) · [Capacity](CAMPAIGN_CAPACITY.md)
+
+**VERIFIED locally.** Entry revision `e374524`. Development and route
+checks used the local DOS 1.03 data. A separate clean checkout with
+private resources kept the full Python run independent of the owner's
+three edited Last Beacon files.
+
+| Commit | Change |
+| --- | --- |
+| `538a16b` | Runtime 0.7.0, adventure v5, authoring tools, identity validation and save checks |
+| `2769863` | Reuse terrain brushes and campaign generation, preserve The Bell Run |
+| `0b86183` | The Cinder Line chapter, production budget, desktop and route checks |
+| `1e71724` | Preserve legacy template identities, exercise invalid saves and a two-machine combat reload |
+
+### Reproduce the checks
+
+Use unused output paths. Run the reference checks in a workspace with both
+reference trees. The Windows commands require the cross-build dependencies
+and Wine. The desktop checks use a private display and temporary profiles.
+
+```sh
+mkdir -p work
+python3 tools/reference_guard.py record --manifest work/cinder-entry.json
+./scripts/build.sh
+./scripts/build-windows.sh
+ctest --test-dir build -j 2 --output-on-failure
+python3 tools/windows_check.py --ctest -j 2
+python3 tests/test_campaign_capacity.py
+python3 tests/test_cinder_line.py
+python3 tests/test_bell_run.py
+python3 tools/cinder_verify.py --output work/cinder-proof --sdl --windows
+python3 tools/chi_fidelity.py check --scenes-only
+python3 tools/native_smoke.py --editor-cinder-only
+python3 tools/native_smoke.py --editor-bell-run-only
+python3 -m unittest discover -v -s tests -p 'test_*.py'
+python3 tools/reference_guard.py verify --manifest work/cinder-entry.json
+python3 tools/reference_guard.py verify
+```
+
+### Results
+
+* Linux and Windows under Wine passed 95/95 CTest cases each. All 48
+  historical CHI scenes matched. The Bell Run passed 10 tests. Its
+  source, game files and route plan were byte-identical to the prior
+  batch. Targeted v5 checks passed 11 capacity and five chapter tests.
+  The clean checkout at `1e71724` passed all 614 Python tests in 259 seconds.
+* The chapter rebuilt twice with 341 source files and a 1,242,991-byte
+  adventure. The [scope](../examples/authoring/cinder-line/scope.json)
+  fits every measured collection. A second test loaded all projected
+  counts together with placeholder data. The event graph reaches 108
+  of 108 nodes from its declared roots. This is a static graph result.
+* All nine v56 checkpoint comparisons matched uninterrupted final saves
+  across 806 compared steps. The routes cover a premature visit, hiring,
+  publication, secrecy, retreat, deferral, street contacts, all 12 sales
+  and returning with two crewed machines. The two full jobs cross both
+  planets twice and revisit altered towns. Publication, secrecy and a
+  public return with Kit and the Rook left 6,450, 6,950 and 5,250 C-bills.
+  Another Linux check saved the two pilots during round four, reloaded
+  and won with the same final save as continuous play.
+* The nine SDL replays reproduced 8,152 ordinary inputs. Matched runs
+  included five idle ticks per case for SDL shutdown. Linux and Windows
+  under Wine agreed on states, saves and all 164 captures across 18
+  resumed and uninterrupted runs. The two desktop tests covered New
+  game, F5, Continue, Open editor, a saved and reopened branch change,
+  Undo, three route comparisons, a build and Play.
+* All 1,287 reference entries matched the entry manifest including
+  contents, modes and modification times. The historical guard still
+  reports only the two pre-existing differences at `UnBattletech/.git`
+  and `UnBattletech/.git/config`. The owner's three Last Beacon files
+  and 97 existing save files retained their entry hashes.
+
+Private reports are in `work/b12/proof/`. The [recipe](../examples/authoring/cinder-line/recipe.json)
+and the inputs indexed by `build-report.json` reproduce the chapter.
+The guide's separate `recipe build --check` and `inspect` commands also
+passed and produced identical game files and route plan.
+
+| Evidence | Digest |
+| --- | --- |
+| Source revision | `0bea572431316a2bab97d60f0a04221add7cf4ae81e4620dd73bc6025c2ca2bb` |
+| Package fingerprint | `ea6716822d21349b0fdb88741eed688a3d86e559291ba77eef3a04dd467d8534` |
+| routes.json SHA-256 | `dcc1079d0ca17d960908dd77dc973b8b2cfabec49db57781293245f30fdf135b` |
+
+**UNKNOWN** beyond the declared travel routes. Automatic navigation
+stopped at 262,144 reachable positions on each planet. New destinations
+need explicit outward and return tests. Native Windows, unaided human
+navigation, physical listening and manual combat balance remain open.
+The remaining chapters are estimates. Only Dead Weight is playable.
+
 ## M6 Batch 11
 
 [Audit and decisions](M6_COMPATIBILITY_AUDIT.md) · [Play The Bell Run](BELL_RUN.md)

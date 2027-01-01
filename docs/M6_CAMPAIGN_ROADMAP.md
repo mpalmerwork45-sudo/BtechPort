@@ -1,6 +1,6 @@
 # M6 campaign architecture and production roadmap
 
-**Batches 1–11 reviewed on 2027-01-01.** Runtime 0.6.0 supports
+**Batches 1–12 reviewed on 2027-01-01.** Runtime 0.7.0 supports
 continuous 1,024 × 1,024 worlds, walkable settlements and independent
 exploration history. New campaigns can use the CHI presentation and combat
 engine with their own story and content. Try [The Last Freight](LIVING_WORLDS.md)
@@ -13,6 +13,8 @@ Use [campaign routes and Narrative](CAMPAIGN_ROUTES.md) to change and test a
 story branch from a shared saved scene.
 Play or edit [The Bell Run](BELL_RUN.md) to try those systems together
 across two planets, from Bellwater dispatch to a mine rescue and back.
+Start [The Cinder Line](CINDER_LINE.md) for the first chapter of a
+proposed six-chapter campaign and its measured production budget.
 
 Use [Campaign rules](CAMPAIGN_RULES.md) to inspect or change a project,
 the [CHI style guide](CHI_STYLE_GUIDE.md) to prepare references, and
@@ -40,6 +42,7 @@ status and a proposed next action at every batch handoff.
 | 9 | M6j demonstration campaign | Astra 6.3 | Max | Complete for The Bell Run |
 | 10 | Visual gameplay acceptance | Terra 6.1 | XHigh | Recorded runs complete, human review open |
 | 11 | Independent architecture and compatibility audit | Astra 6.3 | Max | Local audit complete, native Windows and independent sign-off open |
+| 12 | Campaign production plan, capacity and first chapter | Astra 6.3 | Max | Dead Weight playable and tested, first-time human review open |
 
 When splitting batches, use the following assignments. Reviews are recommendations.
 The automated checks in Batch 1 do not constitute an independent model review.
@@ -310,16 +313,26 @@ checks. Native Windows desktop acceptance and a separate reviewer's sign-off
 remain open. The [commands and evidence](TESTING.md#m6-batch-11) include
 the historical comparison and both archive hashes.
 
+## Batch 12. Production plan, capacity and first chapter
+
+**VERIFIED locally.** [Dead Weight](CINDER_LINE.md) uses two continuous
+planets, four settlements, two contracts, 17 people and 12 stock lists.
+The [production plan](CINDER_LINE.md#production-plan) budgets 29 people
+and 18 inventories. Authored v5 expands both to 32. A generated test fits
+the projected definitions together. The other limits remain unchanged.
+All nine routes matched across reloads and uninterrupted play. See
+[commands and results](TESTING.md#m6-batch-12) for the two-planet return
+journeys, changes to the settlements, multiple pilots and combat.
+Chapters two through six remain proposals.
+
 ## Proposed next step
 
-Use **Astra 6.3 Max** to cost the first campaign chapter against the shared
-definition limits before committing to a world full of districts. Count
-people, separate shop inventories, regions, contracts, groups and hooks.
-Build one playable district and its destination on the second planet. Run
-two different contracts through both, revisit a changed town, reload on
-each planet and compare the final saves with uninterrupted play. Have a
-first-time player try the route without hints. Expand only the limits
-that the chapter and the full campaign outline actually require.
+Use **Terra 6.1 XHigh** for Batch 13. Review Dead Weight at native size,
+including the lake detour, both freight offices, the two-machine party and
+the changed towns. Record a first-time player's unaided trip, where they
+lose the route, how manual combat feels and whether they can get back
+after withdrawing. Tune the directions and difficulty using that evidence.
+Recheck both endings and old saves before adding the fifth settlement.
 
 ## Handoff after every batch
 

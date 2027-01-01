@@ -1,7 +1,45 @@
-# Larger authored campaigns — AI7b
+# Larger authored campaigns
+
+## Adventure v5 · Runtime 0.7.0
+
+Use v5 when a separately authored game needs more people or shop
+inventories. Each limit is shared across all planets and towns.
+
+| Resource | v1 through v4 | v5 |
+| --- | ---: | ---: |
+| Person definitions | 16 | 32 |
+| Distinct actor identities | 10 | 32 |
+| Separate shop stock lists | 16 | 32 |
+
+In **Project → Campaign sources and build** select **Expand people and
+shops**. Undo restores the previous draft. Opening an old project keeps
+its format. Keep the previous package to play existing saves. Upgrading
+changes the package fingerprint and leaves the old saves in place.
+Original, Updated and native CHI imports retain their existing rules.
+
+* Set each person's identity to a unique value from `actor:0` through
+  `actor:31`. Reserve zero for the lead. Set a display name for actors
+  10 through 31. A CHI alias and its numeric ID count as the same identity.
+  For example, `chi:jason` and `actor:0` occupy slot zero.
+* Earlier formats allowed several templates to use one identity. The
+  upgrade reports conflicting IDs without reassigning anyone. If more
+  identities are needed than the old format allows, consolidate duplicate
+  templates before upgrading and add the new people in the v5 draft.
+* The party still has room for eight people and four machines. World
+  dimensions, discovery, sector and mission limits carry over from v4.
+  [The Cinder Line](CINDER_LINE.md#production-plan) shows how one chapter
+  and a six-chapter outline fit these budgets.
+
+Automated authors can send `{"op":"campaign.upgrade","version":5}`
+with `adventure` write scope. Use
+`python3 tools/author.py inspect PROJECT --query summary` to check the
+capacity of the actual project. See the [v5 schema](../schemas/adventure-v5.schema.json)
+and the [verification record](TESTING.md#m6-batch-12).
+
+## Adventure v3 · AI7b
 
 For the newer v4 sector and discovery budgets, see [Large worlds](LARGE_WORLDS.md).
-The limits and measurements here describe v3.
+The following measurements describe v3.
 
 **Delivered 2026-10-22, runtime 0.2.0.** Adventure v3 deliberately opts into
 larger campaign budgets. Original CHI and adventure v1/v2 keep their existing
@@ -143,7 +181,7 @@ bottlenecks, a controlled operation comparison and a 219 ms gap on the repeated
 capacity journey. Pending-field and initial reconstruction work still pause;
 these measurements do not promise frame-perfect interaction at every maximum.
 
-Unchanged bounds include 64×64 tiles per local map, 16 entrances per map,
+The v3 bounds include 64×64 tiles per local map, 16 entrances per map,
 64 flags, 32 regions, 16 people, 16 shops, 16 combat groups, 32 combat hooks,
 16 waypoints per actor and 12 nonparty units per encounter. Planets share
 256 sectors / 1,048,576 tiles and the discovery budget; source modules share

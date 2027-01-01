@@ -1,4 +1,4 @@
-# Unit Library and desktop launcher — 2026-10-21
+# Unit Library and desktop launcher — 2027-01-01
 
 ## Start the application and play
 
@@ -6,8 +6,10 @@ On this checkout, double-click **BtechPort.desktop** to open **BattleTech
 Construction Kit**. The launcher has **New game**,
 **Continue quicksave**, **Open editor**, **Unit Library** and **New project**.
 Choose Original, Updated, a demo, a campaign or a custom project folder.
-No command arguments are needed. [The Bell Run](BELL_RUN.md) creates your
-own editable two-planet project on first use and keeps it for later plays.
+No command arguments are needed. [The Cinder Line](CINDER_LINE.md) and
+[The Bell Run](BELL_RUN.md) each create a personal two-planet project on
+first use. **Open editor** opens that copy. The launcher keeps your edits
+and saves for each version separately.
 
 The portable entry points are **BtechPort** on Linux and **BtechPort.cmd** or
 **BtechPort.pyw** on Windows. They locate their own repository directory.
@@ -112,9 +114,11 @@ one selected design therefore preserves unrelated units' definitions. Game
 validation completes before document/history changes. Library edits do not
 silently update games that already imported a design.
 
-Infantry currently means an individual character, not a platoon. Imports choose
-a free local actor identity; the runtime still has ten actor identities, sixteen
-character templates and eight party places. Infantry artwork remains shared
+An infantry entry represents one character. Imports choose a free local
+actor identity. Adventure v1 through v4 have ten actor identities and
+sixteen templates. [Adventure v5](CAMPAIGN_CAPACITY.md) supports 32
+distinct people, each with a unique identity. All formats allow eight
+people in the active party. Infantry artwork remains shared
 across NPC/enemy roles. **Install shared NPC/enemy infantry artwork** explicitly
 opts into replacing those global roles, or restoring the native animations when
 importing an original-infantry reference. Per-character sprite assignments remain
