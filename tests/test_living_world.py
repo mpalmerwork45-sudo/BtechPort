@@ -94,6 +94,65 @@ class LivingWorld(unittest.TestCase):
         )
         self.assertEqual(result["status"], "passed", result["diagnostics"])
 
+    def test_graph_and_lua_read_the_same_clock_and_actor(self):
+        a = copy.deepcopy(self.base)
+        a["start"]["event"] = "freight:rest"
+        next(e for e in a["events"] if e["op"] == "wait").update(minutes=1, next="test:check")
+        a["events"].extend(
+            [
+                {
+                    "id": "test:check",
+                    "op": "check",
+                    "match": "all",
+                    "then": "test:lua",
+                    "else": "freight:busy",
+                    "conditions": [
+                        dict(kind="minutes", compare="eq", value=1),
+                        dict(kind="stop", id="freight:freighter", compare="eq", value=1),
+                    ],
+                },
+                dict(
+                    id="test:lua",
+                    op="lua",
+                    script="test:query",
+                    routes=["freight:clerk"],
+                    failure="freight:busy",
+                ),
+            ]
+        )
+        query = b"""
+            local active, stop = game.actor('freight:freighter')
+            if active and stop == 1 and game.minutes() == 1 and not game.changed('freight:gap')
+              and game.stock('freight:reinforcements') == 1 then
+                return game.command('freight:clerk')
+            end
+        """
+        manifest = dict(self.doc.manifest, scripts=[dict(id="test:query", file="query.lua")])
+        self.doc.replace_all(
+            self.doc.content, a, self.doc.art, manifest, {**self.doc.metadata, "query.lua": query}
+        )
+        result = self.play([dict(op="assert", minutes=1, event="freight:clerk")])
+        self.assertEqual(result["status"], "passed", result["diagnostics"])
+
+    def test_occupied_change_and_equal_deadlines(self):
+        a = copy.deepcopy(self.base)
+        a["terrain_changes"][0]["rect"] = [7, 13, 1, 1]  # Under the second foot.
+        a["start"]["event"] = "freight:breach"
+        for deadline in a["world_events"]:
+            deadline["minute"] = 1
+        self.doc.replace_adventure(a)
+        result = self.play(
+            [
+                dict(op="assert", event="freight:busy", changed="freight:gap", value=0),
+                dict(op="pages"),
+                dict(op="input", action="right"),
+                dict(op="assert", minutes=1, event="freight:receipt", fired="freight:first", value=0),
+                dict(op="input", action="accept"),
+                dict(op="assert", minutes=1, event="freight:dispatch", fired="freight:first", value=1),
+            ]
+        )
+        self.assertEqual(result["status"], "passed", result["diagnostics"])
+
     def test_corrupt_state_even_with_correct_crc(self):
         cases = [("inside", offset, 255) for offset in (3, 4, 8, 136, 168, 264)]
         # A future dispatch cannot already have fired. An active lift
