@@ -1,5 +1,14 @@
 # Authoring games with commands
 
+For a working district on a v4 planet, start with
+[The Night Shift](DISTRICT_RECIPES.md). Use `inspect --query region` for a
+bounded map or world crop and `inspect --query context` for the owners,
+source and references of an ID. `recipe plan` prepares a review with linked
+terrain, narrative facts, contracts, encounters and ordinary player tests.
+`recipe repair --find-frontage` can propose a single marker move from an
+unreachable-door report. `recipe replay` rebuilds from retained inputs in
+a fresh directory. Use `recipe list` for the schemas.
+
 For full-size authored worlds, inspect the installed format limits and use
 `{"op":"campaign.upgrade","version":4}` before allocating the second planet.
 Use stable local map IDs for settlements, `city.variant` for related layouts
@@ -308,7 +317,7 @@ changes**, **Protected content** and **Local session**.
    or a rectangle on a local map or planet. These settings use normal Undo and Save.
 2. Export the current summary, or take a live session snapshot. Prepare a
    command batch against that exact revision.
-3. **Load commands** builds a separate proposal. It leaves the open
+3. **Commands or recipe…** builds a separate proposal. It leaves the open
    document and pending forms unchanged. Review object/field changes, paired
    local maps, composed worlds, event-route lists and dependencies. Complete packages and SVG
    previews remain in the review folder.

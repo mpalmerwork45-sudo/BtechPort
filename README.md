@@ -189,6 +189,18 @@ and protected terrain rectangles, including changes to shared jigsaws and art.
 [Scenario selection](docs/SCENARIO_SELECTION.md) explains which regression cases
 a proposal may affect. In **Changes → Checks**, choose a suite, review the reasons,
 and run selected cases or the full suite against the retained candidate.
+
+**[District recipes](docs/DISTRICT_RECIPES.md)** let you or an external agent
+place a linked town on an authored v4 planet, write a contract chain and
+generate playable tests. Open **Project → Changes and protection → Commands
+or recipe…** to preview a recipe and run its tests before applying it.
+Try the two-job Switchyard example with your local CHI resources.
+
+```sh
+python3 tools/district_demo.py --output work/night-shift
+python3 tools/game_editor.py work/night-shift/source
+```
+
 [Test suite authoring](docs/TEST_SUITE_AUTHORING.md) is available under **Play →
 Test suites and coverage**. Create cases and route starters, edit steps and seeds,
 import/export CLI suites, and navigate failures and observed event/branch coverage.

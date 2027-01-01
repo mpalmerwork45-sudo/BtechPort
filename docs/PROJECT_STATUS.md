@@ -1,5 +1,20 @@
 # Project status — 2027-01-01
 
+## M6 Batch 6
+
+**VERIFIED with runtime 0.6.0.** [The Night Shift](DISTRICT_RECIPES.md)
+builds Switchyard from a district recipe, uses a shared patrol formation
+twice and links two contracts through a story fact. The native player
+located a blocked entrance by ID. The authoring tool found a working
+frontage and proposed a single door move. The protected pond stayed
+intact. The clean replay matched all package files. The editor reviewed
+the changes, ran both tests, reversed them and reopened the saved source.
+No runtime, save format or original campaign changes were needed.
+
+Batch 7 will compare maps with gameplay captures and locate deliberate
+art and text defects. [Roadmap and model handoff](M6_CAMPAIGN_ROADMAP.md)
+and [Batch 6 checks](TESTING.md#m6-batch-6).
+
 ## M6 Batch 5
 
 **VERIFIED in source build 0.6.0.** Copper Line links a paid contract,
@@ -9,9 +24,6 @@ emplacements, named convoy outcomes and contract receipts survive saves.
 Recruiting Ivo opens a separate recovery route after retreat.
 The editor supports both progression records and the command graph.
 [Play and edit Copper Line](CAMPAIGN_PROGRESS.md)
-
-Batch 6 begins with a reproducible district recipe and a scoped correction
-to a failed route. [Roadmap and model handoff](M6_CAMPAIGN_ROADMAP.md)
 
 ## M6 Batch 4
 

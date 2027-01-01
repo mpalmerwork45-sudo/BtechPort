@@ -1,11 +1,12 @@
 # M6 campaign architecture and production roadmap
 
-**Batches 1–5 delivered on 2027-01-01.** Runtime 0.6.0 supports
+**Batches 1–6 delivered on 2027-01-01.** Runtime 0.6.0 supports
 continuous 1,024 × 1,024 worlds, walkable settlements and independent
 exploration history. New campaigns can use the CHI presentation and combat
 engine with their own story and content. Try [The Last Freight](LIVING_WORLDS.md)
 for persistent terrain, scheduled actors and timed travel between planets.
 Try [Copper Line](CAMPAIGN_PROGRESS.md) for a paid contract and two convoy routes.
+Use [The Night Shift](DISTRICT_RECIPES.md) to generate and review a district.
 
 Use [Campaign rules](CAMPAIGN_RULES.md) to inspect or change a project,
 the [CHI style guide](CHI_STYLE_GUIDE.md) to prepare references, and
@@ -27,8 +28,8 @@ status and a proposed next action at every batch handoff.
 | 3 | Inspect world editing and terrain visually | Terra 6.1 | XHigh | Complete for the trial |
 | 4 | M6c geography and M6d living worlds | Astra 6.3 | Max | Complete for the prototype |
 | 5 | M6e reusable RPG systems and tactical prototype | Sol 6.2 | XHigh | Complete for the prototype |
-| 6 | M6f AI production tools | Astra 6.3 | Max | Next |
-| 7 | M6g visual inspection tools | Terra 6.1 | XHigh | Planned |
+| 6 | M6f AI production tools | Astra 6.3 | Max | Complete for the district trial |
+| 7 | M6g visual inspection tools | Terra 6.1 | XHigh | Next |
 | 8 | M6h automated testing and M6i narrative editor | Sol 6.2 | XHigh | Planned |
 | 9 | M6j demonstration campaign | Astra 6.3 | Max | Planned |
 | 10 | Visual gameplay acceptance | Terra 6.1 | XHigh | Planned |
@@ -219,21 +220,27 @@ v4 games. Contracts use existing objectives, evidence flags and relationship
 counters. There are still 12 non-party slots per tactical encounter.
 Run a longer siege and economy balance test in the demonstration campaign.
 
-## Work after Batch 5
+## Batch 6. Production tools
 
-### Batch 6. Production tools
+**M6f VERIFIED.** [Switchyard](DISTRICT_RECIPES.md) adds a linked layout
+across a sector boundary. Two jobs reuse a formation at different anchors.
+One fact gates the second offer. The revisioned API locates a region, its
+underlying terrain, nearby markers, source ownership and direct dependencies.
+The editor reviews layout, story and generated tests in a single transaction.
 
-**M6f.** Extend the revisioned authoring API with stable region and object
-queries, shared map layouts, reusable encounter templates, narrative facts,
-contract chains and scenario generation. Keep batches small enough to
-review and undo. A headless agent should build one district from a recipe,
-find relevant references, preview changes, fix a failing route by ID, and
-reproduce the same package from clean inputs without overwriting hand edits.
+**Acceptance.** The headless trial identifies a sealed signal box by stable
+door ID. Three alternative positions also fail. The fourth works in the
+native player. One reviewed marker move leaves the hand-edited pond intact.
+Both routes pass, the editor can undo the repair separately, and replay
+from the retained base, recipe and repair reproduces all package bytes.
+[Commands, commits and checks](TESTING.md#m6-batch-6)
 
-**First acceptance test.** Give an agent a world, a district recipe and a
-protected hand-edited area. It builds the district, finds a failed route
-by object ID, makes a scoped correction and reproduces the project from
-the retained inputs. The editor can inspect and undo the approved change.
+**Bounds.** The candidate ranking approximates a building frontage.
+The generator targets one to eight sequential jobs and a common office.
+Late arrivals, unrelated earnings, alternate branches and multi-planet
+itineraries need authored scenario setup. No model service runs in the kit.
+
+## Work after Batch 6
 
 ### Batch 7. Visual inspection tools
 

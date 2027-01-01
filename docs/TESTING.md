@@ -1,5 +1,115 @@
 # Build, verification and original oracle — 2027-01-01
 
+## M6 Batch 6
+
+Local commits `7193beb` (queries and failed destinations), `520eb03`
+(district compiler, review and replay), `d0fa16d` (editor inspection and
+Undo), `918a70c` (frontage search and SDL verification) and `54d6c97`
+(eight-job boundary and instrumented runner) extend the
+authoring tools. Runtime 0.6.0 and authored v4 save v56 are unchanged.
+[Play, edit and reproduce The Night Shift](DISTRICT_RECIPES.md)
+
+Run from a built checkout with the local DOS 1.03 installation. Choose
+fresh output directories. The Windows and sanitizer checks use the
+existing Windows and instrumented builds. The independent generator
+works with just the repository examples and native tools.
+
+```sh
+python3 tests/test_authoring_context.py
+python3 tests/test_district_recipe.py
+python3 tools/district_demo.py --windows --output work/m6-b6-switchyard
+python3 tools/district_demo.py --independent --output work/m6-b6-search
+python3 tools/district_demo.py --sanitize --output work/m6-b6-instrumented
+python3 tools/author.py recipe replay work/m6-b6-switchyard/district \
+    --repair work/m6-b6-switchyard/repair --output work/m6-b6-rebuilt
+diff -qr work/m6-b6-switchyard/game work/m6-b6-rebuilt/game
+python3 tools/author.py lint work/m6-b6-switchyard/source --data 'Original DOS' \
+    --dialogue-data work/m6-b6-switchyard/dialogue-data.bin \
+    --combat-data work/m6-b6-switchyard/combat-data.bin \
+    --world-data work/m6-b6-switchyard/world-data.bin \
+    --output work/m6-b6-switchyard/lint.json
+python3 tools/native_smoke.py --editor-district-only
+python3 tools/native_smoke.py --editor-review-selection-only
+python3 tools/native_smoke.py --editor-world-review-only
+python3 tools/native_smoke.py --editor-authoring-only
+python3 -m unittest discover -s tests -p 'test_*.py'
+ctest --test-dir build -j 2 --output-on-failure
+python3 tools/windows_check.py --ctest -j 2
+python3 tools/chi_fidelity.py check --scenes-only
+```
+
+**VERIFIED.** The test base comes from `tools/district_demo.py` and
+`large_world_demo.template`. The CHI and independent paths use
+`examples/adventure-demo` and `examples/beacon-demo` respectively.
+The shared input is `examples/authoring/district/switchyard.json`.
+The 24 × 24 district begins at world tile (56, 16) on a 128 × 64 planet.
+It crosses the x=64 sector boundary. The protected Mill Pond overlay and
+its tile dependencies remain unchanged. The 49 operations in three groups
+make 48 object changes. The final lint run reports 37/37 graph nodes
+reachable from declared roots, 31,535 initial-party positions, three maps,
+two encounters and zero diagnostics.
+
+The trial places `spur:box` at (24, 10) on legal ground inside a sealed
+yard. Step 8 reports `route.unreachable` at that door. The automatic search
+reproduces the failure and rules out (24, 8), (22, 8) and (26, 8). The
+fourth candidate (24, 24) passes. These are local movement coordinates.
+The only correction is one `marker.move` scoped to `adventure.maps/spur:east`.
+The composition of the reviewed changes matches the corrected recipe's
+source revision. A separate test protects the successful position and
+verifies that the search finds another reachable, legal placement.
+
+| Generated route | Inputs and checks | CHI ticks | Independent ticks | Ending balance |
+| --- | --- | ---: | ---: | ---: |
+| contracts | 45 steps, two victories and payments, repeat visit | 260 | 198 | 2,050 |
+| gates | 22 steps, out-of-order visit, early hand-in and retreat | 119 | 119 | 500 |
+
+The CHI runs produce identical final state and save bytes on Linux and
+Windows under Wine. Both editions of the trial resume from `paid-1` and
+`paid-2` with identical final saves. The instrumented Linux player
+completes the search, both cases and both continuations with leak checks
+enabled. The 1024 × 768 Linux Tk test opens the recipe, inspects the
+source event routes, runs both cases from Checks, applies and undoes the
+district, inspects the two door previews, then applies, undoes, redoes,
+saves and reopens the correction. Both reopened cases pass. Their SDL
+action recordings, final states and pixels match headless replays with
+the same five trailing idle inputs. Local screenshots are
+`work/district-{events,checks,repair}.png`.
+
+Replaying from retained inputs reproduces every exported file, including
+the source map, receipts and attribution (7 CHI files, 10 independent).
+The first comparison found missing README, license and credits files in
+authoring snapshots. Snapshots now preserve the same document list used
+for export, and replay checks their hashes independently of save identity.
+The corrected CHI source revision is
+`3ae09f1e94190c4813c67362095d80a7924e31bbcacfd008d26594f554ca18c3`.
+The CHI runtime fingerprint is
+`7831171d0fdaf367a5bb17e729c1c03c4a59cc15340f8901104aba62be188148`.
+The independent fingerprint is
+`3c800807e1f805e4011c31f0419181bd9343a0ce6a22c9a1403b1d7e7b34b8fa`.
+
+An independent 147-step test chains the two patrols and six deliveries,
+collects the eight payments for a final balance of 5,950 and rejects a
+ninth job at `$.jobs`.
+
+**Compatibility.** All 574 Python tests passed across nine groups,
+including 18 new query and district tests. All 95 native tests passed
+on Linux and again on Windows under Wine. All 48 frozen Original and
+Updated CHI scenes matched. The entry guard matched all 1,287 entries
+in both reference trees. The historical guard still reports the two
+pre-existing differences at `UnBattletech/.git` and its `config`.
+The three owner-edited Last Beacon JSON files retained their entry hashes.
+
+```sh
+python3 tools/reference_guard.py verify --manifest work/m6-b6-entry.json
+python3 tools/reference_guard.py verify
+```
+
+**APPROXIMATE.** Ranking door positions by nearby wall geometry cannot
+determine which building was intended. **UNKNOWN.** Native Windows Tk,
+large-campaign arrival sequences and the suitability of these two short
+encounters for a longer economy remain untested. The independent fixture
+is suitable for regression tests. Use local CHI materials for art review.
+
 ## M6 Batch 5
 
 Local commits `266842a` and `e72ed93` implement contracts, named unit state,

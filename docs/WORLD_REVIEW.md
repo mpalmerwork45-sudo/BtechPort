@@ -3,7 +3,8 @@
 The Construction Kit can review a proposal across whole planets before applying
 it. The **Worlds** page shows the composed terrain, including jigsaws, painted
 patches and town maps. Named world regions preserve hand-painted terrain through
-generated command batches. Ordinary manual editing, gameplay and saves keep
+generated command batches. Protected town areas also cover door and NPC
+markers, including moves across the boundary. Ordinary manual editing, gameplay and saves keep
 their existing behavior.
 
 ## Editor workflow
@@ -13,7 +14,7 @@ their existing behavior.
    **Project → Changes and protection → Protected content**, add a
    `world_region` rule and select a planet and rectangle. Use normal Save to
    persist the policy; Undo can reverse policy edits.
-2. Load a proposal with **Load commands…**, or select a proposal submitted
+2. Load a proposal with **Commands or recipe…**, or select a proposal submitted
    through the local authoring session. Open **Review changes → Worlds**.
 3. Select a planet. Orange outlines indicate changed bounds, yellow outlines
    indicate towns, and cyan outlines indicate protected regions. Terrain counts

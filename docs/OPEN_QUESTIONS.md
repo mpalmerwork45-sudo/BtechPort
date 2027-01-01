@@ -2,6 +2,14 @@
 
 ## M6 campaign work
 
+* Can an author identify which building a repaired entrance belongs to
+  from its map and gameplay crops? [Batch 6](TESTING.md#m6-batch-6)
+  verifies that the party can get there. The automatic search ranks
+  plausible frontages. It cannot infer the writer's intended building.
+* How often do generated routes need custom travel, dialogue and economy
+  setup on a developed planet? The current two-job recipe begins near
+  dispatch without prior contract earnings. Measure a late-game district
+  with previous contracts and multiple valid arrivals in Batches 8 and 9.
 * Can a first-time player remember a route when winter or damage changes
   the landmarks? The [Batch 3 trial](TESTING.md#m6-batch-3) checks seams
   and follows a road from rendered pixels. Test human recognition with
