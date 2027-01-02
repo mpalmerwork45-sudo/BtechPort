@@ -2,80 +2,121 @@
 
 
 def span(paint):
-    """Draw the whole span first, then slice it into editable 16-pixel cells."""
-    # The local road runs off-centre. Flare it into two worn steel tracks,
-    # leaving the same three clear tiles for the Hawk across the whole deck.
+    """Draw in plan and project the exposed faces towards the lower right."""
+    # The traffic surface occupies three editable tiles. Reserve the last
+    # seven columns for the eastern beam, including its dark lower edge.
     pixels = []
     for y in range(112):
         end = min(y, 111-y)
         plank, groove = divmod(y, 5)
-        timber = '86660'[groove]
-        line = [timber] * 48
+        line = ['86660'[groove]] * 48
         if groove in (1, 2):
-            # Offset knots and checks so they never repeat down a tile seam.
-            x = 5 + (plank*13 + (plank//3)*3) % 34
+            x = 5 + (plank*13 + (plank//3)*3) % 29
             line[x:x+3] = '868' if groove == 1 else '660'
-        for x in (7, 39):
-            line[x] = '0' if groove == 2 else timber
-        for x in (13, 29):
+        for x in (6, 35):
+            if groove == 2:
+                line[x] = '0'
+        for x in (10, 26):
             line[x:x+6] = '078870' if y % 16 else '080800'
             if y % 16 in (1, 14):
                 line[x+2] = '7'
-        # West and east girders share a light direction. The eastern edge
-        # drops into the shadow of the truss, even at the waterline.
-        line[:5], line[-6:] = '0f780', '0f7800'
-        if y % 16 in (2, 3, 4):
-            line[:5], line[-6:] = '07780', '077800'
-        if end < 11:
-            # Splayed verge, then the bearing plate with paired post caps.
+
+        # Steel coping above the timber and a repeating diagonal brace
+        # below it. Stop the girder at the projected corner of each bank.
+        line[:4] = '0f70'
+        line[37:41] = '0f70'
+        for depth in range(7):
+            row = y-depth-1
+            line[41+depth] = ('07800000'[row % 8] if depth < 6 else '0')
+            if row < 7 or row > 96:
+                line[41+depth] = '2'
+
+        # Flare the off-centre CHI road into the bridge. The south end
+        # has a raised threshold with two ramps for the steel runners.
+        if end < 10:
             left, right = max(0,24-3*end), min(48,32+2*end)
             line = list('2'*left + '07' + '8'*(right-left-4) + '07' + '2'*(48-right))
-            if end in (9, 10):
-                line[6:42] = ('7' if end == 9 else '0') * 36
-        if 4 <= end < 15:
-            cap = ('00000000', '07777770', '07ffff80', '07eeee80', '0700ee80',
-                   '07e00080', '07eee080', '07888880', '00888800', '00000000', '00000000')
-            # Anchor the posts into the ends of the beams at both banks.
-            i = end-4 if y < 56 else 14-end
-            line[:8] = cap[i]
-            line[-8:] = cap[i]
+            if end >= 8:
+                line[4:38] = ('7' if end == 8 else '0') * 34
+        if 96 <= y < 103:
+            d = y-96
+            line[:d] = '2'*d
+            line[d:41+d] = '0' + '18f7880'[d]*39 + '0'
+            for x in (10,26):
+                line[x:x+6] = '078880'
         pixels.append(line)
-    # A sprung expansion bar lies across the same row as the decision,
-    # distinct from the continuous longitudinal runners and the handrails.
-    for x in range(5,42):
-        lift = int(21 <= x < 34)
+
+    # The same posts cast down-right on both banks. Mirroring their light
+    # or drawing only a square cap makes the south pair look detached.
+    post = ('000000002222', '0ffffff70222', '07eeee770022', '077ee7770802',
+            '077777770080', '000000000080', '088888880080', '208777778080',
+            '220877777880', '222088888880', '222200000000')
+    for y in (4, 94):
+        for x in (0, 33):
+            for dy, line in enumerate(post):
+                for dx, ink in enumerate(line):
+                    if ink != '2':
+                        pixels[y+dy][x+dx] = ink
+    # The joint rises in the middle, on the same tile as the decision.
+    for x in range(4,37):
+        lift = int(19 <= x < 31)
         for dy, ink in enumerate(('0', 'f', None, None, None, '8', '0')):
             pixels[36+dy-lift][x] = ink or ('e' if (x+dy)%8 < 4 else '0')
 
-    cells, seen = [], {}
+    cells = []
     for y in range(7):
         row = []
         for x in range(3):
-            lines = tuple(''.join(line[x*16:x*16+16]) for line in pixels[y*16:y*16+16])
-            if lines not in seen:
-                part = {0:'North bearing', 2:'Loose joint', 6:'South bearing'}.get(y, 'Timber span')
-                name = {(1,1):'deck', (1,2):'lip'}.get((x,y), f'span-{x}-{y}')
-                seen[lines] = paint(name, f'{part} {x+1}/{y+1}', lines)
-            row.append(seen[lines])
+            lines = [''.join(line[x*16:x*16+16]) for line in pixels[y*16:y*16+16]]
+            part = {0:'North bearing', 2:'Loose joint', 6:'South bearing'}.get(y, 'Timber span')
+            name = {(1,1):'deck', (1,2):'lip'}.get((x,y), f'span-{x}-{y}')
+            row.append(paint(name, f'{part} {x+1}/{y+1}', lines))
         cells.append(row)
     return cells
 
 
 def gate_post(paint, west):
-    """Terminate the red perimeter in a solid pier and an amber lamp."""
+    """A lamp on a square coping above the gate wall's two exposed faces."""
     rows = [
-        '2222200000002222', '2222077777770222', '22220ffffff80222',
-        '222207eeee780222', '2222076666780222', '4444077777780222',
-        '4444000000000222', 'cccc0cccccc40222', '0000044444440222',
-        '4444040000440222', '4444040ee0440222', '4444040000440222',
-        '4444044444440222', '4444000000000222', '0444088888880022',
-        '2044000000000022',
+        '2200000000022222', '2207777777802222', '2207ffff77880222',
+        '2207eeee77888022', '2207666677888802', '2207777777808800',
+        '2200000000040880', '2220ccccccc44080', '2222000000004400',
+        '2222204444440440', '22222204ee444040', '2222222046644400',
+        '2222222204444440', '2222222220000000', '2222222222222222',
+        '2222222222222222',
     ]
-    if not west:
-        # The red wall slopes down to the right. Continue that slope from
-        # the eastern pier without reversing the light on the cap.
-        join = ('2222',)*5 + ('4444','4444','cccc','0000','4444','4444',
-                              '4444','4444','4444','4444','4444')
-        rows = ['222' + r[4:13] + tail for r, tail in zip(rows, join)]
+    # Join the perimeter on the outside of the pier. The crest of the
+    # connecting wall lies behind the pier on its eastern side.
+    if west:
+        for i, strip in enumerate(('44','44','cc0','0000','4404c','44404c',
+                                   '444404c','4444404c','44444404c','044444404c','2044444404c'), 5):
+            rows[i] = strip + rows[i][len(strip):]
+    else:
+        for i, edge in enumerate((11, 12, 13, 14, 15), 5):
+            rows[i] = rows[i][:edge] + ('44c04'[i-5] * (16-edge))
     side = 'west' if west else 'east'
     return paint('gate-'+side, 'Gate pier '+side, rows, 'wall', 9)
+
+
+def tractor(paint):
+    """Two cab angles, with the bonnet leading and the light fixed at NW."""
+    # The tyres and tow hitch change ends, but the roof stays brighter than
+    # the cab side. Keep a strip of the yard tracks running under the wheels.
+    west = [
+        '2222222222222222', '2222222000000222', '2222220ffffee022',
+        '2266020eeeeee006', '6626020000000680', '2222020bb0390680',
+        '2200000b30310680', '20feeee000000660', '20eeeeee66000000',
+        '2060006600087800', '200878000e087800', '6080780860088800',
+        '2008880000000002', '2200000288888822', '2222888222222222',
+        '2222222222222222',
+    ]
+    east = [
+        '2222222222222222', '2000000222222222', '20ffffee02222222',
+        '20eeeeee02006662', '2000000060202226', '20bb039060802222',
+        '20b3031060000002', '20000000eeeeef02', '20000066eeeeee02',
+        '0087800666000602', '0087800e00878002', '0088800608078066',
+        '2000000000888002', '2228888880000022', '2222222222888222',
+        '2222222222222222',
+    ]
+    return (paint("tug", "Yard tractor west", west, color=14),
+            paint("tug-east", "Yard tractor east", east, color=14))

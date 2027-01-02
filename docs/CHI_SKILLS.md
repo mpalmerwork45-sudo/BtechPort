@@ -19,6 +19,25 @@ Give the reviewer the project and route or captures, keeping the designer's
 explanation for later. Resolve the reported problems, then walk the same
 approach again. A reviewer can recommend changes. The author owns the edit.
 
+### Depth and movement
+
+* Keep the grid square. Trace the southeast projection from a nearby
+  building onto each new raised object. Check the top, south face, east
+  face and the join with the ground. At a bridge, follow both banks under
+  the span and check where the road rises onto the deck. A line of bright
+  edges alone can look like a flat road marking.
+* Watch an entire patrol or shuttle cycle in player frames, including the
+  last stop back to the first. Compare the same square on both passes.
+  Check which end leads, whether the ground lines up around the wheels
+  and whether the lighting stays fixed when the vehicle turns. For
+  scheduled actors see [per-stop artwork](LIVING_WORLDS.md).
+* For a repeatable example run
+  `python3 -m unittest discover -s tests -p test_winter_quarters.py -k tractor`
+  with the local CHI resources prepared. This checks the selected artwork
+  and the actual player pixels. Judge the silhouette at native size too.
+
+### Available skills
+
 | Skill | Use it for |
 | --- | --- |
 | [$chi-tile-knowledge](../.agents/skills/chi-tile-knowledge/SKILL.md) | Identify the actual graphic, its neighbours and examples |

@@ -19,7 +19,8 @@ from roster_editor import RosterEditor,configure_editor_style
 
 BELL_RUN='The Bell Run (campaign)'
 CINDER_LINE='The Cinder Line (chapter 1)'
-WINTER_QUARTERS='Winter Quarters (Dry Creek, revised)'
+WINTER_QUARTERS='Winter Quarters (Dry Creek, working yard)'
+PREVIOUS_DRY_CREEK='Winter Quarters (Dry Creek, revised)'
 PREVIOUS_WINTER='Winter Quarters (first shift, WIP)'
 GAMES={'Original':'Original CHI campaign with the original roster.',
        'Updated':'Original campaign with the expanded roster and Enhanced combat.',
@@ -107,9 +108,11 @@ class Launcher:
         self.user_projects={};self.registry_error=None
         # Keep the previous edition available only where it already exists.
         # Choosing it must open the owner's exact project, including their edits.
-        previous=self.state_dir/'campaigns/winter-quarters/source'
-        if (previous/'SOURCE.json').is_file():
-            self.user_projects[PREVIOUS_WINTER]=previous
+        for label,folder in ((PREVIOUS_DRY_CREEK,'winter-quarters-dry-creek'),
+                             (PREVIOUS_WINTER,'winter-quarters')):
+            previous=self.state_dir/'campaigns'/folder/'source'
+            if (previous/'SOURCE.json').is_file():
+                self.user_projects[label]=previous
         try:items=imported_projects(self.state_dir)
         except EditorError as error:self.registry_error=str(error);items=[]
         for item in items:
@@ -118,8 +121,8 @@ class Launcher:
         self.game.configure(values=(*GAMES,*self.user_projects))
 
     def describe(self):
-        if self.choice.get()==PREVIOUS_WINTER:
-            self.description.set('Your earlier first shift, with its own edits and saves. Choose Dry Creek, revised for the new map.')
+        if self.choice.get() in (PREVIOUS_WINTER,PREVIOUS_DRY_CREEK):
+            self.description.set('Your earlier first shift, with its own edits and saves. Choose Dry Creek, working yard for the latest map.')
         else:
             self.description.set(GAMES.get(self.choice.get(),'Imported CHI project with its own resources and save slots.'))
 

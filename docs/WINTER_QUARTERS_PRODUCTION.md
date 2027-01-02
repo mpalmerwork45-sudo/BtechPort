@@ -80,7 +80,7 @@ The art allowance covers four 320 × 200 plates, 48 single 88 × 88 frames, 384 
 cover the opening, 16 routes, the isolated winter corner, six slots, editing,
 and resuming after payroll. A fresh player's judgement of the directions
 is still open. The Saturday purchase is a paid reservation for WQ05.
-The revised first shift uses 125 events, six objectives, four contracts and 103,616
+The revised first shift uses 125 events, six objectives, four contracts and 103,872
 art pixels. The whole-game estimate still exceeds the four limits above.
 
 1. **Make the real project.** Use the stable package ID `winter-quarters`, with a versioned modular source, CHI presentation, explicit Enhanced default and one-step starting pace. Keep speed, outtakes and walking preferences. Build against the locally supplied data through the existing launcher preparation. Put the chapter on the launcher as a clearly identified work in progress with **New**, **Continue** and **Open editor**.

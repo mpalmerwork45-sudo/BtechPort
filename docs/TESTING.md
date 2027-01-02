@@ -77,7 +77,10 @@ maps 01 and 04. The span and gate piers are original campaign art.
 All 16 routes and seven checkpoints passed, with 901 compared steps and
 byte-identical final saves. SDL reproduced 2,147 inputs. The Windows runner
 under Wine matched 32 runs and 257 captured frames. The editor smoke test
-checks that a previous personal project remains separately selectable.
+checks that both earlier personal projects remain separately selectable.
+The working yard check follows the tractor from the road at y 46. Seven
+captures cover all six stops and the wrap. Each compares the live 16 × 16
+crop with the inspector's selected artwork for that direction.
 The general world search still reaches its position budget. The routes
 exercise the first shift and its detours, without exhaustive planet coverage.
 
@@ -133,10 +136,10 @@ exercise the first shift and its detours, without exhaustive planet coverage.
 ### Capacity after WQ01
 
 The first shift occupies one world, 256 sectors, 16,384 discovery cells,
-one placed map, eight entrances, 134 tiles, four jigsaws, one scheduled
-actor, six regions and 103,616 authored pixels. There are three people,
+one placed map, eight entrances, 135 tiles, four jigsaws, one scheduled
+actor, six regions and 103,872 authored pixels. There are three people,
 one chassis, 125 events, ten variables, six objectives and four contracts.
-The revised compiled adventure is 539,804 bytes. The 23 rows of
+The revised compiled adventure is 540,108 bytes. The 23 rows of
 `projected-budget.json` compare measured chapter use with the
 [whole-game estimate](winter-quarters-budget.json). The projection reports
 `failed` because the full plan exceeds v5 by 340 events, 35 combat groups,

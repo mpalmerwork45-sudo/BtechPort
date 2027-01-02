@@ -4,7 +4,7 @@ from pathlib import Path
 from art_editing import import_image
 from campaign_terrain import brushes
 from landmark_art import draw_art
-from winter_span import gate_post, span
+from winter_span import gate_post, span, tractor
 
 ROOT = Path(__file__).resolve().parents[1]
 INPUTS = ROOT / "examples/authoring/winter-quarters"
@@ -32,10 +32,10 @@ LIGHT = ["...00...", "..0ee0..", "...00...", "00000000",
          "07888770", "08777880", "00000000", "........"]
 # Strapped stacks of timber mark the last turn before the span.
 TIMBER = [
-    "2222222222222222", "2222222222222222", "2200000000000022", "20eee66666666002",
-    "2066600000000080", "2000000000000080", "20eee66666666000", "2066600000000080",
-    "2000000000000080", "20eee66666666000", "2066600000000080", "2000000000000080",
-    "2208888888888880", "2220000000000000", "2222222222222222", "2222222222222222",
+    "22222222222222a2", "2000000000002222", "20ee7eeee7e00222", "2066866668608022",
+    "2000000000000802", "20ee7eeee7e00080", "2066866668608000", "2000000000000800",
+    "20ee7eeee7e00080", "2066866668608000", "2000000000000800", "2206666666660080",
+    "2220000000000000", "2222088888888880", "22a2200000000000", "2222222222222222",
 ]
 
 
@@ -73,13 +73,7 @@ def maps(art):
     # A yellow tractor shuttles between the single tank and the apron.
     # It passes behind the mechanic, never across a threshold. A clear
     # base lets the player pass it without trapping a borrowed machine.
-    tug = paint("tug", "Yard tractor", [
-        "2222222222222222", "2222220000002222", "222220eeeeee0222",
-        "222220b333b60222", "222220b333b60002", "200000e666ee0660",
-        "0eeeeeee60e60000", "0f66666660e60222", "0e0006ee00000002",
-        "0088806008888802", "2087800088778802", "2088802088778802",
-        "2200088808888002", "2222222220000222", "2222222222222222",
-        "2222222222222222"], color=14)
+    west, east = tractor(paint)
     ruts = paint("ruts", "Oil tracks", [
         "2222222222222222", "2222222222222222", "2222262222222222",
         "2266662222666662", "6626226666222226", "2222222222222222",
@@ -194,12 +188,12 @@ def maps(art):
     # even with the doorway off screen. Each is a separate editable tile.
     digits = ("75557", "26227", "71747", "71717", "55711")
     for n, (x, y) in enumerate(((29, 40), (19, 50), (19, 40), (29, 50)), 1):
-        sign = ["7777777777777778", "7000000000000000", "7071111111111700"]
+        sign = ["ffffffffffffff78", "f111111111111170"]
         for left, right in zip(digits[0], digits[n]):
             strokes = "".join("ee" if int(d) & bit else "11"
                               for d in (left, right) for bit in (4, 2, 1))
-            sign.extend(["70" + strokes[:6] + "1" + strokes[6:] + "0"] * 2)
-        sign.extend(["7071111111111700", "7000000000000000", "8000000000000000"])
+            sign.extend(["7" + strokes[:6] + "1" + strokes[6:] + "70"] * 2)
+        sign.extend(["7111111111111170", "7777777777777770", "8088888888888880", "8800000000000000"])
         grid[y][x] = paint(f"bay-{n}", f"Shed {n}", sign, "wall", 9)
     for x, y in ((10, 48), (34, 49), (35, 49), (18, 37)):
         grid[y][x] = stack
@@ -241,11 +235,13 @@ def maps(art):
         return dict(id=key(name), name=title, rect=rect, map=yard["id"],
                     kind="road", repeat="always", enter=key(event))
 
-    tractor = dict(id=key("yard-tug"), name="Recovery tractor", world=world["id"],
-                   kind="vehicle", tile=tug, period=2,
+    # Face the direction of arrival, including the move from stop 5 to 0.
+    shuttle = dict(id=key("yard-tug"), name="Recovery tractor", world=world["id"],
+                   kind="vehicle", tile=west, period=2,
+                   stop_tiles=[east, west, west, west, east, east],
                    stops=[[ORIGIN[0]+x, ORIGIN[1]+45] for x in (33, 32, 31, 30, 31, 32)])
     return dict(maps=[yard], tiles=b.tiles, worlds=[world], jigsaws=pieces,
-                world_actors=[tractor], regions=[
+                world_actors=[shuttle], regions=[
         area("fork", "Cribbing stack", [22, 15, 5, 2], "fork-rules"),
         area("warning", "North span", [22, 20, 5, 3], "lip-rules"),
         area("joint", "Broken joint", [22, 24, 5, 2], "joint-rules"),

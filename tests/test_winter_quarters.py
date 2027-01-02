@@ -1,6 +1,7 @@
 """First-shift acceptance. Use private profiles and a disposable second street."""
 
 import copy
+import json
 from pathlib import Path
 import sys
 import tempfile
@@ -133,6 +134,36 @@ class FirstShift(unittest.TestCase):
         result = run(self.doc, dict(format="btp-author-scenario-v1", steps=steps), dest, RUNNER, SETTINGS)
         self.assertEqual(result["status"], "passed", result["diagnostics"])
         self.assertEqual((dest / "step-001.ppm").read_bytes(), (dest / "step-004.ppm").read_bytes())
+
+    @unittest.skipIf(dependencies(SETTINGS), "Supply CHI and prepare the local caches")
+    def test_tractor_faces_both_ways_in_the_player_and_inspector(self):
+        from PIL import Image
+        from visual_geometry import Geometry
+
+        # Watch one full cycle from the lane immediately south of the tractor.
+        steps = [PIC, press("accept"), PIC, press("accept"), PIC, READ, here(20, 46),
+                 press("right", 18), PIC]
+        for i in range(6):
+            steps.extend([press("right" if i % 2 == 0 else "left", 2), PIC])
+        dest = self.root / "tractor"
+        result = run(self.doc, dict(format="btp-author-scenario-v1", steps=steps), dest, RUNNER, SETTINGS)
+        self.assertEqual(result["status"], "passed", result["diagnostics"])
+        geometry = Geometry(self.doc, SETTINGS)
+        records = [json.loads(line) for line in (dest / "steps.jsonl").read_text().splitlines()]
+        states = {r["step"]: r["state"] for r in records if "step" in r}
+        for step, stop in zip(range(9, 22, 2), (3, 4, 5, 0, 1, 2, 3)):
+            state = states[step]
+            actor = state["living"]["actors"][key("yard-tug")]
+            self.assertEqual(actor["stop"], stop)
+            cell = geometry.tile_at("worlds", key("antias"), *actor["at"], state)
+            self.assertEqual(cell["tile"], key("tug-east" if stop in (4, 5, 0) else "tug"))
+            pixels = bytes.fromhex("".join(geometry.images[cell["graphic"]]["frames"][0]))
+            expected = Image.frombytes("RGBA", (16, 16), pixels).convert("RGB")
+            # The player camera moves in half tiles, the actor in whole tiles.
+            x = 200 + 16 * actor["at"][0] - 8 * state["world_at"][0]
+            y = 96 + 16 * actor["at"][1] - 8 * state["world_at"][1]
+            with Image.open(dest / f"step-{step:03}.ppm") as capture:
+                self.assertEqual(capture.crop((x, y, x+16, y+16)).tobytes(), expected.tobytes(), stop)
 
     @unittest.skipIf(dependencies(SETTINGS), "Supply CHI and prepare the local caches")
     def test_walks_and_mutually_exclusive_payroll(self):
