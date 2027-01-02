@@ -45,7 +45,7 @@ There is useful independent work. While testing 02–03, sketch the two worlds a
 | Crew and property | Eight people, four active machines. Ordinary recruitment, allocation, sale and loan restrictions exist. | Account for guests, stored machines and crews at capacity. Preserve the old lance while fielding all four recovered machines. |
 | A changing fight | [Combat missions](COMBAT_MISSIONS.md) has routes, reserve groups, round hooks and explicit win, loss and withdrawal. Named units can retain damage and position. | Tactical triggers, fixed firing lanes, intact survivors of a spent wave, timed work on an owned machine and safe evacuation. |
 | Late machines | [Definitions](../port/data/definitions.c) supports 17 weapon behaviours, ten mounts and up to 30 heat sinks. Local roster examples include SHD-2H, MAD-3R and HGN-733. | Audit the precise four variants in the draft. Gauss needs real behaviour. The Highlander and other catalogue relatives need variant checks. |
-| Presentation | [Authored CHI screens](GAME_DIRECTION.md#what-the-player-actually-renders) support a held picture, inserts, prose and choices. [Steel at Dawn](music/README.md) exists as a listening study. | Bind owned title audio, stop it on skip, keep panel context, give receipts room, support a closing tableau that returns to play. |
+| Presentation | [Authored CHI screens](GAME_DIRECTION.md#what-the-player-actually-renders) support a held title, captioned panoramas, inserts, prose and choices. [Steel at Dawn](music/README.md) exists as a listening study. | Bind owned title audio, stop it on skip, keep panel context, give receipts room, support a closing tableau that returns to play. |
 | Production tools | [Editable modules](CAMPAIGN_SOURCES.md), [district recipes](DISTRICT_RECIPES.md), [narrative routes](CAMPAIGN_ROUTES.md) and [visual inspection](VISUAL_INSPECTION.md) already exist. | Add editor, inspection, validation, undo and scenario support alongside every new gameplay feature. Keep ordinary builds offline. |
 
 ## Cost the whole story before filling the map
@@ -80,7 +80,7 @@ The art allowance covers four 320 × 200 plates, 48 single 88 × 88 frames, 384 
 cover the opening, 16 routes, the isolated winter corner, six slots, editing,
 and resuming after payroll. A fresh player's judgement of the directions
 is still open. The Saturday purchase is a paid reservation for WQ05.
-The revised first shift uses 125 events, six objectives, four contracts and 103,872
+The revised first shift uses 129 events, six objectives, four contracts and 234,496
 art pixels. The whole-game estimate still exceeds the four limits above.
 
 1. **Make the real project.** Use the stable package ID `winter-quarters`, with a versioned modular source, CHI presentation, explicit Enhanced default and one-step starting pace. Keep speed, outtakes and walking preferences. Build against the locally supplied data through the existing launcher preparation. Put the chapter on the launcher as a clearly identified work in progress with **New**, **Continue** and **Open editor**.

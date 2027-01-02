@@ -19,12 +19,13 @@ from roster_editor import RosterEditor,configure_editor_style
 
 BELL_RUN='The Bell Run (campaign)'
 CINDER_LINE='The Cinder Line (chapter 1)'
-WINTER_QUARTERS='Winter Quarters (Dry Creek, working yard)'
+WINTER_QUARTERS='Winter Quarters (Antias, 3025)'
+PREVIOUS_YARD='Winter Quarters (Dry Creek, working yard)'
 PREVIOUS_DRY_CREEK='Winter Quarters (Dry Creek, revised)'
 PREVIOUS_WINTER='Winter Quarters (first shift, WIP)'
 GAMES={'Original':'Original CHI campaign with the original roster.',
        'Updated':'Original campaign with the expanded roster and Enhanced combat.',
-       WINTER_QUARTERS:'The Long Walk. Bring a damaged Shadow Hawk home to Dry Creek. Requires original CHI files. First launch creates an editable copy.',
+       WINTER_QUARTERS:'The Long Walk. Your first job as a pilot on Antias. Includes the illustrated opening. Requires original CHI files. First launch creates an editable copy.',
        CINDER_LINE:'Find a missing rail crew on Calder and Sleet. Requires original CHI files. First launch creates an editable copy.',
        BELL_RUN:'Run a mine rescue between two planets and defend Bellwater. Requires original CHI files. First launch creates an editable copy.',
        'BattleTech demo':'Last Beacon: two contracts, nine mechs and ten vehicles. Requires original CHI files.',
@@ -108,7 +109,8 @@ class Launcher:
         self.user_projects={};self.registry_error=None
         # Keep the previous edition available only where it already exists.
         # Choosing it must open the owner's exact project, including their edits.
-        for label,folder in ((PREVIOUS_DRY_CREEK,'winter-quarters-dry-creek'),
+        for label,folder in ((PREVIOUS_YARD,'winter-quarters-yard'),
+                             (PREVIOUS_DRY_CREEK,'winter-quarters-dry-creek'),
                              (PREVIOUS_WINTER,'winter-quarters')):
             previous=self.state_dir/'campaigns'/folder/'source'
             if (previous/'SOURCE.json').is_file():
@@ -121,8 +123,8 @@ class Launcher:
         self.game.configure(values=(*GAMES,*self.user_projects))
 
     def describe(self):
-        if self.choice.get() in (PREVIOUS_WINTER,PREVIOUS_DRY_CREEK):
-            self.description.set('Your earlier first shift, with its own edits and saves. Choose Dry Creek, working yard for the latest map.')
+        if self.choice.get() in (PREVIOUS_WINTER,PREVIOUS_DRY_CREEK,PREVIOUS_YARD):
+            self.description.set('Your earlier first shift, with its own edits and saves. Choose Antias, 3025 for the illustrated opening.')
         else:
             self.description.set(GAMES.get(self.choice.get(),'Imported CHI project with its own resources and save slots.'))
 

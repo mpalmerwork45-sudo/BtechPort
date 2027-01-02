@@ -13,8 +13,9 @@ ten project skills, browse original tile examples and check a map with
 **Project → Check CHI tiles** in the Construction Kit.
 
 **[Winter Quarters · The Long Walk](docs/WINTER_QUARTERS_PLAY.md) is playable.**
-Run the launcher, select **Winter Quarters (Dry Creek, working yard)** and choose
-**New game**. Walk a borrowed Shadow Hawk home on a bad foot, collect
+Run the launcher, select **Winter Quarters (Antias, 3025)** and choose
+**New game**. Press Space at the title to see Antias from orbit and meet
+the foreman. Walk a borrowed Shadow Hawk home on a bad foot, collect
 your first pay slip and find Teo in the mess. **Open editor** opens your
 personal copy. First use needs Pillow and your CHI DOS 1.03 files.
 The [campaign design](docs/WINTER_QUARTERS.md) and

@@ -1,7 +1,8 @@
 # Winter Quarters · The Long Walk
 
 Your first paid shift at Dry Creek on Antias, 3025. Start on foot near
-Shed Three. Take Mara's accident chit west past the two fuel tanks to
+Shed Three. Space or Enter advances each illustration. Esc skips to the
+job briefing. Take Mara's accident chit west past the two fuel tanks to
 the infirmary. Take the stamped copy east to Recovery. Look at the
 gun camera before you try walking the Shadow Hawk home.
 

@@ -59,6 +59,24 @@ python3 tools/reference_guard.py verify --manifest work/shift-entry.json
 python3 tools/reference_guard.py verify
 ```
 
+### Antias, 3025 · Illustrated opening
+
+Use the WQ01 checks above or run `python3 tests/test_winter_quarters.py`.
+Under `verification/setup-street`, compare frames 001, 004, 007 and 010
+for the title, planet, salt flats and licence. Inspect 013, 016 and 019
+for Bryan, the chit and the first directions. Frame 022 is the first step
+on foot. The street test checks the actual pixels above each caption, the
+three text bands, a held page, a reload in orbit and the skip to Bryan.
+The desk route follows the tanks and the red cross using ordinary keys.
+
+The 16 routes and seven checkpoints passed with 1,147 compared steps
+and identical final saves. SDL matched 2,211 inputs. The Windows build
+under Wine matched all 343 frames across 32 runs. The isolated launcher
+test exercised Space, Enter, all six slots, Continue and the earlier
+projects. It also changed the orbital caption and heading, checked the
+skip destination and undid the edit. The separate independent renderer
+check uses the Beacon fixture and its own font.
+
 ### Revised Dry Creek
 
 Run the WQ01 commands above. In the new output, use the `verification/setup-keys`
@@ -137,9 +155,9 @@ exercise the first shift and its detours, without exhaustive planet coverage.
 
 The first shift occupies one world, 256 sectors, 16,384 discovery cells,
 one placed map, eight entrances, 135 tiles, four jigsaws, one scheduled
-actor, six regions and 103,872 authored pixels. There are three people,
-one chassis, 125 events, ten variables, six objectives and four contracts.
-The revised compiled adventure is 540,108 bytes. The 23 rows of
+actor, six regions and 234,496 authored pixels. There are three people,
+one chassis, 129 events, ten variables, six objectives and four contracts.
+The compiled adventure with its prologue is 541,805 bytes. The 23 rows of
 `projected-budget.json` compare measured chapter use with the
 [whole-game estimate](winter-quarters-budget.json). The projection reports
 `failed` because the full plan exceeds v5 by 340 events, 35 combat groups,

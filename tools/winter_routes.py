@@ -33,7 +33,7 @@ def turn_to_clinic():
     # The first turn is a landmark. Replay these exact keys again on the
     # private winter street without consulting its door IDs or map overlay.
     return [press("left", 14), PIC, press("up", 10), PIC, press("left", 4),
-            see(phase="entry"), ENTER]
+            see(phase="entry"), PIC, ENTER]
 
 
 def plan(p):
@@ -62,8 +62,11 @@ def plan(p):
         return [pick("Talk to Bryan"), see(event=key("remember-"+other)), PIC,
                 READ, see(event=key("office"))]
 
-    save("street", [PIC, press("accept"), PIC, press("accept"), PIC, READ, here(*START), PIC])
-    save("desk", [*turn_to_clinic(), see(event=key("clinic")), PIC, pick("Take the stamped chit"), READ,
+    opening = [PIC]
+    for page in ("orbit", "flats", "licence", "summer", "chit", "first-steps"):
+        opening.extend([press("accept"), see(event=key(page)), PIC])
+    save("street", [*opening, READ, here(*START), PIC])
+    save("desk", [*turn_to_clinic(), see(event=key("clinic")), PIC, pick("Take the stamped chit"), PIC, READ,
                   *visit("shop"), see(event=key("offer")), PIC], "street")
     save("fork", [pick("Ride out with Bryan"), READ, pick("Wind back the camera"), READ,
                   pick("A left sole plate"), READ, pick("Start the Shadow Hawk"), READ,

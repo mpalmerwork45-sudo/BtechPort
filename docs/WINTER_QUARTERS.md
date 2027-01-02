@@ -31,7 +31,7 @@ The draft fixes the people, the history, the raid, the two identical orders, the
 
 A quiet maker's card. Then a single full painting with **BattleTech** and **Winter Quarters** already readable. In the sodium light of the open shed a fitter is holding up a sole plate as big as a door. The pilot up on the gantry can see daylight through it. Through the bay, the long arms of a Marauder rise over the salt haze. Keep the snow, reserve and final lance out of the publicity art.
 
-Start [Steel at Dawn](music/Steel-at-Dawn.mp3) on the cut. Its 56 seconds can play once. Let the last chord die while the painting holds. A quick keypress goes straight to New or Continue and consumes the key. On New, cut to a ratchet slipping and Bryan's voice. Keep his first line on screen until the player advances. Continue resumes the saved job. Music volume, effects volume and silence are independent.
+Start [Steel at Dawn](music/Steel-at-Dawn.mp3) on the cut. Its 56 seconds can play once. Let the last chord die while the painting holds. A quick keypress goes straight to New or Continue and consumes the key. On New, show Antias from orbit in summer 3025, the salt flats and a pilot presenting a new licence at Shed Three. Esc skips to a ratchet slipping and Bryan's voice. Keep his first line on screen until the player advances. Continue resumes the saved job. Music volume, effects volume and silence are independent.
 
 > "Can you walk a Hawk?"<br>
 > "Yes, sir."<br>

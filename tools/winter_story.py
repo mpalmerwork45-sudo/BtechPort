@@ -5,7 +5,11 @@ from winter_maps import key, at, START, TRUCK, APRON
 HAWK = "chi-expanded:shadow-hawk-shd-2h"
 
 NOTES = {
-    "opening": "Held title. Advance once for Bryan's offer.",
+    "opening": "Held title. Space starts the prologue. Esc goes to the job.",
+    "orbit": "Establish the planet, season and salt flats from orbit.",
+    "flats": "The trade that keeps Dry Creek alive.",
+    "licence": "The pilot needs a first wage. Bryan is hiring.",
+    "first-steps": "Landmarks, directions and how to find them again.",
     "clinic-door": "Return to the same desk before or after delivering the Hawk.",
     "clinic": "Mara needs a signature. Collecting the chit opens Recovery.",
     "recovery": "Check the chit, resume a job or reprint an existing receipt.",
@@ -71,20 +75,34 @@ def story(p):
 
     node("end", "end")
     say("busy", "The foreman waves you clear. Give him some room and try again.")
-    node("opening", "picture", image=key("opening"), next=key("summer"))
-    say("summer", 'Dry Creek, Antias. Summer, 3025. A ratchet slips. Bryan Sayer looks down from the gantry. "Can you walk a Hawk?" "Yes, sir." "Good. I have one out on the salt that can\'t."', "chit")
-    say("chit", '"Five hundred to walk it home. My apprentice cut her hand. Take Mara this chit and bring it back stamped." West past two tanks. Turn north round Shed Three to the red cross. Recovery is east, by the lone tank.')
+    # The title and all three plates have one safe skip point. Keep the
+    # directions and the first job outside the skippable sequence.
+    node("opening", "picture", image=key("opening"), next=key("orbit"), cancel=key("summer"))
+    for name, place, detail, text, target in (
+        ("orbit", "ANTIAS", "Summer, 3025",
+         "Antias is a small, independent world. From orbit its salt flats look like snow. By noon a spanner left out on the salt will burn your hand.", "flats"),
+        ("flats", "DRY CREEK", "The yards",
+         "The Great Houses fight their wars in giant walking machines called BattleMechs. Dry Creek makes a living putting them back together.", "licence"),
+        ("licence", "SHED THREE", "First shift",
+         "Yesterday you earned your pilot's licence. Today the college wants its first payment. You show your card to Bryan Sayer, the yard foreman.", "summer"),
+    ):
+        node(name, "picture", image=key(name), heading=f"{place:<17}{detail:>21}", text=text,
+             next=key(target), cancel=key("summer"))
+    say("summer", "A ratchet slips. You catch it. Bryan Sayer peers down from the gantry. "
+        '"Renn, can you walk a Shadow Hawk?" "Yes, sir." "Good. I\'ve got one out on the salt that can\'t."', "chit")
+    say("chit", '"Five hundred C-bills to pilot it home. My apprentice Mara cut her hand on its foot. Take this accident chit to the infirmary. I need it stamped before I can give you the keys." He trades you the form for his ratchet.', "first-steps")
+    say("first-steps", "Use the arrows to walk left past the two fuel tanks. Go up the lane beside Shed 03, then left to the red cross. Choose Yes to enter. Use arrows and Enter to choose. Outdoors, press Space for the map or Objective journal.", art="form")
     test("clinic-door", "paid", "better", "check-chit")
     test("check-chit", "chit", "signed", "clinic")
     ask("clinic", 'The nurse takes the chit. "Mara, which hand did you sign this with?" "The good one." "That\'s a relief. I was going to send you back to the college."',
         ("Ask about the hand", "hand"), ("Ask about the job", "splinter"),
         ("Take the stamped chit", "file"), ("Leave", "end"), art="mara")
     say("hand", '"Sliced it on a steel shaving. Tell Bryan I get his job if he does it too." Mara holds the paper down with her elbow.', "clinic", "mara")
-    say("splinter", '"The crew wrote up a bad actuator. Funny, isn\'t it? All those lovely fat gears, and what came off the thing was flat as a ruler."', "clinic", "mara")
+    say("splinter", '"They say the ankle motor went. Funny, isn\'t it? All those lovely fat gears, and what came off the thing was flat as a ruler."', "clinic", "mara")
     mark("file", "chit", "filed")
     task("filed", "errand", "start-work")
     task("start-work", "sign-on", "signed", "active")
-    say("signed", '"She\'ll mend. The pencil\'s a write-off." Take the stamped chit back round Three. East across the main road, then north to the striped sill. That\'s Recovery.', art="mara")
+    say("signed", '"She\'ll mend. The pencil\'s a write-off." Go right, then down to the main road. Follow it right to Shed 01 by the lone tank. Walk up to the striped entrance. Bryan waits there at Recovery.', art="mara")
     say("better", 'Mara has learned to write with either hand. "Twice the chance of getting paid," she says. "Any news on that foot?"', art="mara")
 
     test("recovery", "paid", "office", "in-custody")
@@ -98,8 +116,8 @@ def story(p):
     say("terms", "Yard rate 500 C-bills. Four per cent to repatriation. A new split costs 35. The old crack is on the sheet. Your signature goes below Major Pike's.", "offer")
     task("sign", "sign-on", "truck")
     ride("truck", TRUCK, "camp")
-    say("camp", 'The truck stops in the salt. Bryan hands you the camera key. "Before you put a saw to anything, take the film out. A dead man can still tell you quite a bit."', "inspect")
-    ask("inspect", "The last frame shows a heel print in the salt. Beside it, a sunlit sliver of steel.",
+    say("camp", 'The truck stops beside the crippled Shadow Hawk. Bryan hands you a key. "Her gun camera caught the last two steps. Wind it back and watch that left foot."', "inspect")
+    ask("inspect", "The crew blames the actuator, the motor that turns the ankle. The last frame shows a heel print in the salt. Beside it, a sliver of steel.",
         ("Wind back the camera", "read"), ("Try the actuator", "actuator"),
         ("Stay at the camp", "directions"), ("Truck back to town", "ride-home"), cancel="directions")
     say("actuator", "The ankle turns freely. Bryan lets you run it back and forth until you are quite sure of this.", "inspect")
@@ -259,8 +277,8 @@ def story(p):
                        ("towed", "Tractor called"), ("detour", "Used haul road"),
                        ("gate", "Came through north gate"), ("paid", "First payday")]],
         objectives=[
-            job("errand", "Mara's accident chit", "Go west past two tanks and north round Shed Three. Look for the red cross.", "active"),
-            job("sign-on", "Report to Bryan", "Go east to Recovery by the lone tank. Take the truck to the salt camp."),
+            job("errand", "Mara's accident chit", "Take the form to the infirmary. Go left past two tanks, up beside Shed 03 and left to the red cross. Take the stamped chit to Recovery in Shed 01.", "active"),
+            job("sign-on", "Report to Bryan", "Bring the stamped chit to Recovery, Shed 01 by the lone tank. Follow the main road east, then go up to the striped entrance. Take the truck to the salt camp."),
             job("delivery", "The Long Walk", "Go south. Brace the left foot or take the east loop. Return through the north gate to Recovery, striped sill by the lone tank."),
             job("sound-work", "Sole intact", "500 less 20 repatriation. Net 480 C-bills. Ask Teo in the mess south of Recovery about a test ticket."),
             job("charge-work", "New plate", "500 less 20 repatriation and 35 damage. Net 445 C-bills. Ask Teo in the mess south of Recovery about a test ticket."),

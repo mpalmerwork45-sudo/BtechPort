@@ -40,5 +40,53 @@
       88
     ],
     "colors": 24
+  },
+  "orbit_and_flats": {
+    "prompt": "Produce ONE unlettered cutscene sprite sheet. Three separate WIDE cinematic pixel-art panoramas stacked vertically edge to edge, exactly equal height thirds of a slightly portrait 5:6 canvas. No gutters, borders, text, symbols, logo or UI at all. This is a new location in a late 1980s science fiction computer adventure. The supplied image is a colour, machine design and style reference only. DO NOT copy its title or framing. Each strip of your picture will be downsampled separately to 320 by 128. Authentic hand-pixelled 1989 DOS game artwork, beautifully art-directed dramatic chunky clusters, selective dithering, limited rich palette of ink black and dark indigo, gunmetal teal, cyan, warm vermilion, amber and cream highlights, highly readable silhouettes, evocative late-80s anime OVA backgrounds. No smooth 3D, no blur. Each panel tells one different story.\nTOP THIRD: space. Establishing shot from orbit. A huge beautiful blue green and dusty ochre planet with white cloud streaks fills left half and most of lower edge of the strip. A tiny distant orange sunrise on its rim. On the right a single small weathered blunt egg-shaped cargo lander with landing legs folded, a couple of hot blue engines, begins its descent towards the planet against deep black space and a few tiny stars. \nMIDDLE THIRD: dawn over the salt flats. Close ground-level heroic side view of a massive rugged teal bipedal armoured walking war machine with amber cockpit and over-shoulder cannon walking left, full silhouette on the right against brilliant gold sky. Tiny workmen and a battered tow truck by its feet give it scale. On the left, a dusty little industrial frontier town of hangars, derricks and fuel tanks at the edge of a pure flat white salt lake. Purple broken mountain ridge on horizon. \nBOTTOM THIRD: human scale. View from a young pilot's eyes standing outside the repair works. Close foreground a gloved hand holding a small, worn pilot's licence with a tiny dark featureless portrait silhouette, red stripe, tiny unreadable horizontal lines. Beyond the card, an open industrial shed, striped lintel, sunlit yard. On the right stands a veteran dark-haired mechanic in blue coveralls and welding goggles pushed up on forehead working high on a steel gantry, spanner in hand leaning down looking at us. Early morning sunlight. End the sheet at this panel. All three strips must have the same height.",
+    "reference": "opening.png",
+    "source_size": [
+      1145,
+      1374
+    ],
+    "crops": {
+      "orbit": [
+        0,
+        0,
+        1145,
+        455
+      ],
+      "flats": [
+        0,
+        459,
+        1145,
+        455
+      ]
+    },
+    "size": [
+      320,
+      128
+    ],
+    "colors": 32
+  },
+  "licence": {
+    "prompt": "Create a single extra wide, cinematic landscape 2.5:1 pixel art game cutscene, based ONLY on the BOTTOM third of the first reference image (the one showing a licence in a hand and a mechanic at a gantry). Keep this composition, sunrise, warehouse, foreground glove, licence, and exact chunky dithered late 1980s pixel art look. Change the man leaning over the railing into the mechanic shown in the SECOND reference portrait. He has a short scruffy dark beard and moustache, lined older weathered face, tousled dark brown hair, safety goggles up high on his forehead, wears the SAME ORANGE OVERALLS with blue collar. Keep him leaning on the gantry looking down at us with a spanner in one hand, a little sceptical. Make his face and the card readable at 320px by 128px. No writing or lettering, no titles, no other panels. Keep the mechanical background and large dark clusters. One uninterrupted panorama.",
+    "references": [
+      "orbit_and_flats (bottom third)",
+      "bryan.png"
+    ],
+    "size": [
+      320,
+      128
+    ],
+    "colors": 32
+  },
+  "form": {
+    "prompt": "A square 1:1 inventory illustration for a late 1980s DOS computer adventure. Close-up looking down on a single cream paper accident form on the dark teal steel workbench of a giant robot repair yard. The diagonally tilted piece of paper fills the middle, with its lower right corner curled, a big bright vermilion FIRST AID CROSS stamped at the upper left of the paper, and a few indigo horizontal strokes suggesting writing but absolutely no actual text or letters. To its right, partly underlying the paper, a single well-used steel ratchet wrench with a deep socket head, catching morning light. A dark smudge of grease from a thumb on one corner. Very simple bold high contrast graphic. Chunky crisp pixel art, black outlines, clusters of stepped pixels, rich dark navy shadows, bright amber glints, effective limited 16 colour palette. Designed to read at only 88x88 pixels in a 1989 PC RPG. Full bleed. No hands, no people, no other tools or imagery, no UI or border. Same art direction and lighting as the attached game scene.",
+    "reference": "licence.png",
+    "size": [
+      88,
+      88
+    ],
+    "colors": 24
   }
 }

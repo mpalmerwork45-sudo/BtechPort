@@ -17,7 +17,7 @@ from authoring_scenarios import pin_checkpoint, run
 from campaign_demo import dependencies
 from campaign_limits import schema
 from campaign_routes import run_routes
-from editor_model import ProjectDocument
+from editor_model import EditorError, ProjectDocument
 from town_layouts import layout_for
 from winter_maps import key
 from winter_recipe import DEFAULT, RECIPE
@@ -57,9 +57,24 @@ class FirstShift(unittest.TestCase):
         self.assertEqual(graph["reachable_from_declared_roots"], len(a["events"]))
         screens = {i["id"]: (i["width"], i["height"]) for i in self.doc.art["images"]
                    if i["kind"] == "screen"}
-        for name in ("opening", "mara", "bryan", "pike", "teo"):
+        for name in ("opening", "form", "mara", "bryan", "pike", "teo"):
             self.assertEqual(screens[key(name)], (320, 200) if name == "opening" else (88, 88))
             self.assertIn(f"examples/authoring/winter-quarters/{name}.png", self.evidence["inputs"])
+
+        for name in ("orbit", "flats", "licence"):
+            self.assertEqual(screens[key(name)], (320, 128))
+            self.assertIn(f"examples/authoring/winter-quarters/{name}.png", self.evidence["inputs"])
+
+    def test_caption_bounds_and_optional_skip(self):
+        draft = self.doc.worker_copy()
+        for change in (dict(text="word " * 29), dict(heading="a" * 39),
+                       dict(image=key("opening")), dict(cancel=key("unknown")), dict(text="   ")):
+            with self.subTest(change=change):
+                a = copy.deepcopy(self.doc.adventure)
+                next(e for e in a["events"] if e["id"] == key("orbit")).update(change)
+                draft.replace_adventure(a)
+                with self.assertRaises(EditorError):
+                    draft.validate()
 
     def test_span_banks_gate_and_workshop_frontage(self):
         a = self.doc.adventure
@@ -129,11 +144,31 @@ class FirstShift(unittest.TestCase):
     @unittest.skipIf(dependencies(SETTINGS), "Supply CHI and prepare the local caches")
     def test_opening_waits_and_consumes_the_key(self):
         steps = [PIC, press("idle", 90), see(event=key("opening")), PIC,
+                 press("accept"), see(event=key("orbit")), PIC, press("idle", 120), PIC,
+                 dict(op="checkpoint", name="orbit"), press("accept"), see(event=key("flats")),
+                 PIC, press("accept"), see(event=key("licence")), PIC,
                  press("accept"), see(event=key("summer")), READ, here(20, 46)]
         dest = self.root / "intro"
         result = run(self.doc, dict(format="btp-author-scenario-v1", steps=steps), dest, RUNNER, SETTINGS)
         self.assertEqual(result["status"], "passed", result["diagnostics"])
         self.assertEqual((dest / "step-001.ppm").read_bytes(), (dest / "step-004.ppm").read_bytes())
+        self.assertEqual((dest / "step-007.ppm").read_bytes(), (dest / "step-009.ppm").read_bytes())
+        from PIL import Image
+        for number, page in [(7, "orbit"), (13, "flats"), (16, "licence")]:
+            image = next(im for im in self.doc.art["images"] if im["id"] == key(page))
+            expected = Image.frombytes("RGBA", (320, 128), bytes.fromhex("".join(image["frames"][0])))
+            with Image.open(dest / f"step-{number:03}.ppm") as frame:
+                self.assertEqual(frame.crop((0, 0, 320, 128)).tobytes(), expected.convert("RGB").tobytes())
+                # Check heading, body and prompt separately, excluding borders.
+                for top, bottom in ((136,144), (148,180), (184,192)):
+                    self.assertIsNotNone(frame.crop((8, top, 312, bottom)).getbbox())
+        resume = dict(format="btp-author-scenario-v1", checkpoint=pin_checkpoint(dest/"checkpoint-orbit.btp"),
+                      steps=[see(event=key("orbit")), PIC, press("cancel"), see(event=key("summer")),
+                             press("accept"), see(event=key("chit")), READ, here(20, 46)])
+        resumed = self.root / "resume-orbit"
+        result = run(self.doc, resume, resumed, RUNNER, SETTINGS)
+        self.assertEqual(result["status"], "passed", result["diagnostics"])
+        self.assertEqual((dest/"step-007.ppm").read_bytes(), (resumed/"step-002.ppm").read_bytes())
 
     @unittest.skipIf(dependencies(SETTINGS), "Supply CHI and prepare the local caches")
     def test_tractor_faces_both_ways_in_the_player_and_inspector(self):
@@ -141,7 +176,7 @@ class FirstShift(unittest.TestCase):
         from visual_geometry import Geometry
 
         # Watch one full cycle from the lane immediately south of the tractor.
-        steps = [PIC, press("accept"), PIC, press("accept"), PIC, READ, here(20, 46),
+        steps = [PIC, press("cancel"), see(event=key("summer")), press("accept"), PIC, READ, here(20, 46),
                  press("right", 18), PIC]
         for i in range(6):
             steps.extend([press("right" if i % 2 == 0 else "left", 2), PIC])

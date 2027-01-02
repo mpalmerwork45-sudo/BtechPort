@@ -12,7 +12,7 @@ from authoring_service import revision
 from campaign_source import build
 from editor_model import ProjectDocument, encoded
 from editor_sources import open_sources
-from launcher import Launcher, BELL_RUN, CINDER_LINE, WINTER_QUARTERS, PREVIOUS_WINTER, PREVIOUS_DRY_CREEK
+from launcher import Launcher, BELL_RUN, CINDER_LINE, WINTER_QUARTERS, PREVIOUS_WINTER, PREVIOUS_DRY_CREEK, PREVIOUS_YARD
 from reference_session import WindowKeys
 
 
@@ -68,9 +68,9 @@ def run(env, work, source=None, *, cinder=False, winter=False):
             if not resume:
                 keys.key(handle, "space")
                 if winter:
-                    # Read Bryan's two pages and save on the street.
-                    keys.key(handle, "space")
-                    keys.key(handle, "space")
+                    # Read the three illustrated pages and the job briefing.
+                    for button in ("space", "Return", "space", "space", "Return", "space"):
+                        keys.key(handle, button)
                 keys.key(handle, "Up")
                 keys.key(handle, "F5")
                 pump(lambda: any(desktop.state_dir.glob(f"games/{package}/*/*.btp")))
@@ -124,7 +124,8 @@ def run(env, work, source=None, *, cinder=False, winter=False):
                 # Its selection must survive the new recipe's first launch.
                 older = []
                 for label, older_folder in ((PREVIOUS_WINTER, "winter-quarters"),
-                                      (PREVIOUS_DRY_CREEK, "winter-quarters-dry-creek")):
+                                      (PREVIOUS_DRY_CREEK, "winter-quarters-dry-creek"),
+                                      (PREVIOUS_YARD, "winter-quarters-yard")):
                     assert label not in desktop.game["values"]
                     previous = desktop.state_dir / "campaigns" / older_folder / "source"
                     previous.mkdir(parents=True)
@@ -234,6 +235,26 @@ def run(env, work, source=None, *, cinder=False, winter=False):
                 doc.undo()
                 assert revision(doc) == initial
                 print("PASS CHI tile review of unsaved draft and jump to affected cell", flush=True)
+                # The inspector must edit the live caption, including its skip
+                # route, without changing the artwork or baking in any text.
+                graph = view.event_graph()
+                graph.selected = "wq:orbit"
+                graph.edit()
+                props = graph.properties
+                assert props.event_vars["cancel"].get() == "wq:summer"
+                props.event_vars["heading"].set("ANTIAS")
+                props.event_text.delete("1.0", "end")
+                props.event_text.insert("1.0", "A new arrival.")
+                pump()
+                props.apply_pending()
+                edited = next(e for e in doc.adventure["events"] if e["id"] == "wq:orbit")
+                assert edited["heading"] == "ANTIAS" and edited["text"] == "A new arrival."
+                assert edited["image"] == "wq:orbit" and edited["cancel"] == "wq:summer"
+                doc.undo()
+                props.select("wq:orbit")
+                pump()
+                assert revision(doc) == initial
+                print("PASS illustrated prologue caption, skip route and Undo", flush=True)
             (work / f"{package}-gui-report.json").write_bytes(
                 encoded(
                     dict(

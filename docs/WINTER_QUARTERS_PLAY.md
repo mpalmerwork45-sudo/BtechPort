@@ -17,20 +17,23 @@ money and revisit the people you met. The shift has no combat or timer.
 
 1. From this checkout run `./BtechPort` on Linux or `BtechPort.cmd` on
    Windows. Restart the launcher if it was open during the update.
-2. Under **Game or project** select **Winter Quarters (Dry Creek, working yard)**.
+2. Under **Game or project** select **Winter Quarters (Antias, 3025)**.
    Choose **New game**. If necessary use **Player setup** to select your
    own DOS 1.03 folder containing `BTECH.EXE`. First launch prepares the
    local resources and makes a personal editable copy.
-3. The painting waits for a key. Press Space once for Bryan's offer.
-   Follow the landmarks. Walk up to the people or approach the doorways.
-   The little cross, lamps and striped sill mark the entrances.
+3. Press **Space** or **Enter** at the title. Three illustrated pages
+   introduce Antias, the repair yards and your first day as a pilot.
+   Each waits for you. **Esc** during the title or prologue takes you
+   straight to Bryan's offer and the directions to your first errand.
+   Walk with the arrows. Outside, press **Space** for the Objective journal.
 4. To stop, press **F5** and then **Ctrl+Shift+Esc**. Select the same game
    and choose **Continue quicksave** next time.
 
-Already played the first shift? **Working yard** opens a new editable
-project with fresh slots. To resume an earlier version choose **Winter
-Quarters (Dry Creek, revised)** or **Winter Quarters (first shift, WIP)**.
-Each appears only if you already have that copy. The story is the same.
+Already played the first shift? **Antias, 3025** opens a separate editable
+project with fresh slots. To resume a previous version, choose its old entry
+in the launcher. **Dry Creek, working yard**, **Dry Creek, revised** and
+**first shift, WIP** appear only if you have those copies. All cover the
+same first job.
 
 To see the tractor, walk east along the main lane towards Recovery.
 Watch the strip of tracks just north of the road as you walk. The cab
@@ -39,7 +42,7 @@ advances with your steps.
 
 On a fresh checkout [build the application](../README.md#build-and-run-on-linux)
 first. The launcher uses Python 3 with Tk. Install Pillow in the same
-interpreter for the first import of the five original paintings. On Ubuntu
+interpreter for the first import of the nine original images. On Ubuntu
 the packages are `python3-tk` and `python3-pil`. All preparation runs
 locally. The game uses your installation for the terrain, sprites, font
 and other CHI resources. No DOS data is supplied.
@@ -48,7 +51,7 @@ and other CHI resources. No DOS data is supplied.
 | --- | --- |
 | Arrows or numeric keypad | Walk. Use the keypad corners for diagonals. |
 | Space or Enter | Advance text, confirm a choice or answer the door. |
-| Esc | Back out of a question or menu. |
+| Esc | Skip the prologue, or back out of a question or menu. |
 | Space outdoors | Inspect, change movement rate, read the objective journal, show the overhead map or use the six save slots. |
 | F5 / F9 | Save / reload the first slot for this version. |
 | Ctrl+Shift+Esc | Quit the player. |
@@ -95,15 +98,18 @@ make sense to a person who has never seen the map.
 ## What you can edit
 
 Choose the same game and **Open editor**. On first use the launcher
-creates `work/roster-editor/campaigns/winter-quarters-yard/source/`.
+creates `work/roster-editor/campaigns/winter-quarters-antias/source/`.
 Later launches reopen that copy and preserve your changes. Older projects
-stay in the neighbouring `winter-quarters-dry-creek` and `winter-quarters`
-directories. Keep the
-compiled versions and their saves under
+stay in the neighbouring `winter-quarters-yard`, `winter-quarters-dry-creek`
+and `winter-quarters` directories. Keep the compiled versions and saves under
 `work/roster-editor/games/winter-quarters/`. The launcher groups slots
 by the exact game content. Earlier revisions remain in **Saved games…**.
 If you edit the game, use the matching revision to resume an old save.
 
+* In the event graph open `wq:orbit`, `wq:flats` or `wq:licence` to edit
+  the heading, caption, picture, next page or Esc destination. See
+  [picture events](M5_WORLD_ART_EDITOR.md#illustrated-pages) for the limits.
+  The title is `wq:opening`. The first instructions are `wq:first-steps`.
 * **Worlds / planets** opens Antias. **Maps** opens Dry Creek. The
   yard occupies 48 × 64 tiles on the open 1,024 × 1,024 surface.
   Only the first job's district and approaches have been authored.
