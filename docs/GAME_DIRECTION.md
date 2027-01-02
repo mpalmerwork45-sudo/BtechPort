@@ -12,6 +12,10 @@ the same game.
 [Listen to the two music studies](music/README.md) ·
 [Build a private reference library](CHI_STYLE_GUIDE.md)
 
+For the next game, read [Winter Quarters](WINTER_QUARTERS.md) and its
+[production plan](WINTER_QUARTERS_PRODUCTION.md). The Dead Weight example
+below shows how to rehearse an opening in an existing project.
+
 This is creative direction for **new campaigns**. The original and
 Updated games keep their own behaviour. The examples below are proposals.
 The writing rehearsal used a private test copy. Shipped campaigns,

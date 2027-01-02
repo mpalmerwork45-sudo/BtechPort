@@ -9,6 +9,11 @@ Read the [gameplay study](docs/CHI_GAMEPLAY_STUDY.md) for the original's
 story and screen design, follow the [map and drawing guide](docs/CAMPAIGN_ART.md)
 and listen to [two original music studies](docs/music/README.md).
 
+**Winter Quarters** is the proposed next game. Read the
+[campaign design](docs/WINTER_QUARTERS.md) for the full story and the
+[production plan](docs/WINTER_QUARTERS_PRODUCTION.md) for the build order,
+model recommendations and first playable milestone. Both contain spoilers.
+
 **Project → Campaign rules** sets the starting
 combat rules, movement and presentation for an authored game. See
 [campaign rules and saves](docs/CAMPAIGN_RULES.md), the

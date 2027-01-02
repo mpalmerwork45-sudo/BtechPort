@@ -1,5 +1,43 @@
 # Build, verification and original oracle — 2027-01-02
 
+## Winter Quarters planning checks
+
+**VERIFIED locally** for the [production plan](WINTER_QUARTERS_PRODUCTION.md)
+at `134fc5b`. The campaign itself is still planned. All totals in the
+[cost sheet](winter-quarters-budget.json) are estimates. Summing the act
+rows gives 20 story operations and 12 optional jobs. The artwork calculation
+gives 891,904 pixels. Two 1,024-square surfaces and eight full detached
+interiors use 33,280 discovery cells.
+
+Compared 23 planned totals to the native v5 capacities using the existing
+budget reader with a local Cinder Line v5 source for its format limits.
+The four expected negative reserves were 340 events, 35 combat groups,
+74 hooks and 13 persistent tactical units. To repeat against a built v5
+source, supply its directory as the final argument below.
+
+```sh
+PYTHONPATH=tools python3 -c '
+import json, sys
+from pathlib import Path
+from cinder_verify import ProjectDocument, binary, budget
+source = ProjectDocument(Path(sys.argv[1]), binary("btp-project"))
+plan = json.loads(Path("docs/winter-quarters-budget.json").read_text())
+report = budget(source, plan)
+print(report["format"])
+for key, row in report["capacity"].items():
+    if row["reserve"] < 0:
+        print(key, row["planned"], row["limit"], row["reserve"])
+' work/b12/proof/source
+```
+
+The local reading copies are `work/Winter-Quarters-Plan.html` and
+`work/Winter-Quarters-Plan.pdf`. They include the owner's three draft
+illustrations and stay outside Git. Checked the HTML at desktop and phone
+widths, its internal navigation, three yard views and playback of the
+56-second title study. Checked the 21-page A4 edition for complete
+operation and batch lists. The previous historical reference differences
+documented below remain. All 1,287 entries match this pass's entry manifest.
+
 ## Campaign design study
 
 **VERIFIED locally** against entry revision `1f2e5a2`. See the

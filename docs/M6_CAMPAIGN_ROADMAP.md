@@ -325,7 +325,15 @@ All nine routes matched across reloads and uninterrupted play. See
 journeys, changes to the settlements, multiple pilots and combat.
 Chapters two through six remain proposals.
 
-## Proposed next step
+## Next campaign
+
+The [Winter Quarters design](WINTER_QUARTERS.md) and
+[production plan](WINTER_QUARTERS_PRODUCTION.md) use the M6 tools to
+plan a separate adventure. Follow the WQ01–WQ14 sequence for that game.
+WQ01 starts with a paid shift in Dry Creek. The Cinder Line review below
+remains available as a separate task.
+
+## Optional Cinder Line review
 
 Use **Terra 6.1 XHigh** for Batch 13. Review Dead Weight at native size,
 including the lake detour, both freight offices, the two-machine party and

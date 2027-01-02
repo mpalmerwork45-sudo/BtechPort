@@ -1,5 +1,14 @@
 # Project status — 2027-01-02
 
+## Winter Quarters
+
+**Planned.** The [six-act design](WINTER_QUARTERS.md) follows the owner's
+draft 02 from Dry Creek on Antias to the second lift on Leden.
+The [production plan](WINTER_QUARTERS_PRODUCTION.md) starts with WQ01,
+The Long Walk. The [initial budget](winter-quarters-budget.json) exceeds
+four v5 limits. A compact fortress and hangar trial will test those
+estimates before any format change. The campaign has no playable build yet.
+
 ## Direction for new games
 
 Start with [Making a new BattleTech adventure](GAME_DIRECTION.md). The
