@@ -75,6 +75,10 @@ def run(output):
             for k, v in changes.items():
                 assert str(doc.adventure[collection][0][k]) == v
         inspector.select_page("world_actors")
+        poses = ["freight:train"] * 4
+        apply(inspector.edit("world_actors", identity="freight:freighter"),
+              stop_tiles=" ".join(poses))
+        assert doc.adventure["world_actors"][0]["stop_tiles"] == poses
         inspector.listings["world_actors"].selection_set("freight:freighter")
         inspector.show_map("world_actors")
         pump()

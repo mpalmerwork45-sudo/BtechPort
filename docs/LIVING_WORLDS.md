@@ -93,10 +93,17 @@ geography, even when two towns occupy identical coordinates.
 | --- | ---: | --- |
 | `regions` | 32 | Optional `kind` of `district`, `road`, `terrain`, `encounter` or `settlement`. Pair `change` with `active` to require the original (0) or changed (1) surface. |
 | `terrain_changes` | 128 | One replacement project tile per rectangle, initially off. Turning it off reveals the composed terrain including town overlays. |
-| `world_actors` | 32 | `npc`, `vehicle`, `train` or `post`. Each uses one project tile and 1–64 ordered planet tile pairs. Enter stops as `10,12 11,12 12,12` in the editor. A stationary actor has one stop. |
+| `world_actors` | 32 | `npc`, `vehicle`, `train` or `post`. Each uses a default project tile and 1–64 ordered planet tile pairs. Enter stops as `10,12 11,12 12,12` in the editor. A stationary actor has one stop. |
 | `travel_links` | 64 | A one-way trip from a planet to a placed map on another planet. The landing `at` uses local **half-tiles**. Define the return trip separately. |
 | `world_events` | 64 | An event ID and an absolute deadline in minutes, fired once per campaign. |
 | `combat_groups` | 16 | Optional `stock` of 0–65,535 individual units per reserve group. A two-unit group needs at least two units remaining. |
+
+For an actor that turns, enter one space-separated tile ID per stop in
+**Tile IDs per stop** (the optional `stop_tiles` array). A shuttle visiting
+the same square in both directions can show a different cab on each pass.
+Each pose must match the default tile's terrain and mini-map colour. A
+waiting actor keeps its current pose until it moves. Leave the field blank
+to use the same tile throughout the route.
 
 Regions may overlap. The party cursor determines membership, with each
 half-tile coordinate rounded down to a tile. The first matching region

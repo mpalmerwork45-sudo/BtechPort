@@ -4240,6 +4240,16 @@
             },
             "minItems": 1,
             "maxItems": 64
+          },
+          "stop_tiles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 63,
+              "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+            },
+            "minItems": 1,
+            "maxItems": 64
           }
         },
         "required": [

@@ -199,7 +199,8 @@ class Geometry:
                         and active.get("world") == identity
                         and active.get("at") == [x, y]
                     ):
-                        value = actor["tile"]
+                        value = (actor["stop_tiles"][active["stop"]]
+                                 if "stop_tiles" in actor else actor["tile"])
                         source = dict(
                             collection="world_actors",
                             id=actor["id"],

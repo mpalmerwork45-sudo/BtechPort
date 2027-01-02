@@ -110,7 +110,10 @@ def edit(editor, collection, new, identity, rect, world, tile):
         f.field("event", record.get("event", "none"), ["none", *events], label="On contact")
         stops = record.get("stops", [rect[:2] if rect else [0, 0]])
         f.field("stops", "  ".join(f"{x},{y}" for x, y in stops), label="Planet tiles in route order")
-        hint = "Enter pairs such as 10,12  11,12  12,12. The route loops. Use one stop for a stationary post. A wall tile blocks movement and fire."
+        f.field("stop_tiles", "  ".join(record.get("stop_tiles", [])), label="Tile IDs per stop (optional)")
+        hint = ("Enter pairs such as 10,12  11,12  12,12. The route loops. For different poses, "
+                "enter one tile ID per stop in the same order, separated by spaces. "
+                "Use the same terrain and overhead colour. Leave blank for one drawing throughout.")
     elif collection == "world_events":
         f.field("minute", record.get("minute", 60), label="Absolute minute from game start")
         f.field("event", record.get("event", events[0]), events)
@@ -147,6 +150,11 @@ def edit(editor, collection, new, identity, rect, world, tile):
             except ValueError as exc:
                 raise EditorError("Use 1 to 64 tile pairs like 10,12  11,12.") from exc
             item["stops"] = points
+            poses = v["stop_tiles"].split()
+            if poses:
+                if len(poses) != len(points):
+                    raise EditorError("Supply one tile ID per stop or leave the field blank.")
+                item["stop_tiles"] = poses
         if collection == "travel_links":
             item.update(map=v["map"], minutes=int(v["minutes"]), at=[int(v["x"]), int(v["y"])])
         if collection == "world_events":

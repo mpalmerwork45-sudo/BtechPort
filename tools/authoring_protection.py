@@ -118,7 +118,12 @@ def living_layers(document,rule,tiles):
         for rect in rects:
             owner,position=space(item,rect)
             if owner==place and overlap(box,position):
-                layers.append([item,position,tiles.get(item['tile'])]);break
+                layer = [item,position,tiles.get(item['tile'])]
+                # Protect alternate drawings as well as the shared base tile.
+                if 'stop_tiles' in item:
+                    layer.append({key: tiles.get(key) for key in item['stop_tiles']})
+                layers.append(layer)
+                break
     return layers
 
 

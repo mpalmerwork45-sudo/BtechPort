@@ -173,6 +173,11 @@ class LivingWorld(unittest.TestCase):
         for collection, index, patch in [
             ("world_actors", 0, dict(stops=[])),
             ("world_actors", 0, dict(period=0)),
+            ("world_actors", 0, dict(stop_tiles=[])),
+            ("world_actors", 0, dict(stop_tiles=["freight:train"] * 3)),
+            ("world_actors", 0, dict(stop_tiles=["freight:train"] * 5)),
+            ("world_actors", 0, dict(stop_tiles=["freight:missing"] * 4)),
+            ("world_actors", 0, dict(stop_tiles=["beacon:road"] * 4)),
             ("world_actors", 0, dict(stops=[[1024, 0]])),
             ("world_actors", 0, dict(stops=[[0, 0]] * 65)),
             ("world_actors", 0, dict(stops=self.base["world_actors"][1]["stops"])),

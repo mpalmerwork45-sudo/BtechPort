@@ -38,6 +38,7 @@ def extend(schema):
             event=ID,
             period=duration,
             stops=array(array(integer(0, 1023), 2, 2), 1, 64),
+            stop_tiles=array(ID, 1, 64),
         ),
         ["id", "name", "kind", "world", "tile", "period", "stops"],
     )

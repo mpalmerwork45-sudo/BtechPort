@@ -128,6 +128,24 @@ static int living_definitions(BtpJson *j,BtpAdventure *a)
                 c->stops[c->count][0]=(uint16_t)q.x;c->stops[c->count++][1]=(uint16_t)q.y;
             }
             if (!c->count) return btp_json_error(j,n,"actor needs at least one stop");
+            /* Optional poses change only the drawing. Keep movement, cover
+               and the overhead map constant when the vehicle turns. */
+            unsigned poses=btp_json_optional(j,n,"stop_tiles");
+            if (poses && !btp_json_type(j,poses,'[')) return 0;
+            unsigned pose=poses ? j->nodes[poses].first : 0;
+            const BtpSceneTile *base=&a->tiles[c->tile];
+            for (unsigned k=0;k<c->count;++k) {
+                unsigned tile=c->tile;
+                if (poses) {
+                    if (!pose) return btp_json_error(j,poses,"expected one tile per actor stop");
+                    if (!reference(j,pose,a->tiles,sizeof *a->tiles,a->tile_count,&tile)) return 0;
+                    if (a->tiles[tile].terrain!=base->terrain || a->tiles[tile].color!=base->color)
+                        return btp_json_error(j,pose,"stop tile must match actor terrain and mini_color");
+                    pose=j->nodes[pose].next;
+                }
+                c->stop_tiles[k]=(uint16_t)tile;
+            }
+            if (pose) return btp_json_error(j,poses,"expected one tile per actor stop");
             if (!btp_json_done(j,n)) return 0;
         }
     }

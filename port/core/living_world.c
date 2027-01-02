@@ -21,7 +21,10 @@ const BtpSceneTile *btp_living_tile(const BtpAdventure *a,const BtpState *s,cons
     for (unsigned i=0;i<a->actor_count;++i) {
         const BtpWorldActor *u=&a->actors[i];
         const uint16_t *at=u->stops[v->stop[i]];
-        if (v->active[i] && u->world==m->world && at[0]==wx && at[1]==wy) return &a->tiles[u->tile];
+        /* A blocked stop can lag the clock. Use the actual stop for both
+           position and pose so waiting and reloading cannot flip the actor. */
+        if (v->active[i] && u->world==m->world && at[0]==wx && at[1]==wy)
+            return &a->tiles[u->stop_tiles[v->stop[i]]];
     }
     return base;
 }

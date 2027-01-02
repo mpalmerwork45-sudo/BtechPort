@@ -27,6 +27,8 @@ typedef struct { char id[64],name[64];BtpArea area;unsigned tile; } BtpTerrainCh
 typedef struct {
     char id[64],name[64];unsigned world,tile,kind,period,count;
     uint16_t stops[BTP_WORLD_STOPS][2],event;
+    /* Indexed by the saved stop, including repeat visits to the same cell. */
+    uint16_t stop_tiles[BTP_WORLD_STOPS];
 } BtpWorldActor;
 typedef struct { char id[64],name[64];unsigned from,map,x,y,minutes; } BtpTravelLink;
 typedef struct { char id[64];unsigned minute;uint16_t event; } BtpWorldEvent;
