@@ -1,21 +1,21 @@
 # Winter Quarters · Production plan
 
-**WQ01 playable · 2 January 2027**<br>
+**WQ01 playable · WQ02 trial complete · 2 January 2027**<br>
 [Play or edit The Long Walk](WINTER_QUARTERS_PLAY.md) · [Verification](TESTING.md#wq01--the-long-walk)<br>
 [Read the campaign, including the ending](WINTER_QUARTERS.md) · [Estimated content budget](winter-quarters-budget.json)
 
-**Next up is WQ02, the fortress and hangar trial.** Try to break the hardest encounter in the script while changing the design is still inexpensive. Keep the playable first shift available throughout the trial.
+**Next is WQ03a, capacity and saves.** [Range Six](WQ02_TRIAL.md) reproduced four limits in the projected campaign and established which tactical and ownership rules need work. The first shift remains playable with the new Antias terrain. The trial stays separate from the player campaign.
 
 This plan starts from BtechPort commit `2861b24`, runtime 0.7.0 and the owner's *Winter Quarters* draft 02. The [M6 roadmap](M6_CAMPAIGN_ROADMAP.md) records the prior tool work. The Bell Run and The Cinder Line remain playable examples. Winter Quarters has a separate source project, package, launcher entry and save family. The first shift uses the existing v5 format.
 
 ## Who does what, and when
 
-Use the model settings below as recommendations for the owner. No change of model, remote service or autonomous author is required by the product. Rows 02–14 remain planned. Return a playable build or a reproducible test of the named risk at each handoff. Supply the current table and recommend the next row. Split a row into small commits whenever engine, editor, data and art can be tested independently.
+Use the model settings below as recommendations for the owner. No change of model, remote service or autonomous author is required by the product. Rows 03–14 remain planned. Return a playable build or a reproducible test of the named risk at each handoff. Supply the current table and recommend the next row. Split a row into small commits whenever engine, editor, data and art can be tested independently.
 
 | Batch | What to deliver | Lead | Effort | Depends on |
 | --- | --- | --- | --- | --- |
 | WQ01 | **Delivered** · [The Long Walk](WINTER_QUARTERS_PLAY.md), first paid shift, first save | Astra 6.3 | Max | Current kit |
-| WQ02 | Fortress and hangar trial, all four recovered machines costed | Astra 6.3 | Max | 01 |
+| WQ02 | **Delivered** · [Range Six](WQ02_TRIAL.md), seven experiments, four machines costed and Antias terrain | Astra 6.3 | Max | 01 |
 | WQ03 | Measured campaign capacity, versioned saves, safe storage and tactical state | Sol 6.2 | XHigh | 02 |
 | WQ04 | Two worlds, two yards, title, music and first visual review | Astra 6.3 | Max | 01, 03 |
 | WQ05 | Several paydays, crew, ownership, range and open Antias | Sol 6.2 | XHigh | 03, 04 |
@@ -29,7 +29,7 @@ Use the model settings below as recommendations for the owner. No change of mode
 | WQ13 | Cold play, art, controls, audio, accessibility and route audit | Terra 6.1 | XHigh | 12 |
 | WQ14 | Resolve findings, compatibility, editable release and player guide | Astra 6.3 | Max | 13 |
 
-**Recommended sequence** — WQ02 followed by WQ03, with a decision on capacity between them. Then group 04–05, 06–08, 09–11 and 12–14 for production. Review the actual street at 01, the technical trial at 02, the familiarity of the town at 05, the first unaided arrival at 07 and the complete ending at 11. Keep the private winter street out of the public chapter to preserve the surprise for a fresh observer.
+**Recommended sequence** — WQ03a–d in order, starting with a versioned format and replaying Range Six after each change. Then group 04–05, 06–08, 09–11 and 12–14 for production. Review the familiarity of the town at 05, the first unaided arrival at 07 and the complete ending at 11. Keep the private winter street out of the public chapter to preserve the surprise for a fresh observer.
 
 There is useful independent work. While testing 02–03, sketch the two worlds and title, draft conversations and define the art sheets. During 05–08, prepare the four unit illustrations, rival crews, siege sounds and test saves from regular gameplay. During 09–11, finish optional contracts away from the mountain. Work on separate source modules. Rebuild from a shared revision before accepting any change. Keep one owner for the save codec and one for campaign continuity.
 
@@ -68,7 +68,7 @@ There is useful independent work. While testing 02–03, sketch the two worlds a
 | Tile definitions / jigsaws | 960 / 480 | 4,096 / 1,024 | Cost world patches separately at 4,096 per planet. |
 | Authored pixels | 891,904 | 1,048,576 | Count every animation frame. Retain 156,672 pixels in reserve. |
 
-**Measured against v5.** The current budget reader reports four overages, by 340 events, 35 groups, 74 hooks and 13 tactical units. The counts represent a first estimate for this design. These numbers are neither a measurement of completed content nor a reason to change the old games. A realistic assembled fixture in WQ02 determines the final ceilings. Keep 12 non-party tactical slots per encounter including all reserve slots, and at most 16 waypoints per routed actor unless a measured scenario requires more.
+**Measured against v5.** The projected campaign exceeds v5 by 340 events, 35 groups, 74 hooks and 13 tactical units. The [WQ02 trial](WQ02_TRIAL.md#capacity-and-storage) reproduced each overflow in a separate load. Carry the four proposed ceilings into WQ03a and measure again with the new encoder. Keep 12 non-party tactical slots per encounter including all reserve slots, and at most 16 waypoints per routed actor unless a measured scenario requires more.
 
 The art allowance covers four 320 × 200 plates, 48 single 88 × 88 frames, 384 additional 16 × 16 frames, six complete 24 × 24 eight-direction four-pose sets and another 96 frames at 24 × 24. Reuse native land and appropriate existing sprites through local references. A custom film uses multiple frames. Recount it before approving another illustration. Measure JSON bytes and nodes separately against the loader's 16 MiB and 300,000-node constraints.
 
@@ -92,6 +92,8 @@ art pixels. The whole-game estimate still exceeds the four limits above.
 **Accept** after a clean delivery, a damaged delivery, a tow, a refusal then acceptance, a repeated visit and an interrupted hand-in all work in the native player. Each receipt must reconcile with actual cash. Compare uninterrupted and resumed saves. Test entrances and the junction approached diagonally at 1, 2 and 4 steps. A first-time player should be able to explain what is wrong, what they owe, what they earned and where they would go next.
 
 ### WQ02 · Try the hardest ten minutes early
+
+**Delivered.** See [the findings and reproduction steps](WQ02_TRIAL.md) and [the verification record](TESTING.md#wq02--range-six). The experiments below are the baseline for WQ03. [Antias](WINTER_QUARTERS_PLAY.md#see-the-new-terrain) also gained local CHI joins, salt pans and dunes without changing the engine or save format.
 
 Build a disposable fixture separate from the campaign. Share the actual definitions under test. Use a short train crossing, one observation post and lane, one lift with two replacements, a carrier pair with four units of stock, a service bay, a breach and two trucks. Use separate small encounters where the current format requires it. Save before and after every irreversible order. Test for these failures deliberately.
 

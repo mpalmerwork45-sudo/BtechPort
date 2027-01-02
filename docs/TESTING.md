@@ -194,8 +194,45 @@ The compiled adventure with its prologue is 1,232,073 bytes locally (1,216,943 p
 `projected-budget.json` compare measured chapter use with the
 [whole-game estimate](winter-quarters-budget.json). The projection reports
 `failed` because the full plan exceeds v5 by 340 events, 35 combat groups,
-74 hooks and 13 tactical units. The playable chapter fits. WQ02 determines
-which limits need changing before producing more content.
+74 hooks and 13 tactical units. The playable chapter fits. The WQ02
+load test reproduces each of the four failures independently.
+
+## WQ02 · Range Six
+
+The [play guide](WINTER_QUARTERS_PLAY.md#see-the-new-terrain) covers the
+terrain visible in the first shift. The [trial instructions](WQ02_TRIAL.md#reproduce)
+contain campaign spoilers. Use a fresh directory and private slots.
+
+The 2 January run used the Antias changes in `bdbda40` and the exercise
+in `d7d3e5c`. The original and rebuilt packages agreed in each case.
+
+| Package | Seed | Package fingerprint |
+| --- | --- | --- |
+| Antias with local joins | World 3025 | `ca63d5698ea9be4cd514a9c1f153c3740c01ea943d0fec1b2ba0d0990f603e59` |
+| Range Six | Default state 31, 66, 171 | `63295a2c4b94f0b3fae8cfb29158ee5323df982bb2af7d1ce983d80a8f5810b6` |
+
+* Range Six had 25 reachable events and no analysis diagnostics. The source
+  survived an edit, save, reopen and undo. Eight routes from eight checkpoints
+  matched across 193 compared steps, including the saves. Linux SDL matched
+  5,689 keyboard inputs. Windows under Wine matched 67 frames. The two builds
+  also produced identical bytes for 31 additional probe saves of 27,692 bytes
+  each. See `work/wq02/range/` for the local run.
+* The bounded test loaded 32 maps and two full-size worlds. V5 rejected
+  the first excess event, group, hook and persistent unit at counts
+  1,025, 17, 33 and 33 respectively. The [capacity table](WQ02_TRIAL.md#capacity-and-storage)
+  records the load sizes, remaining space and proposed changes for WQ03a.
+* The Antias static search hit its node budget. The routes above establish
+  the tested journeys only. Separately, an automated return path in the
+  range reported unreachable while ten Left inputs succeeded with the
+  whole formation. The `road` case retains the keyboard replay.
+* The 66 targeted Python tests and three trial tests passed, along with
+  95 CTest cases on Linux, 95 under Wine and 48 CHI reference scenes.
+  Original, Updated, their two editable imports and projects at versions
+  1–5 passed cross-build save and frame checks. Linux launcher and editor
+  smoke tests also covered The Bell Run and The Cinder Line. Native
+  Windows testing and an uninterrupted human campaign remain open.
+  The reference guard verified all 1,287 entries against
+  `work/wq02-entry.json`.
 
 ## Winter Quarters planning checks
 

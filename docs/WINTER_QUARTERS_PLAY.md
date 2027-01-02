@@ -149,6 +149,9 @@ and [story design](WINTER_QUARTERS.md) contain spoilers.
 
 ## See the new terrain
 
+WQ02 adds new country to the first shift. The separate technical trial
+adds no story chapter.
+
 Walk north from the camp across the white salt. Look for the break in
 the rocky ridge. Beyond the pass, a small dry lake lies in yellow dunes.
 The grass gives way to sand, then a thin ochre rim around the basin.
