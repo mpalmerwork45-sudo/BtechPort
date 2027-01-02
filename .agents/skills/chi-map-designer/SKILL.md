@@ -11,3 +11,5 @@ Read [campaign art](../../../docs/CAMPAIGN_ART.md) and [the authoring guide](../
 2. Consult $chi-tile-knowledge for comparable districts and complete structures. Plan square footprints, then step lit and shaded faces down and right. Carry inner corners into returns, roofs into walls and a usable sill into the street. Give bridges approaches, edges, bearings and a readable passage over water. Draw a new piece when no suitable one exists.
 3. Compose roads, water and woodland across seams, patches and town overlays. Vary quiet ground by use and material. Check the miniature separately. Keep tile coordinates distinct from movement coordinates. Use authored templates for repeatable geometry.
 4. Run `python3 tools/author.py validate PROJECT` and the [tile check](../../../docs/CHI_SKILLS.md). Rehearse foot and permitted vehicle approaches, diagonal entries, retreat, and return after state changes. Provide the source IDs, crops, frames, route evidence and unresolved risks for $chi-map-reviewer.
+
+For country between settlements and long approaches use $chi-wilderness-designer. Inspect the journey at several scales before detailing a junction.

@@ -1,0 +1,4 @@
+interface:
+  display_name: "CHI Story reviewer"
+  short_description: "Read a campaign for clarity, voice and player interest"
+  default_prompt: "Use $chi-story-reviewer to read this journey as a newcomer and report where its writing loses you."

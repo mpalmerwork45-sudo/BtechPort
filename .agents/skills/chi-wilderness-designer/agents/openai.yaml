@@ -1,0 +1,4 @@
+interface:
+  display_name: "CHI Wilderness designer"
+  short_description: "Shape distinct regions and routes across CHI planets"
+  default_prompt: "Use $chi-wilderness-designer to design the country beyond town and verify what travellers see in both directions."

@@ -11,3 +11,5 @@ Read [game direction](../../../docs/GAME_DIRECTION.md) and [gameplay study](../.
 2. Offer meaningful, concise actions. Include price and consequence before commitment. Handle declining, returning early, completion and a change in crew or funds where relevant. Do not reveal facts the speaker cannot know.
 3. Fit authored strings in printable ASCII with straight quotes. Test wrapping at 25 columns and 20 prose rows. For choices allow 240 body bytes, 1–5 labels of at most 24 bytes and at most 21 combined wrapped rows. Preserve cancel and hint space. Split beats with nodes.
 4. Validate the edited source. Inspect the longest page and every label in the live panel including its footer. Return changed event IDs, speaker and state variants, branch destinations and any missing captures. Refer logic changes to $chi-mission-designer.
+
+Keep campaign prose, dialogue, journal text and choices in the fiction. Give bearings, visible landmarks and a reason to go. Put controls and interface help in the play guide or the player's interface. Have $chi-story-reviewer check what a newcomer actually learns.

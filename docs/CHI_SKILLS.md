@@ -1,6 +1,6 @@
 # Campaign skills for the Battletech Construction Kit
 
-The ten [project skills](../.agents/skills) are stored with the code. Open a new
+The twelve [project skills](../.agents/skills) are stored with the code. Open a new
 Codex session in this trusted checkout and type `$chi-` to select one. If a
 client has no skill discovery, point it to the corresponding `SKILL.md`.
 A skill supplies instructions when used. It does not start a background
@@ -18,6 +18,23 @@ Ask for a separate read-only review before accepting a location. For example,
 Give the reviewer the project and route or captures, keeping the designer's
 explanation for later. Resolve the reported problems, then walk the same
 approach again. A reviewer can recommend changes. The author owns the edit.
+
+### Two separate passes on a new district
+
+> Use $chi-wilderness-designer to compare four [Antias layouts](WINTER_QUARTERS_PLAY.md#generate-an-atlas).
+> Keep Dry Creek and both approaches playable. Show me how a pilot could
+> recognise the road home on foot and from the cockpit.
+
+> Use $chi-story-reviewer on the opening through the first pay slip.
+> Read it without the walkthrough. At each fork tell me where you think
+> you should go, why, and whether you want to find out what happens next.
+> Give me one line worth keeping and one you would cut. Check the journal too.
+
+The first pass needs the composed world and ground views. The second
+needs the player's sequence of scenes, including replies after leaving and
+returning. Give the findings to the map designer and writer together.
+If a character points out two tanks, check there are two visible from
+the approach where the player hears about them.
 
 ### Depth and movement
 
@@ -42,10 +59,12 @@ approach again. A reviewer can recommend changes. The author owns the edit.
 | --- | --- |
 | [$chi-tile-knowledge](../.agents/skills/chi-tile-knowledge/SKILL.md) | Identify the actual graphic, its neighbours and examples |
 | [$chi-map-designer](../.agents/skills/chi-map-designer/SKILL.md) | Lay out terrain, structures, streets and world joins |
+| [$chi-wilderness-designer](../.agents/skills/chi-wilderness-designer/SKILL.md) | Shape broad terrain, settle routes and check what changes over a long walk |
 | [$chi-map-reviewer](../.agents/skills/chi-map-reviewer/SKILL.md) | Evaluate player views independently and report suspect assemblies |
 | [$chi-pixel-artist](../.agents/skills/chi-pixel-artist/SKILL.md) | Draw original tiles, transitions and animation frames |
 | [$chi-scene-artist](../.agents/skills/chi-scene-artist/SKILL.md) | Compose story inserts, interiors and titles |
 | [$chi-writer](../.agents/skills/chi-writer/SKILL.md) | Write dialogue, choices and journal text that fit the panel |
+| [$chi-story-reviewer](../.agents/skills/chi-story-reviewer/SKILL.md) | Read cold for interest, character voice, clear directions and in-world language |
 | [$chi-mission-designer](../.agents/skills/chi-mission-designer/SKILL.md) | Build choices, missions, rewards and recovery paths |
 | [$chi-playtester](../.agents/skills/chi-playtester/SKILL.md) | Verify routes, real input, saves and presentation |
 | [$chi-continuity-reviewer](../.agents/skills/chi-continuity-reviewer/SKILL.md) | Trace facts, payments, character knowledge and consequences |

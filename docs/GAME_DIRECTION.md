@@ -22,6 +22,16 @@ Updated games keep their own behaviour. The examples below are proposals.
 The writing rehearsal used a private test copy. Shipped campaigns,
 their artwork, balance and soundtracks are unchanged.
 
+## What the pilot knows
+
+Give directions a person could follow on the ground. Bryan can sketch the
+route on the back of the accident chit. A journal entry can remind Renn
+who needs the stamp. Leave key names, confirmation prompts and menu
+instructions to the interface and the player guide. On a cold read, stop
+before each choice and ask what made you curious, what you stand to lose
+and how you could tell where to go. Check the landmarks in the actual
+approach view. See the [story and wilderness passes](CHI_SKILLS.md).
+
 ## What the player should feel
 
 * **I have a life here.** Somebody knows me before I ask for anything.
