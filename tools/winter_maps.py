@@ -40,7 +40,7 @@ TIMBER = [
 ]
 
 
-def maps(art, *, terrain_seed=3025, joins_source=None):
+def maps(art, *, terrain_seed=3025, joins_source=None, paydays=True):
     for name, label in (("maker", "Construction Kit"), ("opening", "Winter Quarters"), ("orbit", "Antias from orbit"),
                         ("flats", "The repair yards"), ("licence", "First day at the gate"),
                         ("form", "Accident chit"), ("mara", "Mara signs the chit"),
@@ -49,6 +49,12 @@ def maps(art, *, terrain_seed=3025, joins_source=None):
         screen = import_image(INPUTS / (name + ".png"), "wq", art["images"])
         screen.update(id=key(name), name=label)
         art["images"].append(screen)
+    if paydays:
+        from winter_payday_story import SCENES
+        for name, label in SCENES.items():
+            screen = import_image(INPUTS / (name + ".png"), "wq", art["images"])
+            screen.update(id=key(name), name=label)
+            art["images"].append(screen)
 
     b = brushes(art, key, "wq", "Recovery threshold", SILL)
     cross = draw_art(art, "Infirmary cross", CROSS, 8, "wq")[0][0]
@@ -202,9 +208,9 @@ def maps(art, *, terrain_seed=3025, joins_source=None):
         door("clinic", "infirmary", 11, 41, "clinic-door", icon=cross),
         door("shop", "Recovery bay", 29, 43, "recovery", icon=b.doors),
         door("mess", "night mess", 29, 53, "mess-door", icon=lamp),
-        door("three", "third shed", 19, 43, "clock", icon=lamp),
+        door("three", "third shed", 19, 43, "college-door" if paydays else "clock", icon=lamp),
         door("two", "stores", 19, 53, "stores", icon=lamp),
-        door("gate", "gate post", 27, 36, "gate-post", person=key("gill")),
+        door("gate", "gate post", 27, 36, "gate-post-new" if paydays else "gate-post", person=key("gill")),
         door("pump", "fuel stop", 17, 47, "fuel", person=key("kit")),
         door("camp", "salt camp", 28, 12, "camp-desk", icon=lamp),
     ]
@@ -217,7 +223,13 @@ def maps(art, *, terrain_seed=3025, joins_source=None):
         b.road[index] = land(index)
     from winter_pump_country import rail_tiles
     freight=rail_tiles(paint)
-    landscape, pieces = country(b, key, grid, ORIGIN, paint, terrain_seed, joins_source, freight=freight)
+    marks = None
+    if paydays:
+        from winter_payday_maps import fixtures, town
+        marks = fixtures(paint)
+        town(b, key, land, lamp, yard)
+    landscape, pieces = country(b, key, grid, ORIGIN, paint, terrain_seed, joins_source,
+                                freight=freight, payday=marks)
     from winter_pump_country import settlements
     # Raised pipe and red handwheel mark the low-road bend at walking scale.
     valve = paint("valve", "Intake valve", [
@@ -226,7 +238,13 @@ def maps(art, *, terrain_seed=3025, joins_source=None):
         "2220000770000222", "2207777ff7777022", "2208888778888022", "2200000880000022",
         "2222208778022222", "2222220880222222", "2222222000022222", "2222222222222222"], "wall", 4)
     districts = [yard, *settlements(b, key, ORIGIN, pieces, landscape, lamp, valve)]
-    world = dict(id=key("antias"), name="Antias", wading_tiles=2, pieces=landscape, patches=[], cities=[d["id"] for d in districts])
+    arenas, joins = [], []
+    if paydays:
+        from winter_payday_maps import locations
+        new_sites, ring, joins = locations(b, key, land, lamp, ORIGIN, pieces, landscape, marks, yard)
+        districts.extend(new_sites)
+        arenas.append(ring)
+    world = dict(id=key("antias"), name="Antias", wading_tiles=2, pieces=landscape, patches=joins, cities=[d["id"] for d in districts])
 
     def area(name, title, rect, event):
         return dict(id=key(name), name=title, rect=rect, map=yard["id"],
@@ -248,7 +266,21 @@ def maps(art, *, terrain_seed=3025, joins_source=None):
     scars=[dict(id=key("shed-scar-"+str(n)),name="Shed Three damage "+str(n),
                 map=yard["id"],rect=rect,tile=b.ruin[b.slate[n]])
            for n,rect in enumerate(([16,39,3,1],[20,40,1,2],[18,42,2,1]))]
-    return dict(maps=districts+stops, tiles=b.tiles, worlds=[world,winter], jigsaws=pieces,
+    if paydays:
+        scars.extend([
+            dict(id=key("raised-scout"),name="Raised scout",map=key("salt-pan"),
+                 rect=[19,10,1,1],tile=key("sled-ruts")),
+            dict(id=key("raised-skid"),name="Raised equipment",map=key("salt-pan"),
+                 rect=[23,6,1,1],tile=key("sled-ruts")),
+            dict(id=key("tractor-mend"),name="Teo's running tractor",map=key("dry-creek"),
+                 rect=[22,54,1,1],tile=east),
+        ])
+    grades = [
+        dict(id=key(name),name=title,map=key("limekiln"),rect=rect,kind="road",repeat="always",enter=key(name))
+        for name,title,rect in (("rim-switchback","Barrel switchback",[22,22,5,5]),
+                                ("rim-short","Steep chalk cut",[8,14,5,3]))
+    ] if paydays else []
+    return dict(maps=districts+stops+arenas, tiles=b.tiles, worlds=[world,winter], jigsaws=pieces,
                 travel_links=links,terrain_changes=scars,
                 world_actors=[shuttle], regions=[
         area("fork", "Cribbing stack", [22, 15, 5, 2], "fork-rules"),
@@ -258,4 +290,4 @@ def maps(art, *, terrain_seed=3025, joins_source=None):
         area("north", "North gate", [22, 35, 5, 1], "gate-rules"),
         dict(id=key("yard"), name="Dry Creek", map=yard["id"], rect=[8, 35, 30, 23],
              kind="settlement", repeat="always"),
-    ])
+    ]+grades)

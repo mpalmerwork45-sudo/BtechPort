@@ -15,6 +15,7 @@ from campaign_source import build
 from editor_model import ProjectDocument, encoded
 from editor_sources import open_sources
 from launcher import Launcher, BELL_RUN, CINDER_LINE, WINTER_QUARTERS, PREVIOUS_WINTER, PREVIOUS_DRY_CREEK, PREVIOUS_YARD, PREVIOUS_ANTIAS, PREVIOUS_SALT, PREVIOUS_COUNTRY, PREVIOUS_DUNES, PREVIOUS_DEPOT, PREVIOUS_PORTABLE_DEPOT, PREVIOUS_PIPE, PREVIOUS_PORTABLE_PIPE
+from launcher import PREVIOUS_TWO_WORLDS, PREVIOUS_PORTABLE_TWO_WORLDS
 from reference_session import WindowKeys
 
 
@@ -143,7 +144,9 @@ def run(env, work, source=None, *, cinder=False, winter=False):
                                       (PREVIOUS_DEPOT, "winter-quarters-v6-antias"),
                                       (PREVIOUS_PORTABLE_DEPOT, "winter-quarters-v6-portable"),
                                       (PREVIOUS_PIPE, "winter-quarters-pipe-road"),
-                                      (PREVIOUS_PORTABLE_PIPE, "winter-quarters-pipe-road-portable")):
+                                      (PREVIOUS_PORTABLE_PIPE, "winter-quarters-pipe-road-portable"),
+                                      (PREVIOUS_TWO_WORLDS, "winter-quarters-two-worlds"),
+                                      (PREVIOUS_PORTABLE_TWO_WORLDS, "winter-quarters-two-worlds-portable")):
                     assert label not in desktop.game["values"]
                     previous = desktop.state_dir / "campaigns" / older_folder / "source"
                     previous.mkdir(parents=True)
@@ -200,7 +203,14 @@ def run(env, work, source=None, *, cinder=False, winter=False):
             assert view.scene()["id"] == first
             ImageGrab.grab(xdisplay=env["DISPLAY"]).save(work / f"{package}-map-gui.png")
             story = workspace.invoke("Narrative")
-            story.open_plan(doc.root.parent / "routes.json")
+            route_file = doc.root.parent / "routes.json"
+            if winter:
+                # Keep the bridge branch regression alongside the chapter's
+                # work and range plan, which starts after the first wage.
+                from winter_routes import plan as first_shift
+                route_file = folder / "first-shift.json"
+                route_file.write_bytes(encoded(first_shift(dict(starting_credits=0))))
+            story.open_plan(route_file)
             story.select_object("events", decision)
             story.select_event_routes()
             pump()

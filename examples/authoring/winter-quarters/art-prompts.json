@@ -80,6 +80,76 @@
     ],
     "colors": 32
   },
+  "payday_interiors": {
+    "prompt": "Draw one original 3-column by 3-row sheet of nine exactly square 1989 PC adventure interior inserts. Request square canvas, nine panels of exact equal size in reading order; no borders, no gutters, no labels, no lettering. Scenes turn the outdoor repair-yard RPG into a lived-in place. They will be sampled separately down to 88 x 88 and used full bleed. Use genuinely crisp flat-shaded late-1980s cel anime adventure game look with strong silhouettes, stepped hard-edged pixel clusters, 16 to 24 coherent colors within each panel, deep desaturated teal and indigo-black shadows, amber near lights, peaks of ivory, no soft pastels, modern 3D, chibi, gradient fog, fancy effects, emblems, repeated faces. Reference insert is solely for crop, visual weight, staircase outlines and lighting. Give every panel a different composition and distinct time of day. Panel row 1 column 1 COLLEGE: short red-haired woman mechanic with rust bandanna and a brace around HER OWN right wrist, bent over a small brass valve on a crowded worn workbench, window daylight at left, dark tool shelves behind her. Row 1 column 2 PUB: broad middle-aged bearded soldier in a grey uniform with silver in the chin threading a tiny gear into an opened mantel clock at communal supper, two people half hidden by benches, amber table light. Row 1 column 3 FREIGHT TAVERN: black-haired older haulier woman in navy canvas apron leaning across the dark bar and turning over a single yellow piece of torn metal from a wreck, tall freight windows with lilac evening outside. Row 2 column 1 WATER WORKS: elderly wrinkled engineer with wire glasses and rolled sleeves kneels by a shaped red pipe handwheel, large porcelain gauges and one wet concrete wall in blue green shadows. Row 2 column 2 TREATMENT: competent younger woman medic with cropped dark auburn hair, faded blue field jacket, pushing an ivory instrument roll across a white enamel tray inside an infirmary, hard top lighting and dark medical cabinets, no injury or blood. Row 2 column 3 BROKER: older black man in immaculate palette-dark grey coat and neat grey temples, pointing down with his pencil to a yellow inspection slip on a turquoise counter; feet and legs of a disused military walking machine looming through the warehouse window behind. Row 3 column 1 OBSERVATION: no face, look OUT through amber rangefinder panes, the dark top rail of an artillery sight, a wall of ochre chalk, roofs of a distant industrial yard visible through a small gap in the ridge, bright white salt far back. Row 3 column 2 SALT PAN: a disabled small green military scout truck tethered to a low orange equipment sled on white hex-cracked salt; its front wheel has sunk as its cab tilts visibly to the left; overcast pale olive sky, a core of black around the buried wheel, high contrast, horizon and sense of depth. Row 3 column 3 RANGE: a single imposing two-legged teal war machine with narrow gold cockpit, long angular gun arms and two hydraulic jacks resting in a warm dark corrugated steel hangar; a small yellow striped barrier in the foreground, no people, no numeral or text. Each scene should tell its story on a thumbnail.",
+    "reference": "teo.png",
+    "source_size": [
+      1254,
+      1254
+    ],
+    "crops": {
+      "practical": [
+        2,
+        2,
+        416,
+        416
+      ],
+      "clock-supper": [
+        420,
+        2,
+        834,
+        416
+      ],
+      "freight-room": [
+        838,
+        2,
+        1252,
+        416
+      ],
+      "water-works": [
+        2,
+        420,
+        416,
+        834
+      ],
+      "medic": [
+        420,
+        420,
+        834,
+        834
+      ],
+      "broker": [
+        838,
+        420,
+        1252,
+        834
+      ],
+      "observation": [
+        2,
+        838,
+        416,
+        1252
+      ],
+      "sinking-scout": [
+        420,
+        838,
+        834,
+        1252
+      ],
+      "range-bay": [
+        838,
+        838,
+        1252,
+        1252
+      ]
+    },
+    "size": [
+      88,
+      88
+    ],
+    "colors": 24,
+    "conversion": "Crop each panel using its recorded left, top, right and bottom pixel coordinates. Pillow BOX downsampling and palette quantization without dithering."
+  },
   "form": {
     "prompt": "A square 1:1 inventory illustration for a late 1980s DOS computer adventure. Close-up looking down on a single cream paper accident form on the dark teal steel workbench of a giant robot repair yard. The diagonally tilted piece of paper fills the middle, with its lower right corner curled, a big bright vermilion FIRST AID CROSS stamped at the upper left of the paper, and a few indigo horizontal strokes suggesting writing but absolutely no actual text or letters. To its right, partly underlying the paper, a single well-used steel ratchet wrench with a deep socket head, catching morning light. A dark smudge of grease from a thumb on one corner. Very simple bold high contrast graphic. Chunky crisp pixel art, black outlines, clusters of stepped pixels, rich dark navy shadows, bright amber glints, effective limited 16 colour palette. Designed to read at only 88x88 pixels in a 1989 PC RPG. Full bleed. No hands, no people, no other tools or imagery, no UI or border. Same art direction and lighting as the attached game scene.",
     "reference": "licence.png",

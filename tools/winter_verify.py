@@ -207,6 +207,14 @@ def main():
         compare_sdl(routes, output / "sdl", settings)
     if args.windows:
         compare_windows(routes, output / "windows", validator, settings)
+    # Keep the early chapter's save/replay coverage as the main story grows.
+    from campaign_routes import run_routes
+    from winter_routes import plan as first_shift
+    regression = run_routes(source, first_shift(read_json(output/"recipe.json")),
+                            output/"first-shift", runner, settings, compare=True)
+    if regression["status"]!="passed":
+        raise SystemExit(f"First shift or postal route failed. See {output}/first-shift/report.json")
+    print(len(regression["cases"]), "first-shift and postal routes passed", flush=True)
 
 
 if __name__ == "__main__":

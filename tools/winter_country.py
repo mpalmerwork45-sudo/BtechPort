@@ -227,7 +227,7 @@ def district(grid, b, salt, sand, playa, origin, freight):
     return cells
 
 
-def country(b, key, grid, origin, paint, seed, joins_source=None, *, freight):
+def country(b, key, grid, origin, paint, seed, joins_source=None, *, freight, payday=None):
     salt = salt_tiles(paint)
     sand = sand_tiles(paint)
     playa = [
@@ -268,6 +268,9 @@ def country(b, key, grid, origin, paint, seed, joins_source=None, *, freight):
     # The editable city is aligned to the piece lattice. Its underlying
     # pieces stay clear so moving the town never strands its old buildings.
     local = district(grid, b, salt, sand, playa, origin, freight)
+    if payday is not None:
+        from winter_payday_maps import terrain
+        terrain(b, grid, local, origin, payday, salt[0], sand[1])
     ox, oy = (v // 8 for v in origin)
     # Only clear the actual footprint and occupied fringe. A rectangular
     # grass buffer would reveal the shape of the overlay on the overview.

@@ -19,7 +19,9 @@ from roster_editor import RosterEditor,configure_editor_style
 
 BELL_RUN='The Bell Run (campaign)'
 CINDER_LINE='The Cinder Line (chapter 1)'
-WINTER_QUARTERS='Winter Quarters (Two Worlds)'
+WINTER_QUARTERS='Winter Quarters (Several Paydays)'
+PREVIOUS_TWO_WORLDS='Winter Quarters (Two Worlds)'
+PREVIOUS_PORTABLE_TWO_WORLDS='Winter Quarters (portable Two Worlds)'
 PREVIOUS_PIPE='Winter Quarters (The Long Walk - Antias)'
 PREVIOUS_PORTABLE_PIPE='Winter Quarters (portable pipe road)'
 PREVIOUS_DEPOT='Winter Quarters (Antias before the pipe road)'
@@ -33,7 +35,7 @@ PREVIOUS_DRY_CREEK='Winter Quarters (Dry Creek, revised)'
 PREVIOUS_WINTER='Winter Quarters (first shift, WIP)'
 GAMES={'Original':'Original CHI campaign with the original roster.',
        'Updated':'Original campaign with the expanded roster and Enhanced combat.',
-       WINTER_QUARTERS:'Start your shift in Dry Creek, visit the water office or try the college postal survey on Leden. Requires original CHI files. First launch creates an editable copy.',
+       WINTER_QUARTERS:'Take paid work at Dry Creek, build a crew and try the Saturday range at Limekiln. Requires original CHI files. First launch creates an editable copy.',
        CINDER_LINE:'Find a missing rail crew on Calder and Sleet. Requires original CHI files. First launch creates an editable copy.',
        BELL_RUN:'Run a mine rescue between two planets and defend Bellwater. Requires original CHI files. First launch creates an editable copy.',
        'BattleTech demo':'Last Beacon: two contracts, nine mechs and ten vehicles. Requires original CHI files.',
@@ -117,7 +119,9 @@ class Launcher:
         self.user_projects={};self.registry_error=None
         # Keep the previous edition available only where it already exists.
         # Choosing it must open the owner's exact project, including their edits.
-        for label,folder in ((PREVIOUS_PIPE,'winter-quarters-pipe-road'),
+        for label,folder in ((PREVIOUS_TWO_WORLDS,'winter-quarters-two-worlds'),
+                             (PREVIOUS_PORTABLE_TWO_WORLDS,'winter-quarters-two-worlds-portable'),
+                             (PREVIOUS_PIPE,'winter-quarters-pipe-road'),
                              (PREVIOUS_PORTABLE_PIPE,'winter-quarters-pipe-road-portable'),
                              (PREVIOUS_DEPOT,'winter-quarters-v6-antias'),
                              (PREVIOUS_PORTABLE_DEPOT,'winter-quarters-v6-portable'),
@@ -139,8 +143,8 @@ class Launcher:
         self.game.configure(values=(*GAMES,*self.user_projects))
 
     def describe(self):
-        if self.choice.get() in (PREVIOUS_WINTER,PREVIOUS_DRY_CREEK,PREVIOUS_YARD,PREVIOUS_ANTIAS,PREVIOUS_SALT,PREVIOUS_COUNTRY,PREVIOUS_DUNES,PREVIOUS_DEPOT,PREVIOUS_PORTABLE_DEPOT,PREVIOUS_PIPE,PREVIOUS_PORTABLE_PIPE):
-            self.description.set('Your earlier first shift, with its own edits and saves. Choose Winter Quarters (Two Worlds) for the current chapter.')
+        if self.choice.get() in (PREVIOUS_WINTER,PREVIOUS_DRY_CREEK,PREVIOUS_YARD,PREVIOUS_ANTIAS,PREVIOUS_SALT,PREVIOUS_COUNTRY,PREVIOUS_DUNES,PREVIOUS_DEPOT,PREVIOUS_PORTABLE_DEPOT,PREVIOUS_PIPE,PREVIOUS_PORTABLE_PIPE,PREVIOUS_TWO_WORLDS,PREVIOUS_PORTABLE_TWO_WORLDS):
+            self.description.set('Your earlier campaign, with its own edits and saves. Choose Winter Quarters (Several Paydays) for the current chapter.')
         else:
             self.description.set(GAMES.get(self.choice.get(),'Imported CHI project with its own resources and save slots.'))
 

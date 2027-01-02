@@ -25,6 +25,8 @@ from world_review import Surface
 from winter_recipe import DEFAULT, RECIPE
 from winter_routes import ENTER, PIC, READ, here, pick, press, see
 from winter_story import HAWK
+from winter_payday_story import ROSTER, SCENES
+from winter_routes import plan as first_shift
 from winter_verify import trial, winter_street
 
 TOOL = binary("btp-project")
@@ -51,15 +53,17 @@ class FirstShift(unittest.TestCase):
         self.assertEqual(self.doc.manifest["gameplay"], dict(format="btp-gameplay-v1",
                          combat_default="enhanced", movement_steps=1, combat_speed=1, outtakes=1))
         self.assertEqual([w["id"] for w in a["worlds"]], [key("antias"),key("leden")])
-        self.assertEqual([m["id"] for m in a["maps"]], [key(n) for n in ("dry-creek","pipe-end","chain-nine","switch-house","wind-post","post-yard")])
-        self.assertEqual([m["id"] for m in self.doc.content["mechs"]], [HAWK])
+        self.assertEqual([m["id"] for m in a["maps"]], [key(n) for n in (
+            "dry-creek","pipe-end","chain-nine","freight-yard","salt-pan","limekiln","survey-bore",
+            "switch-house","wind-post","limekiln-ring","post-yard")])
+        self.assertEqual([m["id"] for m in self.doc.content["mechs"]], list(ROSTER))
         self.assertFalse(self.evidence["dependencies"]["original_assets_included"])
         graph = graph_checks(self.doc)
         self.assertEqual(graph["diagnostics"], [])
         self.assertEqual(graph["reachable_from_declared_roots"], len(a["events"]))
         screens = {i["id"]: (i["width"], i["height"]) for i in self.doc.art["images"]
                    if i["kind"] == "screen"}
-        for name in ("maker","opening", "form", "mara", "bryan", "pike", "teo"):
+        for name in ("maker","opening", "form", "mara", "bryan", "pike", "teo", *SCENES):
             self.assertEqual(screens[key(name)], (320, 200) if name in ("maker","opening") else (88, 88))
             self.assertIn(f"examples/authoring/winter-quarters/{name}.png", self.evidence["inputs"])
 
@@ -79,7 +83,7 @@ class FirstShift(unittest.TestCase):
                 self.assertEqual(original[field], a[field])
         other = maps({"images": []}, terrain_seed=810)
         self.assertNotEqual(other["worlds"], original["worlds"])
-        self.assertEqual(other["maps"], original["maps"])
+        self.check_layouts(original["maps"], other["maps"])
         self.assertGreater(len(original["jigsaws"]), 100)
         for terrain in (original, other):
             doc = self.doc.worker_copy()
@@ -104,10 +108,26 @@ class FirstShift(unittest.TestCase):
         with self.assertRaisesRegex(EditorError, "original-derived"):
             directory(self.root/"private/game", inventory=False)
         self.assertNotEqual(draft.adventure["worlds"], self.doc.adventure["worlds"])
-        self.assertEqual(draft.adventure["maps"], self.doc.adventure["maps"])
+        self.check_layouts(self.doc.adventure["maps"], draft.adventure["maps"])
         for name in ("CHI Wood", "CHI Sea", "CHI Ridge", "CHI Plain", "Sand", "Salt"):
             self.assertTrue(any(p["name"].startswith(name) for p in draft.adventure["jigsaws"]))
         self.check_banks(draft)
+
+    def check_layouts(self, expected, actual):
+        self.assertEqual([m["id"] for m in expected], [m["id"] for m in actual])
+        districts = {key(n) for n in ("freight-yard", "salt-pan", "limekiln", "survey-bore")}
+        for first, second in zip(expected, actual):
+            if first["id"] not in districts:
+                self.assertEqual(first, second)
+                continue
+            # These town overlays inherit their terrain from the same
+            # site on the planet. Doors and fixtures are hand placed.
+            self.assertEqual({k: v for k, v in first.items() if k != "rows"},
+                             {k: v for k, v in second.items() if k != "rows"})
+            for y, row in enumerate(first["rows"]):
+                for x, tile in enumerate(row):
+                    if tile.startswith(("wq:land-", "wq:roof-", "wq:road-", "wq:grade-")):
+                        self.assertEqual(second["rows"][y][x], tile, (first["id"], x, y))
 
     def check_banks(self, doc):
         surface = Surface(doc, key("antias"))
@@ -221,7 +241,8 @@ class FirstShift(unittest.TestCase):
 
     def test_linked_variant_preserves_only_local_behaviour(self):
         doc = winter_street(ProjectDocument(self.output / "game", TOOL))
-        home, other = doc.adventure["maps"][0], doc.adventure["maps"][-1]
+        home, other = (next(m for m in doc.adventure["maps"] if m["id"]==key(n))
+                       for n in ("dry-creek","post-yard"))
         link = layout_for(doc, other["id"])
         self.assertEqual(link["source"], home["id"])
         expected = [[link["tiles"].get(cell, cell) for cell in row] for row in home["rows"]]
@@ -303,7 +324,7 @@ class FirstShift(unittest.TestCase):
     @unittest.skipIf(dependencies(SETTINGS), "Supply CHI and prepare the local caches")
     def test_walks_and_mutually_exclusive_payroll(self):
         routes = self.root / "routes"
-        result = run_routes(self.doc, read_json(self.output / "routes.json"), routes,
+        result = run_routes(self.doc, first_shift(read_json(DEFAULT)), routes,
                             RUNNER, SETTINGS, compare=True)
         self.assertEqual(result["status"], "passed", [c["diagnostics"] for c in result["cases"]])
         cases = {c["id"]: c for c in result["cases"]}

@@ -904,9 +904,11 @@ static void field_equipment(void)
     start();
     CHECK(btp_events_preview(s,r,"wq:dry-creek",40,92));
     const BtpScene *yard=btp_scene(r,s);
-    CHECK(a->change_count==3);
-    for (unsigned i=0;i<3;++i) {
+    unsigned scars=0;
+    for (unsigned i=0;i<a->change_count;++i) {
         BtpTerrainChange *scar=&a->changes[i];
+        if (strncmp(scar->id,"wq:shed-scar-",13)) continue;
+        ++scars;
         int x=(int)(scar->area.x-yard->origin_x),y=(int)(scar->area.y-yard->origin_y);
         const BtpSceneTile *old=btp_living_tile(a,s,yard,x,y);
         CHECK(old && old!=&a->tiles[scar->tile] && !s->living.changed[i]);
@@ -914,6 +916,7 @@ static void field_equipment(void)
         CHECK(btp_living_edit(s,r,&strike));
         CHECK(btp_living_tile(a,s,yard,x,y)==&a->tiles[scar->tile]);
     }
+    CHECK(scars==3);
     save("shed-damage");
     start();
     CHECK(btp_events_preview(s,r,"wq:post-yard",20,35) && a->worlds[1].wading_tiles==2);
