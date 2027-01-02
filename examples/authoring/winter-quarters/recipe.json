@@ -2,5 +2,6 @@
   "format": "btp-winter-quarters-recipe-v1",
   "package_id": "winter-quarters",
   "title": "BattleTech - Winter Quarters",
+  "terrain_seed": 3025,
   "starting_credits": 0
 }

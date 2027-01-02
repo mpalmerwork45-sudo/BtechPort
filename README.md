@@ -9,15 +9,17 @@ Read the [gameplay study](docs/CHI_GAMEPLAY_STUDY.md) for the original's
 story and screen design, follow the [map and drawing guide](docs/CAMPAIGN_ART.md)
 and listen to [two original music studies](docs/music/README.md).
 The [campaign skills guide](docs/CHI_SKILLS.md) explains how to use the
-ten project skills, browse original tile examples and check a map with
+twelve project skills, browse original tile examples and check a map with
 **Project → Check CHI tiles** in the Construction Kit.
 
 **[Winter Quarters · The Long Walk](docs/WINTER_QUARTERS_PLAY.md) is playable.**
-Run the launcher, select **Winter Quarters (Antias, 3025)** and choose
+Run the launcher, select **Winter Quarters (The Long Walk)** and choose
 **New game**. Press Space at the title to see Antias from orbit and meet
 the foreman. Walk a borrowed Shadow Hawk home on a bad foot, collect
 your first pay slip and find Teo in the mess. **Open editor** opens your
 personal copy. First use needs Pillow and your CHI DOS 1.03 files.
+[Compare planet layouts](docs/WINTER_QUARTERS_PLAY.md#generate-an-atlas)
+from four seeds or generate fresh ones offline.
 The [campaign design](docs/WINTER_QUARTERS.md) and
 [production plan](docs/WINTER_QUARTERS_PRODUCTION.md) contain spoilers.
 

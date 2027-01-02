@@ -151,13 +151,32 @@ exercise the first shift and its detours, without exhaustive planet coverage.
   only the earlier `UnBattletech/.git` and `UnBattletech/.git/config`
   differences. The three pre-existing Last Beacon edits were left alone.
 
+### The Long Walk · seeded countryside
+
+Build with `python3 tools/winter_verify.py --output work/wq-country --sdl`
+using a fresh destination. Seed 3025 passed 16 routes, seven checkpoints
+and 1,182 compared steps. Linux SDL matched 2,446 inputs, plus idle
+ticks. Windows under Wine matched 363 frames against Linux. Inspect the
+`haul` route for the northern salt pan and `yard` for the southern pumps.
+Both cross the town boundary and return. Check the entry directions in
+`setup-street` frame 019 and the nurse's follow-up after asking Mara a
+question. Read the choices in context as well as checking the text scan.
+
+The [atlas example](WINTER_QUARTERS_PLAY.md#generate-an-atlas) also passed
+the campaign checks at seed 810. CHI tile review around Dry Creek
+(`--world wq:antias --rect 456 440 104 112`) found no warnings across
+11,648 cells and 28 reference edge comparisons. A separate sweep of
+the four native terrain families found only the five covered river edges
+on each side of the hand-drawn bridge. These checks establish local
+joins and tested routes. Distant land can be disconnected.
+
 ### Capacity after WQ01
 
 The first shift occupies one world, 256 sectors, 16,384 discovery cells,
-one placed map, eight entrances, 135 tiles, four jigsaws, one scheduled
-actor, six regions and 234,496 authored pixels. There are three people,
-one chassis, 129 events, ten variables, six objectives and four contracts.
-The compiled adventure with its prologue is 541,805 bytes. The 23 rows of
+one placed map, eight entrances, 172 tiles, 283 jigsaws, one scheduled
+actor, six regions and 239,872 authored pixels. There are three people,
+one chassis, 130 events, ten variables, six objectives and four contracts.
+The compiled adventure with its prologue is 1,061,118 bytes. The 23 rows of
 `projected-budget.json` compare measured chapter use with the
 [whole-game estimate](winter-quarters-budget.json). The projection reports
 `failed` because the full plan exceeds v5 by 340 events, 35 combat groups,

@@ -17,7 +17,7 @@ money and revisit the people you met. The shift has no combat or timer.
 
 1. From this checkout run `./BtechPort` on Linux or `BtechPort.cmd` on
    Windows. Restart the launcher if it was open during the update.
-2. Under **Game or project** select **Winter Quarters (Antias, 3025)**.
+2. Under **Game or project** select **Winter Quarters (The Long Walk)**.
    Choose **New game**. If necessary use **Player setup** to select your
    own DOS 1.03 folder containing `BTECH.EXE`. First launch prepares the
    local resources and makes a personal editable copy.
@@ -29,9 +29,9 @@ money and revisit the people you met. The shift has no combat or timer.
 4. To stop, press **F5** and then **Ctrl+Shift+Esc**. Select the same game
    and choose **Continue quicksave** next time.
 
-Already played the first shift? **Antias, 3025** opens a separate editable
+Already played the first shift? **The Long Walk** opens a separate editable
 project with fresh slots. To resume a previous version, choose its old entry
-in the launcher. **Dry Creek, working yard**, **Dry Creek, revised** and
+in the launcher. **Antias, 3025**, **Dry Creek, working yard**, **Dry Creek, revised** and
 **first shift, WIP** appear only if you have those copies. All cover the
 same first job.
 
@@ -98,9 +98,9 @@ make sense to a person who has never seen the map.
 ## What you can edit
 
 Choose the same game and **Open editor**. On first use the launcher
-creates `work/roster-editor/campaigns/winter-quarters-antias/source/`.
+creates `work/roster-editor/campaigns/winter-quarters-salt/source/`.
 Later launches reopen that copy and preserve your changes. Older projects
-stay in the neighbouring `winter-quarters-yard`, `winter-quarters-dry-creek`
+stay in the neighbouring `winter-quarters-antias`, `winter-quarters-yard`, `winter-quarters-dry-creek`
 and `winter-quarters` directories. Keep the compiled versions and saves under
 `work/roster-editor/games/winter-quarters/`. The launcher groups slots
 by the exact game content. Earlier revisions remain in **Saved games…**.
@@ -109,7 +109,7 @@ If you edit the game, use the matching revision to resume an old save.
 * In the event graph open `wq:orbit`, `wq:flats` or `wq:licence` to edit
   the heading, caption, picture, next page or Esc destination. See
   [picture events](M5_WORLD_ART_EDITOR.md#illustrated-pages) for the limits.
-  The title is `wq:opening`. The first instructions are `wq:first-steps`.
+  The title is `wq:opening`. Bryan gives directions in `wq:first-steps`.
 * **Worlds / planets** opens Antias. **Maps** opens Dry Creek. The
   yard occupies 48 × 64 tiles on the open 1,024 × 1,024 surface.
   Only the first job's district and approaches have been authored.
@@ -146,3 +146,38 @@ are scheduled for WQ05. The second planet is still in development.
 
 [Full production plan and model recommendations](WINTER_QUARTERS_PRODUCTION.md)
 and [story design](WINTER_QUARTERS.md) contain spoilers.
+
+## Generate an atlas
+
+From the repository root, use Python with Pillow. Give each run a fresh
+output directory. No DOS data is needed to make the previews.
+
+```sh
+python3 tools/winter_atlas.py --output work/antias-options --seeds 3025 810 1969 42
+python3 tools/winter_atlas.py --output work/antias-surprise --random
+```
+
+Open `atlas.png` in either directory. The white box marks Dry Creek.
+Each numbered subdirectory has a 128 × 128 greyscale heightmap,
+a full 1,024 × 1,024 terrain overview with the town in place, and a
+recipe. Higher ground is lighter in the heightmap. The terrain view
+uses each tile's overview colour. Local rivers, salt, roads and buildings
+are drawn over the relief. The game stores ordinary editable jigsaws.
+
+Choose a seed by the shape of a journey. For example, 810 has a deep
+southern gulf. Build the candidate separately with your local CHI data.
+
+```sh
+python3 tools/author.py recipe build --file work/antias-options/810/recipe.json --output work/antias-810 --check
+```
+
+Choose **My project** and open the new `source/` in the editor. Each atlas
+recipe has its own package ID. The standard game uses seed 3025. Supply
+one to eight different numbers from 0 through 2147483647, or use
+`--random` to record four new seeds. Regenerating produces a fresh
+project. Keep edits in the project you chose.
+
+These are starting points for a designer. The first shift and its
+approaches stay fixed. Check routes to any new locations on foot and
+in a mech. There may be isolated islands or long stretches of empty
+country. The generator places no extra settlements or missions.

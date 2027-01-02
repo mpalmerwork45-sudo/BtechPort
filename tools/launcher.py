@@ -19,7 +19,8 @@ from roster_editor import RosterEditor,configure_editor_style
 
 BELL_RUN='The Bell Run (campaign)'
 CINDER_LINE='The Cinder Line (chapter 1)'
-WINTER_QUARTERS='Winter Quarters (Antias, 3025)'
+WINTER_QUARTERS='Winter Quarters (The Long Walk)'
+PREVIOUS_ANTIAS='Winter Quarters (Antias, 3025)'
 PREVIOUS_YARD='Winter Quarters (Dry Creek, working yard)'
 PREVIOUS_DRY_CREEK='Winter Quarters (Dry Creek, revised)'
 PREVIOUS_WINTER='Winter Quarters (first shift, WIP)'
@@ -109,7 +110,8 @@ class Launcher:
         self.user_projects={};self.registry_error=None
         # Keep the previous edition available only where it already exists.
         # Choosing it must open the owner's exact project, including their edits.
-        for label,folder in ((PREVIOUS_YARD,'winter-quarters-yard'),
+        for label,folder in ((PREVIOUS_ANTIAS,'winter-quarters-antias'),
+                             (PREVIOUS_YARD,'winter-quarters-yard'),
                              (PREVIOUS_DRY_CREEK,'winter-quarters-dry-creek'),
                              (PREVIOUS_WINTER,'winter-quarters')):
             previous=self.state_dir/'campaigns'/folder/'source'
@@ -123,8 +125,8 @@ class Launcher:
         self.game.configure(values=(*GAMES,*self.user_projects))
 
     def describe(self):
-        if self.choice.get() in (PREVIOUS_WINTER,PREVIOUS_DRY_CREEK,PREVIOUS_YARD):
-            self.description.set('Your earlier first shift, with its own edits and saves. Choose Antias, 3025 for the illustrated opening.')
+        if self.choice.get() in (PREVIOUS_WINTER,PREVIOUS_DRY_CREEK,PREVIOUS_YARD,PREVIOUS_ANTIAS):
+            self.description.set('Your earlier first shift, with its own edits and saves. Choose The Long Walk for the latest version.')
         else:
             self.description.set(GAMES.get(self.choice.get(),'Imported CHI project with its own resources and save slots.'))
 

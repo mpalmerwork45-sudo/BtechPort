@@ -19,7 +19,9 @@ from campaign_limits import schema
 from campaign_routes import run_routes
 from editor_model import EditorError, ProjectDocument
 from town_layouts import layout_for
-from winter_maps import key
+from winter_atlas import atlas
+from winter_maps import ORIGIN, key, maps
+from world_review import Surface
 from winter_recipe import DEFAULT, RECIPE
 from winter_routes import ENTER, PIC, READ, here, pick, press, see
 from winter_story import HAWK
@@ -64,6 +66,71 @@ class FirstShift(unittest.TestCase):
         for name in ("orbit", "flats", "licence"):
             self.assertEqual(screens[key(name)], (320, 128))
             self.assertIn(f"examples/authoring/winter-quarters/{name}.png", self.evidence["inputs"])
+
+    def test_terrain_seeds_keep_the_job_and_both_approaches(self):
+        a = self.doc.adventure
+        # Omitting the optional field from a pre-terrain recipe is deterministic.
+        original = maps({"images": []})
+        for field in ("worlds", "jigsaws"):
+            self.assertEqual(original[field], a[field])
+        other = maps({"images": []}, terrain_seed=810)
+        self.assertNotEqual(other["worlds"], original["worlds"])
+        self.assertEqual(other["maps"], original["maps"])
+        self.assertGreater(len(original["jigsaws"]), 100)
+        for terrain in (original, other):
+            doc = self.doc.worker_copy()
+            doc.adventure.update(terrain)
+            planet = Surface(doc, key("antias"))
+            x, y = ORIGIN
+            for offset in (-1, 0):
+                self.assertRegex(planet.row(y + offset, x + 24, 1)[0], r"^wq:(salt|crust)-")
+            for offset in (63, 64):
+                self.assertEqual(planet.row(y + offset, x + 24, 1), [key("road-69")])
+
+    def test_native_banks_match_across_the_composed_world(self):
+        surface = Surface(self.doc, key("antias"))
+        # Each native family has 16 N/E/S/W connection masks. Check
+        # west and north once each, including both ends of each join.
+        bank = {t["id"]: t["graphic"] for t in self.doc.adventure["tiles"]
+                if t["sheet"] == "chi:land" and t["graphic"] < 64}
+        above = [-1] * 1024
+        breaks = []
+        for y in range(1024):
+            row = [bank.get(tile, -1) for tile in surface.row(y)]
+            for x, current in enumerate(row):
+                for adjacent, outgoing, incoming in ((row[x-1] if x else -1, 8, 2),
+                                                       (above[x], 1, 4)):
+                    same = current >= 0 and current // 16 == adjacent // 16
+                    if (bool(current >= 0 and current & outgoing) != same or
+                            bool(adjacent >= 0 and adjacent & incoming) != same):
+                        breaks.append((x, y, outgoing))
+            above = row
+        # The drawn deck covers five river edges on each side.
+        ox, oy = ORIGIN
+        self.assertEqual(breaks, [(ox + x, oy + y, 8)
+                                  for y in range(23, 28) for x in (23, 26)])
+
+    def test_atlas_recipe_is_independent(self):
+        folder = self.root / "atlas"
+        atlas([42], folder)
+        recipe = read_json(folder / "42/recipe.json")
+        check(recipe, RECIPE.schema)
+        self.assertEqual(recipe["terrain_seed"], 42)
+        self.assertNotEqual(recipe["package_id"], self.doc.manifest["package_id"])
+        self.assertTrue((folder / "atlas.png").is_file())
+        with self.assertRaises(FileExistsError):
+            atlas([810], folder)
+        with self.assertRaises(ValueError):
+            atlas([-1], folder / "bad")
+
+    def test_controls_stay_out_of_the_fiction(self):
+        # Flag explicit directions to operate the interface. The physical
+        # keys to the Hawk are a perfectly reasonable subject of conversation.
+        for field in ("events", "objectives", "contracts"):
+            for record in self.doc.adventure[field]:
+                self.assertNotRegex(json.dumps(record).lower(),
+                    r"\b(press|hit|tap|use) (the )?(space(bar)?|enter|esc|arrow|keypad|keys?)\b"
+                    r"|\b(select|choose|click|hit) yes\b|objective journal")
 
     def test_caption_bounds_and_optional_skip(self):
         draft = self.doc.worker_copy()

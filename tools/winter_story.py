@@ -12,6 +12,7 @@ NOTES = {
     "first-steps": "Landmarks, directions and how to find them again.",
     "clinic-door": "Return to the same desk before or after delivering the Hawk.",
     "clinic": "Mara needs a signature. Collecting the chit opens Recovery.",
+    "desk": "Mara waits for questions after the nurse stamps the chit.",
     "recovery": "Check the chit, resume a job or reprint an existing receipt.",
     "offer": "Review the ticket or take the truck to the salt camp.",
     "camera": "Bryan teaches the camera comparison used later on Leden.",
@@ -88,21 +89,25 @@ def story(p):
     ):
         node(name, "picture", image=key(name), heading=f"{place:<17}{detail:>21}", text=text,
              next=key(target), cancel=key("summer"))
-    say("summer", "A ratchet slips. You catch it. Bryan Sayer peers down from the gantry. "
+    say("summer", "A ratchet slips. You catch it. Bryan Sayer squints at the date on your new licence. "
         '"Renn, can you walk a Shadow Hawk?" "Yes, sir." "Good. I\'ve got one out on the salt that can\'t."', "chit")
     say("chit", '"Five hundred C-bills to pilot it home. My apprentice Mara cut her hand on its foot. Take this accident chit to the infirmary. I need it stamped before I can give you the keys." He trades you the form for his ratchet.', "first-steps")
-    say("first-steps", "Use the arrows to walk left past the two fuel tanks. Go up the lane beside Shed 03, then left to the red cross. Choose Yes to enter. Use arrows and Enter to choose. Outdoors, press Space for the map or Objective journal.", art="form")
+    say("first-steps", 'Bryan draws a crooked line on the back of the chit. "West past those two fuel tanks. North up the lane beside Shed 03, then west to the red cross. Bring it back to me at Recovery, Shed 01."', art="form")
     test("clinic-door", "paid", "better", "check-chit")
     test("check-chit", "chit", "signed", "clinic")
-    ask("clinic", 'The nurse takes the chit. "Mara, which hand did you sign this with?" "The good one." "That\'s a relief. I was going to send you back to the college."',
+    clinic_options = (
         ("Ask about the hand", "hand"), ("Ask about the job", "splinter"),
-        ("Take the stamped chit", "file"), ("Leave", "end"), art="mara")
-    say("hand", '"Sliced it on a steel shaving. Tell Bryan I get his job if he does it too." Mara holds the paper down with her elbow.', "clinic", "mara")
-    say("splinter", '"They say the ankle motor went. Funny, isn\'t it? All those lovely fat gears, and what came off the thing was flat as a ruler."', "clinic", "mara")
+        ("Take the stamped chit", "file"), ("Leave", "end"))
+    ask("clinic", 'The nurse takes the chit. "Mara, which hand did you sign this with?" "The good one." "That\'s a relief. I was going to send you back to the college."',
+        *clinic_options, art="mara")
+    ask("desk", 'The nurse slides the stamped chit across the desk. Mara has an elbow on it. "Anything else?"',
+        *clinic_options, art="mara")
+    say("hand", '"Sliced it on a steel shaving. Tell Bryan I get his job if he does it too." Mara flexes her fingers.', "desk", "mara")
+    say("splinter", '"They say the ankle motor went. Funny, isn\'t it? All those lovely fat gears, and what came off the thing was flat as a ruler."', "desk", "mara")
     mark("file", "chit", "filed")
     task("filed", "errand", "start-work")
     task("start-work", "sign-on", "signed", "active")
-    say("signed", '"She\'ll mend. The pencil\'s a write-off." Go right, then down to the main road. Follow it right to Shed 01 by the lone tank. Walk up to the striped entrance. Bryan waits there at Recovery.', art="mara")
+    say("signed", '"She\'ll mend," the nurse says. "The pencil\'s a write-off." Mara points east. "Back down to the main road, then east past the crossroads. Shed 01, by the lone tank. Bryan\'s at the striped door."', art="mara")
     say("better", 'Mara has learned to write with either hand. "Twice the chance of getting paid," she says. "Any news on that foot?"', art="mara")
 
     test("recovery", "paid", "office", "in-custody")
@@ -151,8 +156,8 @@ def story(p):
     on_road("fork-rules", "fork-test")
     test("fork-test", "split", "tractor", "check-brace")
     test("check-brace", "braced", "end", "fork")
-    ask("fork", "A stack of timber lies by the fork. The bridge straight south has a raised joint. The longer haul road loops east and rejoins below the water.",
-        ("Brace the foot", "lash"), ("Take my chances", "end"), ("Call the tractor", "tow"))
+    ask("fork", "Two sleepers might brace the split. The bridge due south has a raised joint. East at the fork, the longer haul road skirts the creek.",
+        ("Brace the foot", "lash"), ("Leave the timber", "end"), ("Call the tractor", "tow"))
     mark("lash", "braced", "timber")
     say("timber", "You lash two short sleepers across the split. A ridiculous boot. It takes the weight.")
     on_road("lip-rules", "check-lip")
@@ -219,7 +224,7 @@ def story(p):
                  "Repatriation 4%  -20", f"New damage       {'-35' if plate else '  0'}",
                  "--------------------", f"Paid             {480-plate}", "C-bills     O. Pike"]
         say("print-"+wage, "".join(text.ljust(25) for text in lines).rstrip(), "office")
-    ask("office", 'Pike hands you the counterfoil. "Teo Costa is in the night mess. South of here. Go round the fourth shed to the light."',
+    ask("office", 'You fold the slip around your college bill. Enough for the first instalment, with a little to spare. "Looking for Teo Costa?" Pike nods south. "Night mess. Follow the light round Shed 04."',
         ("Why four per cent?", "levy"), ("Read the pay slip", "print"),
         ("Ask about the test", "teo"), ("Talk to Bryan", "recall"), ("Go outside", "end"))
     say("levy", '"Somebody carries you off in a crate, that fund buys you back." Pike folds the ledger shut. "It was here before I was."', "office")
@@ -237,7 +242,7 @@ def story(p):
     test("mess-door", "paid", "mess-check", "dinner")
     say("dinner", "A shot from up at Limekiln rattles the cutlery. A sergeant catches a salt cellar in mid-air without looking up from his napkin.", art="teo")
     test("mess-check", "ticket", "holder", "mess", "paid", "contract")
-    ask("mess", 'Teo Costa is drawing a battle on a napkin. "See this stain? That\'s where the Colonel got me. Want a Saturday test ticket? One hundred. You can pick a heavy."',
+    ask("mess", 'Teo Costa draws a battle on a napkin. "That stain? Where the Colonel got me. Range is shut today. A hundred C-bills buys you a turn in a heavy BattleMech on Saturday."',
         ("Buy ticket for 100", "buy"), ("Ask about the Colonel", "vondra"),
         ("Keep my money", "end"), art="teo")
     say("vondra", '"Vondra eats with the night shift. He fixed our clock last week." Teo looks at the clock. "I think it\'s last week."', "mess", "teo")
@@ -277,8 +282,8 @@ def story(p):
                        ("towed", "Tractor called"), ("detour", "Used haul road"),
                        ("gate", "Came through north gate"), ("paid", "First payday")]],
         objectives=[
-            job("errand", "Mara's accident chit", "Take the form to the infirmary. Go left past two tanks, up beside Shed 03 and left to the red cross. Take the stamped chit to Recovery in Shed 01.", "active"),
-            job("sign-on", "Report to Bryan", "Bring the stamped chit to Recovery, Shed 01 by the lone tank. Follow the main road east, then go up to the striped entrance. Take the truck to the salt camp."),
+            job("errand", "Mara's accident chit", "Infirmary, west of Shed 03. West past both tanks, north up the lane, then west to the red cross. Take the stamped chit to Bryan at Recovery in Shed 01.", "active"),
+            job("sign-on", "Report to Bryan", "Bring the stamped chit to Recovery, Shed 01 by the lone tank. Follow the main road east, then north to the striped entrance. Take the truck to the salt camp."),
             job("delivery", "The Long Walk", "Go south. Brace the left foot or take the east loop. Return through the north gate to Recovery, striped sill by the lone tank."),
             job("sound-work", "Sole intact", "500 less 20 repatriation. Net 480 C-bills. Ask Teo in the mess south of Recovery about a test ticket."),
             job("charge-work", "New plate", "500 less 20 repatriation and 35 damage. Net 445 C-bills. Ask Teo in the mess south of Recovery about a test ticket."),

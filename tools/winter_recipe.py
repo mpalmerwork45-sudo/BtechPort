@@ -14,7 +14,7 @@ FIELDS = dict(
     title=dict(type="string", minLength=1, maxLength=80),
     starting_credits=integer(0, 100000),
 )
-SCHEMA = obj(FIELDS, FIELDS)
+SCHEMA = obj(dict(FIELDS, terrain_seed=integer(0, 2147483647)), FIELDS)
 
 CREDITS = """# Winter Quarters
 
@@ -23,7 +23,7 @@ playtests developed with AI assistance. The title, three panoramas, accident chi
 and four portraits were painted with OpenAI imagegen and converted
 to native size. See art-prompts.json
 in examples/authoring/winter-quarters for the prompts and conversion.
-Original tractor, bridge and gate pixel drawings are built from winter_span.py.
+Original tractor, bridge and gate pixel drawings are built from winter_span.py. Salt terrain is drawn by winter_country.py.
 
 The independent GPL-3.0-only engine builds on work acknowledged in the
 BtechPort README, including UnBattletech. No original game source code
@@ -45,12 +45,12 @@ def prepare(content):
 
 RECIPE = CampaignRecipe(
     DEFAULT, SCHEMA, (ROOT / "examples/authoring/units/shadow-hawk.json",),
-    (), ("winter_maps.py", "winter_span.py", "winter_story.py", "winter_routes.py", "winter_recipe.py"),
+    (), ("winter_maps.py", "winter_country.py", "winter_span.py", "winter_story.py", "winter_routes.py", "winter_recipe.py"),
     CREDITS, key, plan, story, maps, NOTES, prepare,
     inputs=tuple(INPUTS / f for f in ("opening.png", "orbit.png", "flats.png",
                                      "licence.png", "form.png", "mara.png", "bryan.png",
                                      "pike.png", "teo.png", "art-prompts.json")),
-    launcher_folder="winter-quarters-antias",
+    launcher_folder="winter-quarters-salt", map_options=("terrain_seed",),
 )
 
 

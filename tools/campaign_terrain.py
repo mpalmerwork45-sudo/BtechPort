@@ -91,6 +91,7 @@ def brushes(art, key, prefix, sign_name, sign):
 
     return SimpleNamespace(
         tiles=tiles,
+        grass=grass,
         water=water,
         stone=stone,
         trees=trees,

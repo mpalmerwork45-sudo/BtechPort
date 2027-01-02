@@ -5,6 +5,7 @@ from art_editing import import_image
 from campaign_terrain import brushes
 from landmark_art import draw_art
 from winter_span import gate_post, span, tractor
+from winter_country import country
 
 ROOT = Path(__file__).resolve().parents[1]
 INPUTS = ROOT / "examples/authoring/winter-quarters"
@@ -39,7 +40,7 @@ TIMBER = [
 ]
 
 
-def maps(art):
+def maps(art, *, terrain_seed=3025):
     for name, label in (("opening", "Winter Quarters"), ("orbit", "Antias from orbit"),
                         ("flats", "The repair yards"), ("licence", "First day at the gate"),
                         ("form", "Accident chit"), ("mara", "Mara signs the chit"),
@@ -97,8 +98,7 @@ def maps(art):
     def row(x, y, *indices):
         grid[y][x:x+len(indices)] = [land(idx) for idx in indices]
 
-    # Overlap smaller stands along the margins. Recompute the shore and
-    # canopy masks across the union so coves and clearings have no seams.
+    # The final edge masks are resolved across the town border in country().
     for bank, x, y, rx, ry in (
         (b.trees, 5, 9, 4, 7), (b.stone, 15, 5, 6, 3),
         (b.stone, 32, 6, 6, 3), (b.trees, 42, 14, 4, 6),
@@ -116,14 +116,6 @@ def maps(art):
         (b.stone, 36, 8, 4, 2), (b.stone, 17, 7, 2, 3),
     ):
         b.grove(grid, bank, x, y, rx, ry)
-    for bank in (b.water, b.trees, b.stone):
-        cells = {(x, y) for y, line in enumerate(grid) for x, cell in enumerate(line)
-                 if cell in bank}
-        for x, y in cells:
-            mask = sum(1 << bit for bit, neighbour in enumerate(
-                ((x, y-1), (x+1, y), (x, y+1), (x-1, y))) if neighbour in cells)
-            grid[y][x] = bank[mask]
-
     b.vertical(grid, 24, 4, 61)
     b.horizontal(grid, 17, 24, 34)
     b.horizontal(grid, 30, 24, 34)
@@ -218,19 +210,8 @@ def maps(art):
     ]
     yard = dict(id=key("dry-creek"), name="Dry Creek", origin=list(ORIGIN),
                 rows=grid, entrances=doors, overlays=[])
-    # Only the approach is populated in WQ01. Keep continuous countryside
-    # behind the town, including when the author moves it to another sector.
-    pieces = []
-    for i, bank in enumerate((None, b.trees, b.stone, b.water)):
-        cells = b.field(8, 8, i)
-        if bank:
-            b.grove(cells, bank, 4, 4, 2, 2)
-        pieces.append(dict(id=key(f"block-{i}"), name=("Plain", "Creek", "Ridge", "Pool")[i], rows=cells))
-    landscape = [[pieces[(x*37 + y*13 + (x*y)%43) % 4 if (x+y)%3 else 0]["id"]
-                  for x in range(128)] for y in range(128)]
-    for y in range(ORIGIN[1]//8 - 1, (ORIGIN[1]+64)//8 + 1):
-        for x in range(ORIGIN[0]//8 - 1, (ORIGIN[0]+48)//8 + 1):
-            landscape[y][x] = pieces[0]["id"]
+    # Match the local rock, water and forest edges to the regional terrain.
+    landscape, pieces = country(b, key, grid, ORIGIN, paint, terrain_seed)
     world = dict(id=key("antias"), name="Antias", pieces=landscape, patches=[], cities=[yard["id"]])
 
     def area(name, title, rect, event):

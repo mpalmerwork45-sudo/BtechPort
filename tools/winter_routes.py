@@ -72,7 +72,7 @@ def plan(p):
                   pick("A left sole plate"), READ, pick("Start the Shadow Hawk"), READ,
                   here(*TRUCK), see(owned_mechs=1, credits=base), PIC, press("down", 8),
                   see(event=key("fork")), PIC], "desk")
-    save("lip", [pick("Take my chances"), press("down", 10), see(event=key("lip")), READ,
+    save("lip", [pick("Leave the timber"), press("down", 10), see(event=key("lip")), READ,
                  here(24, 20), PIC, press("down", 8), see(event=key("risk"))], "fork")
     # Capture both bearings and the approach to Recovery without a pathfinder.
     # Turning back onto the joint after a safe crossing must not bill us again.
@@ -99,8 +99,13 @@ def plan(p):
     case("tow", "Recover by tractor", "fork", "fork",
          [pick("Call the tractor"), READ, *visit("shop"), pick("Hand over the keys"),
           *receipt(False), see(variable=key("towed"), value=1), *recall("tow")])
-    case("haul", "Walk the eastern haul road", "fork", "fork",
-         [pick("Take my chances"), press("down", 4), press("right", 20), here(34, 17), PIC,
+    # Walk the borrowed Hawk beyond the northern edge, then double back
+    # to the same choice. Leaving the timber does not commit to the bridge.
+    case("haul", "Cross the salt pan and take the eastern haul road", "fork", "fork",
+         [pick("Leave the timber"), press("up", 12), here(24, 9), PIC,
+          press("up", 22), here(24, -2), PIC, press("up", 16), here(24, -10), PIC,
+          press("down", 40), here(24, 10), PIC, press("down", 10), see(event=key("fork")),
+          pick("Leave the timber"), press("down", 4), press("right", 20), here(34, 17), PIC,
           press("down", 14), see(event=key("oreg")), READ, here(34, 24), PIC,
           press("down", 12), press("left", 20), here(24, 30), *back_to_shop(10),
           pick("Hand over the keys"), *receipt(False), see(variable=key("detour"), value=1),
@@ -135,8 +140,12 @@ def plan(p):
          [pick("Ride out with Bryan"), READ, pick("Stay at the camp"), READ,
           *visit("camp"), READ, pick("Truck back to town"), *visit("shop"),
           pick("Ride out with Bryan"), READ, see(event=key("inspect"), owned_mechs=0)])
-    case("yard", "Visit the sheds and the north gate", "street", "clock",
-         [*visit("three"), see(event=key("clock")), READ,
+    # Cross the southern map boundary on foot and follow the lane back.
+    case("yard", "Visit the pumps, sheds and north gate", "street", "clock",
+         [press("right", 8), press("down", 32), here(24, 62), PIC,
+          press("down", 10), here(24, 67), PIC, press("down", 8), here(24, 71), PIC,
+          press("left", 10), here(19, 71), PIC, press("right", 10), press("up", 50),
+          here(24, 46), PIC, *visit("three"), see(event=key("clock")), READ,
           *visit("two"), see(event=key("stores")), READ,
           *visit("pump"), see(event=key("fuel")), READ,
           *visit("gate"), see(event=key("gate-post")), READ])
@@ -144,7 +153,8 @@ def plan(p):
          [press("right", 18), here(29, 46), PIC, press("up", 6), see(phase="entry"),
           press("cancel"), see(phase="exploration", credits=base), PIC, press("down", 4),
           *visit("shop"), see(event=key("missing")), READ, *visit("mess"), READ,
-          *visit("clinic"), pick("Ask about the hand"), READ, pick("Ask about the job"), READ,
+          *visit("clinic"), pick("Ask about the hand"), READ, see(event=key("desk")), PIC,
+          pick("Ask about the job"), READ, see(event=key("desk")),
           pick("Leave"), *visit("clinic"), pick("Take the stamped chit"), READ,
           *visit("clinic"), see(event=key("signed"), credits=base), READ])
     # Actual menu and movement keys, with no route planner. Cross both

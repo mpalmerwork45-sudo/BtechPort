@@ -42,6 +42,8 @@ class CampaignRecipe:
     # A revised edition can start alongside an earlier personal project.
     # The package identity and content-specific save paths remain independent.
     launcher_folder: str = ""
+    # Only forward recipe fields explicitly supported by this map builder.
+    map_options: tuple = ()
 
     def write_notes(self, doc):
         ledger = json.loads(doc.metadata["LIBRARY-SOURCES.json"])
@@ -69,7 +71,7 @@ class CampaignRecipe:
         import_units(doc, [read_json(path) for path in self.units], validate=False)
         art = copy.deepcopy(doc.art)
         a = self.story(params)
-        a.update(self.maps(art))
+        a.update(self.maps(art, **{k: params[k] for k in self.map_options if k in params}))
         content = copy.deepcopy(doc.content)
         if self.prepare:
             self.prepare(content)
