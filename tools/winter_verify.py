@@ -1,4 +1,4 @@
-"""Build The Long Walk, compare saves and walk the first corner in winter."""
+"""Build Winter Quarters and verify its playable routes on both planets."""
 
 import argparse
 import copy
@@ -10,60 +10,134 @@ from authoring_contract import read_json
 from authoring_scenarios import run as scenario
 from bell_verify import compare_sdl, compare_windows
 from campaign_demo import run
+from campaign_source import build as compile_source
 from cinder_verify import budget
 from editor_model import ProjectDocument, encoded
-from landmark_art import draw_art
-from town_layouts import change_layout, layout_for
+from town_layouts import change_layout
 from winter_maps import key
 from winter_recipe import DEFAULT
-from winter_routes import PIC, see, turn_to_clinic
+from winter_routes import PIC, READ, see, pick, press, turn_to_clinic
 
 
 def winter_street(doc):
-    """Change only a disposable document. No winter passage in the public package."""
-    data = copy.deepcopy(doc.adventure)
-    art = copy.deepcopy(doc.art)
-    home = data["worlds"][0]
-    other = key("leden")
-    variant = key("old-yard")
-    # Only one jigsaw beyond the yard for now. Use full-size planets so the
-    # test will catch a discovery limit or sector collision at the outset.
-    snow = key("drift")
-    rows = ["7777f77777777777", "7fffffff777ff777", "7777777777777777",
-            "7777777777ff7777", "77777777777777f7", "7777fff777777777",
-            "7777777777777777", "7777788777777777"] * 2
-    data["tiles"].append(dict(id=snow, sheet="package:art", mini_color=7,
-                              graphic=draw_art(art, "Drift", rows, prefix="wq")[0][0],
-                              terrain="clear"))
-    data["jigsaws"].append(dict(id=key("snow"), name="Snow",
-                                 rows=[[snow] * 8 for _ in range(8)]))
-    data["worlds"].append(dict(id=other, name="Leden", cities=[], patches=[],
-                               pieces=[[key("snow")] * len(row) for row in home["pieces"]]))
-    doc.replace_art(art, data)
-    change_layout(doc, variant, source_id=key("dry-creek"), name="Old workshops",
-                  world=other, at=[704, 688], tiles={key(f"grass-{n}"): snow for n in range(4)})
-    data = copy.deepcopy(doc.adventure)
-    local = data["maps"][-1]
-    door = next(row["entrance"] for row in layout_for(doc, variant)["anchors"]
-                if row["source"] == key("clinic"))
-    # Door positions are shared, but staff and events must be local.
-    local["entrances"] = [d for d in local["entrances"] if d["id"] == door]
-    local["entrances"][0].update(name="aid station", event=key("winter-call"))
-    data["events"].append(dict(id=key("winter-call"), op="say", portrait="none",
-                               text="An old fitter reaches for the badge on the desk.",
-                               next=key("end")))
-    data["start"].update(map=variant, event=key("end"))
+    """Isolate the camera on the real released street without changing the package."""
+    data=copy.deepcopy(doc.adventure)
+    data["start"].update(map=key("post-yard"),event=key("end"))
     doc.replace_adventure(data)
-    change_layout(doc, variant)  # A refresh must preserve the local doorway.
+    change_layout(doc,key("post-yard"))
     return doc
+
+
+def planetary_overviews(document, output):
+    """Render the composed maps with the discovery-map colours and check the coast."""
+    from PIL import Image, ImageDraw
+    from art_editing import DEFAULT_COLORS
+    from world_review import Surface
+
+    tiles = {tile["id"]: tile for tile in document.adventure["tiles"]}
+    colours = {name: tile["mini_color"] for name, tile in tiles.items()}
+    # A snowy cliff and a frozen inlet used to share the same overhead ink.
+    # Test all joining masks, including the centre of a large terrain patch.
+    for mask in range(16):
+        ids = [key(f"{kind}-{mask}") for kind in ("lead", "scree", "scarp")]
+        assert len({colours[tile] for tile in ids}) == 3
+    palette = bytes.fromhex("".join(DEFAULT_COLORS))
+    sheet = Image.new("RGB", (1024, 544), "#101726")
+    draw = ImageDraw.Draw(sheet)
+    for index, name in enumerate(("antias", "leden")):
+        planet = Surface(document, key(name))
+        assert (planet.width, planet.height) == (1024, 1024)
+        pixels = bytearray()
+        for y in range(planet.height):
+            row = planet.row(y)
+            rim = row if y in (0, planet.height - 1) else (row[0], row[-1])
+            assert all(tiles[tile]["terrain"] == "water" for tile in rim), (name, y)
+            pixels.extend(colours[tile] for tile in row)
+        image = Image.frombytes("P", (planet.width, planet.height), bytes(pixels))
+        image.putpalette(palette)
+        image.save(output / f"{name}-overhead.png")
+        sheet.paste(image.resize((512, 512), Image.Resampling.NEAREST).convert("RGB"),
+                    (index * 512, 32))
+        draw.text((index * 512 + 12, 9), name.upper(), fill="white")
+    sheet.save(output / "two-planets.png")
 
 
 def trial(output, runner, settings):
     doc = winter_street(ProjectDocument(output / "game", binary("btp-project")))
     steps = [see(world=key("leden"), phase="exploration"), PIC, *turn_to_clinic(),
              see(event=key("winter-call"), variable=key("chit"), value=0), PIC]
-    return scenario(doc, dict(format="btp-author-scenario-v1", steps=steps),
-                    output / "private-street", runner, settings)
+    winter=scenario(doc,dict(format="btp-author-scenario-v1",steps=steps),
+                    output/"winter-approach",runner,settings)
+    if winter["status"]!="passed":
+        return winter
+    # Match the same half-tile camera at the approach, bend, turn and sill
+    # from a real new summer game. Preserve both sets of native 320x200 frames.
+    summer=ProjectDocument(output/"game",doc.validator)
+    walk=[press("accept"),press("accept"),pick("New game"),press("cancel"),READ,PIC,
+          *turn_to_clinic(),see(event=key("clinic")),PIC]
+    result=scenario(summer,dict(format="btp-author-scenario-v1",steps=walk),output/"summer-approach",runner,settings)
+    if result["status"]=="passed":
+        import json
+        from PIL import Image
+        from winter_maps import ORIGIN
+        from winter_leden import ORIGIN as ICE
+        summer_paths=sorted((output/"summer-approach").glob("step-*.ppm"))
+        winter_paths=sorted((output/"winter-approach").glob("step-*.ppm"))
+        assert len(summer_paths)==len(winter_paths)==5
+        sheet=Image.new("RGB",(640,1000))
+        for column,(folder,paths,offset) in enumerate((("summer-approach",summer_paths,ORIGIN),
+                                                      ("winter-approach",winter_paths,ICE))):
+            records=[json.loads(line) for line in (output/folder/"steps.jsonl").read_text().splitlines()]
+            states={r["step"]:r["state"] for r in records if "step" in r}
+            locations=[]
+            for i,path in enumerate(paths):
+                state=states[int(path.stem.split("-")[1])]
+                locations.append(tuple(v-2*o for v,o in zip(state["world_at"],offset)))
+                with Image.open(path) as image:
+                    sheet.paste(image,(320*column,200*i))
+            # These are local half-tiles. The entry prompt interrupts the
+            # fourth left step a half-tile before the marked clinic threshold.
+            assert locations == [(40, 92), (26, 92), (26, 82), (23, 82), (23, 82)]
+        sheet.save(output/"paired-streets.png")
+    return result
+
+
+def linked_edit(output,validator):
+    """Save and rebuild a linked street edit, undo both steps, then walk both original routes."""
+    from authoring_service import revision
+    folder=output/"layout-edit"
+    doc=ProjectDocument(output/"source",validator)
+    folder.mkdir()
+    # Use the normal source editor. Keep the verified source pristine while this
+    # private copy exercises durable Save, cross-session refresh and Undo.
+    import shutil
+    shutil.copytree(doc.root,folder/"source")
+    doc=ProjectDocument(folder/"source",validator)
+    baseline=doc.files();old=revision(doc)
+    town=key("post-yard")
+    data=copy.deepcopy(doc.adventure)
+    home=next(m for m in data["maps"] if m["id"]==key("dry-creek"))
+    winter=lambda:next(m for m in doc.adventure["maps"] if m["id"]==town)
+    prior=copy.deepcopy(winter())
+    x,y=18,44
+    assert home["rows"][y][x].startswith(key("grass-"))
+    home["rows"][y][x]=key("grass-2") if home["rows"][y][x]!=key("grass-2") else key("grass-1")
+    doc.replace_adventure(data)
+    assert winter()==prior
+    change_layout(doc,town)
+    assert winter()["rows"][y][x]!=prior["rows"][y][x]
+    assert all(winter()[k]==prior[k] for k in ("overlays","entrances","origin"))
+    doc.save()
+    edited=ProjectDocument(folder/"source",validator)
+    assert edited.adventure==doc.adventure and revision(edited)!=old
+    first=compile_source(edited,folder/"changed")
+    doc.undo();doc.undo();doc.save()
+    restored=ProjectDocument(folder/"source",validator)
+    assert restored.files()==baseline and revision(restored)==old
+    final=compile_source(restored,folder/"restored")
+    assert final["fingerprint"]==read_json(output/"build-report.json")["package_fingerprint"]
+    assert first["fingerprint"]!=final["fingerprint"]
+    (folder/"report.json").write_bytes(encoded(dict(status="passed",changed=first["fingerprint"],restored=final["fingerprint"])))
 
 
 def shoreline(output, settings, windows=False):
@@ -80,7 +154,8 @@ def shoreline(output, settings, windows=False):
     env.pop("WAYLAND_DISPLAY", None)
     subprocess.run(command, cwd=folder, env=env, check=True, timeout=60)
     if windows:
-        assert (folder / "water-warning.btp").read_bytes() == (output / "shore-linux/water-warning.btp").read_bytes()
+        for name in ("water-warning","field-equipment","shed-damage","leden-water"):
+            assert (folder/f"{name}.btp").read_bytes()==(output/"shore-linux"/f"{name}.btp").read_bytes()
 
 
 def main():
@@ -116,10 +191,14 @@ def main():
     # independently of whether the current shift passed its acceptance run.
     costs = budget(source, read_json(ROOT / "docs/winter-quarters-budget.json"))
     (output / "projected-budget.json").write_bytes(encoded(costs))
+    if costs["status"]!="passed":
+        raise SystemExit(f"Projected costs exceed the campaign allowance. See {output}/projected-budget.json")
+    planetary_overviews(source, output)
     proof = trial(output, runner, settings)
     if proof["status"] != "passed":
         raise SystemExit(f"Winter street failed. See {proof['report']}")
-    print("Winter turn and independent doorway passed", flush=True)
+    linked_edit(output,validator)
+    print("Paired street approaches, local entrances and a saved city refresh/undo passed", flush=True)
     if args.shoreline:
         shoreline(output, settings)
         if args.windows:

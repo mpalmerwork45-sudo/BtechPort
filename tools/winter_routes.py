@@ -1,4 +1,4 @@
-"""Ordinary player inputs for The Long Walk and every first-shift invoice."""
+"""Ordinary player inputs for the first shift, the pipe road and the postal reel."""
 
 from campaign_routes import FORMAT
 from winter_maps import key, ORIGIN, START, TRUCK
@@ -30,10 +30,100 @@ def visit(name):
 
 
 def turn_to_clinic():
-    # The first turn is a landmark. Replay these exact keys again on the
-    # private winter street without consulting its door IDs or map overlay.
+    # Follow the first corner on either planet with the same movement keys.
     return [press("left", 14), PIC, press("up", 10), PIC, press("left", 4),
             see(phase="entry"), PIC, ENTER]
+
+
+def overhead():
+    return [press("menu"), press("up"), press("accept"), PIC, press("cancel")]
+
+
+def postal_routes(base, save, case):
+    # Locations are whole tiles from the winter yard. Assertions use the
+    # player's actual planetary position, including beyond city boundaries.
+    def leden(x, y):
+        return see(world=key("leden"), world_at=[(704+x)*2, (688+y)*2], phase="exploration")
+
+    def door(event, distance=6):
+        return [press("up", distance), see(phase="entry"), PIC, ENTER, see(event=key(event)), PIC]
+
+    def bearings(x, y):
+        return [leden(x, y), PIC]
+
+    def sit(invitation="survey-offer"):
+        return [pick("Try the survey trainer"), see(event=key(invitation)), PIC,
+                pick("Sit at the viewer"), see(event=key("post-revisit" if invitation=="survey-repeat" else "post-arrival")), PIC, READ, leden(*START)]
+
+    back_lane = [press("left", 10), *door("viewer-desk")]
+    yard_to_desk = [press("right", 8), press("down", 20), *back_lane]
+    road_to_desk = [press("up", 22), *bearings(24, 56), *back_lane]
+    high_road = [press("right", 8), press("down", 42), *bearings(24, 67),
+                 press("right", 40), *bearings(44, 67)]
+    copy_wind = [pick("Copy the wind reading"), see(event=key("west-wind")), PIC, READ,
+                 see(variable=key("wind-reading"), value=1)]
+    file_card = [pick("File the route card"), see(event=key("filed-card"),
+                 objective=key("postal-run"), status="complete"), PIC, READ]
+    stop_reel = [pick("Stop the reel"), see(event=key("off-reel")), READ, here(19, 54),
+                 see(credits=base, deductions=0, earnings=0, owned_mechs=0)]
+
+    save("post-yard", [press("right", 8), press("down", 20), press("left", 10),
+         *door("stores"), pick("Try the survey trainer"), pick("Leave the reel"),
+         see(event=key("stores"), objective=key("postal-run"), status="inactive"),
+         *sit(), see(objective=key("postal-run"), status="active", credits=base),
+         *overhead()], "street")
+    save("postmark", [*high_road, press("right", 26), *bearings(57, 67),  # snow fences
+         press("right", 22), *bearings(68, 67), *overhead(),              # rail signal
+         press("right", 120), *bearings(128, 67), press("right", 16), *bearings(136, 67),
+         *door("post-office"), pick("Ask for the postmark"), see(event=key("stamp-first")),
+         PIC, READ, see(variable=key("postmark"), value=1)], "post-yard")
+    save("wind-post", [press("down", 5), press("right", 12), *bearings(142, 67),
+         press("down", 48), *bearings(142, 91), press("left", 108), *bearings(88, 91),
+         *door("wind-hut"), *copy_wind, *overhead(),
+         see(world=key("leden"), discovered=dict(world=key("leden"), at=[704+88, 688+88], seen=1),
+             credits=base, objective=key("postal-run"), status="active")], "postmark")
+
+    case("mail-return", "File the saved reading and revisit the finished reel", "wind-post", "filed-card",
+         [press("down", 5), press("left", 88), *bearings(44, 91), press("up", 48),
+          *bearings(44, 67), press("left", 40), *bearings(24, 67), *road_to_desk,
+          *file_card, *stop_reel, *door("stores", 2), *sit("survey-repeat"), *yard_to_desk,
+          pick("File the route card"), see(event=key("file-copy")), PIC, READ, *stop_reel,
+          see(objective=key("postal-run"), status="complete", variable=key("chit"), value=0,
+              contract=key("loan"), contract_status="offered")])
+    case("mail-low-first", "Read the mast first and walk the high road home", "post-yard", "stamp-weather",
+         [*high_road, press("down", 48), *bearings(44, 91), press("right", 88),
+          *bearings(88, 91), *door("wind-hut"), pick("Find the post office"), READ, *copy_wind,
+          press("down", 5), press("right", 108), *bearings(142, 91), press("up", 48),
+          *bearings(142, 67), press("left", 12), *door("post-office"),
+          pick("Ask for the postmark"), see(event=key("stamp-weather")), PIC, READ,
+          press("down", 5), press("left", 136), *bearings(68, 67),
+          press("left", 88), *bearings(24, 67), *road_to_desk, *file_card, *stop_reel])
+    case("mail-early", "Return with one entry and resume the reel", "postmark", "need-wind",
+         [press("down", 5), press("left", 224), *bearings(24, 67), *road_to_desk,
+          pick("File the route card"), see(event=key("need-wind")), PIC, READ, *stop_reel,
+          *door("stores", 2), *sit(), see(variable=key("postmark"), value=1),
+          see(variable=key("wind-reading"), value=0, objective=key("postal-run"), status="active")])
+    case("mail-aid", "Take the infirmary corner and stop an empty reel", "post-yard", "winter-call",
+         [*turn_to_clinic(), see(event=key("winter-call"), variable=key("chit"), value=0), PIC, READ,
+          press("right", 3), press("down", 10), press("right", 22), *bearings(24, 46),
+          press("down", 20), *back_lane, pick("File the route card"), see(event=key("need-postmark")),
+          READ, pick("Read the bearings"), PIC, READ, *stop_reel])
+    # A hidden corner of the current sector becomes charted only on issuing
+    # the physical Mapper. Keep the map on Leden and on Antias independent.
+    case("mapper", "Earn the college Mapper and survey an Antias sector", "wind-post", "mapper-packed",
+         [press("down",5),press("left",88),press("up",48),press("left",40),*road_to_desk,
+          *file_card,*stop_reel,*door("stores",2),
+          see(discovered=dict(world=key("antias"),at=[450,570],seen=0)),
+          pick("Ask about the Mapper"),see(event=key("mapper-packed"),credits=base,
+              discovered=dict(world=key("antias"),at=[450,570],seen=1)), PIC,READ,
+          pick("Ask about the Mapper"),see(event=key("mapper-owned"),credits=base),READ,
+          pick("Leave him to it"),*overhead()])
+    case("mail-loan", "Bring back Recovery's loan before using the trainer", "keys", "survey-keys",
+         [pick("Keep the keys for now"), *visit("two"), pick("Try the survey trainer"),
+          see(event=key("survey-keys"), world=key("antias"), credits=base,
+              contract=key("loan"), contract_status="active", owned_mechs=1,
+              objective=key("postal-run"), status="inactive"), PIC, READ,
+          pick("Leave him to it"), *visit("shop"), see(event=key("hand-in"))])
 
 
 def plan(p):
@@ -62,10 +152,18 @@ def plan(p):
         return [pick("Talk to Bryan"), see(event=key("remember-"+other)), PIC,
                 READ, see(event=key("office"))]
 
-    opening = [PIC]
-    for page in ("orbit", "flats", "licence", "summer", "chit", "first-steps"):
+    save("maker", [see(event=key("maker")), PIC])
+    opening = [press("accept"), see(event=key("opening")), PIC,
+               press("accept"), see(event=key("begin")), PIC,
+               press("accept"), see(event=key("orbit")), PIC]
+    for page in ("flats", "licence", "summer", "chit", "first-steps"):
         opening.extend([press("accept"), see(event=key(page)), PIC])
-    save("street", [*opening, READ, here(*START), PIC])
+    save("street", [*opening, READ, here(*START), PIC], "maker")
+    case("title-slots", "Open Continue, cancel the slot chooser and start", "maker", "continue",
+         [press("cancel"), see(event=key("opening")), press("cancel"), see(event=key("begin")),
+          pick("Continue"), see(phase="load"), PIC, press("down", 5), PIC, press("cancel"),
+          see(event=key("begin")), pick("New game"), see(event=key("orbit")), press("cancel"),
+          see(event=key("summer")), READ, here(*START)])
     save("desk", [*turn_to_clinic(), see(event=key("clinic")), PIC, pick("Take the stamped chit"), PIC, READ,
                   *visit("shop"), see(event=key("offer")), PIC], "street")
     save("fork", [pick("Ride out with Bryan"), READ, pick("Wind back the camera"), READ,
@@ -147,7 +245,7 @@ def plan(p):
           press("down", 10), here(24, 67), PIC, press("down", 8), here(24, 71), PIC,
           press("left", 10), here(19, 71), PIC, press("right", 10), press("up", 50),
           here(24, 46), PIC, *visit("three"), see(event=key("clock")), READ,
-          *visit("two"), see(event=key("stores")), pick("Read the yard book"), see(phase="hangar"), PIC,
+          *visit("two"), see(event=key("stores")), pick("Check the storage bays"), see(phase="hangar"), PIC,
           press("cancel"), pick("Leave him to it"),
           *visit("pump"), see(event=key("fuel")), READ,
           *visit("gate"), see(event=key("gate-post")), READ])
@@ -174,6 +272,25 @@ def plan(p):
           press("down"), press("up", 2), ENTER, pick("Give a gauge reading"),
           see(event=key("water-again"), credits=base+30), READ,
           press("down", 5), press("left", 176), press("up", 50), here(24,46), PIC])
+    case("pipe-low-first", "Visit Chain Nine first and return by the high pipe road", "street", "water-thanks",
+         [press("right", 8), press("down", 50), here(24, 71), press("right", 76), here(62, 71),
+          press("down", 32), here(62, 87), press("right", 12), here(68, 87), PIC,
+          press("up", 6), ENTER, see(event=key("gauge-float")), READ, *overhead(),
+          press("down", 5), press("right", 100), here(118, 87), press("up", 32), here(118, 71),
+          press("left", 12), press("up", 6), ENTER, pick("Give a gauge reading"),
+          see(event=key("water-thanks"), credits=base+30), READ, *overhead(),
+          press("down", 5), press("left", 176), press("up", 50), here(24, 46), PIC])
+    postal_routes(base, save, case)
+    case("medical-rolls","Buy the two medical rolls after payday","paid","get-surgery-packed",
+         [pick("Go outside"),*visit("dispensary"),pick("Buy MedKit - 75"),
+          see(event=key("get-medkit-packed"),credits=base+405),READ,
+          pick("Buy surgery kit - 375"),see(event=key("get-surgery-packed"),credits=base+30),PIC,READ,
+          pick("Buy surgery kit - 375"),see(event=key("kit-owned"),credits=base+30),READ,
+          pick("Buy MedKit - 75"),see(event=key("kit-owned"),credits=base+30),READ,pick("Leave")])
+    if base<75:
+        case("medical-credit","Ask at the dispensary before the first wage","street","kit-short",
+             [*visit("dispensary"),pick("Buy MedKit - 75"),see(event=key("kit-short"),credits=base),
+              READ,pick("Leave"),see(phase="exploration")])
     # Actual menu and movement keys, with no route planner. Cross both
     # sector edges and hit a doorway partway through the four-step stride.
     for index, stride in enumerate((1, 2, 4)):

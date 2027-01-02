@@ -1,11 +1,13 @@
-"""The first shift at Dry Creek. Emit editable v6 events and journal entries."""
+"""Dry Creek's first shift and the college postal survey. Emit editable v6 events."""
 
 from winter_maps import key, at, START, TRUCK, APRON
 
 HAWK = "chi-expanded:shadow-hawk-shd-2h"
 
 NOTES = {
-    "opening": "Held title. Space starts the prologue. Esc goes to the job.",
+    "maker": "The maker's card leads to the held title painting.",
+    "opening": "The player can listen at the title, then open the new-game and load choices.",
+    "begin": "New game starts the three prologue plates. Continue opens the package's six slots.",
     "orbit": "Establish the planet, season and salt flats from orbit.",
     "flats": "The trade that keeps Dry Creek alive.",
     "licence": "The pilot needs a first wage. Bryan is hiring.",
@@ -26,6 +28,10 @@ NOTES = {
     "invoice": "Select one of two mutually exclusive wages. Re-entry is safe.",
     "recall": "Bryan remembers the first shift even after a reload. A tow takes precedence.",
     "mess-door": "Pay once for a future test ticket. The rest of the cash stays yours.",
+    "survey-offer": "Optional college trainer at stores. No charge. Renn stays in Dry Creek.",
+    "viewer-desk": "File the weather reading and postmark here in either order. Any visit can end the reel.",
+    "wind-hut": "The western wind fills the high cut. Copy the observation onto the route card.",
+    "post-office": "An inhabited post office on the high road. The postmark survives an early return.",
 }
 
 
@@ -76,9 +82,10 @@ def story(p):
 
     node("end", "end")
     say("busy", "The foreman waves you clear. Give him some room and try again.")
-    # The title and all three plates have one safe skip point. Keep the
-    # directions and the first job outside the skippable sequence.
-    node("opening", "picture", image=key("opening"), next=key("orbit"), cancel=key("summer"))
+    node("maker", "picture", image=key("maker"), next=key("opening"), cancel=key("opening"))
+    node("opening", "picture", image=key("opening"), next=key("begin"), cancel=key("begin"))
+    ask("begin", "Winter Quarters", ("New game", "orbit"), ("Continue", "continue"), cancel="opening")
+    node("continue", "load_game", next=key("begin"))
     for name, place, detail, text, target in (
         ("orbit", "ANTIAS", "Summer, 3025",
          "Antias is a small, independent world. From orbit its salt flats look like snow. By noon a spanner left out on the salt will burn your hand.", "flats"),
@@ -97,7 +104,7 @@ def story(p):
     test("check-chit", "chit", "signed", "clinic")
     clinic_options = (
         ("Ask about the hand", "hand"), ("Ask about the job", "splinter"),
-        ("Take the stamped chit", "file"), ("Leave", "end"))
+        ("Take the stamped chit", "file"), ("Ask about supplies", "kit-counter"), ("Leave", "end"))
     ask("clinic", 'The nurse takes the chit. "Mara, which hand did you sign this with?" "The good one." "That\'s a relief. I was going to send you back to the college."',
         *clinic_options, art="mara")
     ask("desk", 'The nurse slides the stamped chit across the desk. Mara has an elbow on it. "Anything else?"',
@@ -248,9 +255,19 @@ def story(p):
     say("holder", 'Teo taps your ticket. "One heavy, Saturday. Keep it dry." He puts the napkin in his pocket and calls for the clock to be put back.', art="teo")
     say("short", '"Come back with a hundred. You can keep the napkin."', art="teo")
     say("clock", "There is a clock over the bench in Shed Three. It strikes two. A moment later it strikes two again. The apprentices keep working.")
-    ask("stores", 'A clerk scrapes old colours from a shoulder plate. "Need a rack? I keep the yard book here."',
-        ("Read the yard book", "racks"), ("Leave him to it", "end"))
+    ask("stores", 'A clerk scrapes old colours from a shoulder plate. "Need a rack? I keep the yard book here." He shoves a stool under the hood of a college survey trainer.',
+        ("Check the storage bays", "racks"), ("Try the survey trainer", "survey-check"),
+        ("Ask about the Mapper", "map-issue"), ("Leave him to it", "end"))
     node("racks", "hangar", next=key("stores"))
+    ask("kit-counter", 'The nurse unfolds two canvas rolls. "The MedKit is for dressing wounds. The Field Surgery Kit is for a trained medic. Take them out in the field and you can treat your own people."',
+        ("Buy MedKit - 75", "get-medkit"), ("Buy surgery kit - 375", "get-surgery"), ("Leave", "end"))
+    for name,item,price,receipt in (
+        ("get-medkit","medical",75,'She closes the brass clasps. "Keep this one where you can reach it." You pack the MedKit.'),
+        ("get-surgery","surgery",375,'The nurse counts the instruments against the list stitched inside the lid. "All yours." You pack the Field Surgery Kit.')):
+        act(name,"supply",name+"-packed","kit-short",item=item,cost=price,unchanged=key("kit-owned"))
+        say(name+"-packed",receipt,"kit-counter")
+    say("kit-short", 'The nurse slides your money back. "Come after payday. Keep that pocket buttoned."',"kit-counter")
+    say("kit-owned", 'She taps the stamped label on your roll. "You have one already. Keep your money."',"kit-counter")
     say("fuel", '"Mara? West of here, round the end of Three. Red cross. For water work, take the south lane past the sheds. Turn east at the two tanks. The pipe road runs to the water office."')
     say("gate-post", '"North over the bridge for the salt camp. Follow the road south into town for Recovery. Single tank, striped door."')
 
@@ -268,6 +285,61 @@ def story(p):
     say("water-again", 'Your entry is still there, in ink now. She puts a thumb beside it. "The ditch crew went out at dawn."')
     mark("read-gauge", "gauge-read", "gauge-float")
     say("gauge-float", 'Wind hisses over the overflow. Inside the gauge house a brass float knocks against the six-foot mark. The last reading on the board was nine. Someone has chalked below it: PIPE END WATER OFFICE, HIGH ROAD.')
+
+    test("survey-check", "loan", "survey-keys", "survey-book", "active", "contract")
+    test("map-issue", "postal-run", "issue-mapper", "map-terms", "complete", "objective")
+    say("map-terms", '"Chart a postal route for the college. Bring back both marks and I can issue you a Mapper. It surveys a whole sector while you travel. Yours to keep."',"stores")
+    act("issue-mapper","supply","mapper-packed","busy",item="mapper",cost=0,unchanged=key("mapper-owned"))
+    say("mapper-packed", 'The clerk opens a padded case. "One college Mapper, signed out to Renn. It surveys a sector at a time. Try it at the next bend." You clip the case to your belt.',"stores")
+    say("mapper-owned", 'The clerk checks the serial number on your belt. "Still yours. Still working?"',"stores")
+    test("survey-book", "postal-run", "survey-repeat", "survey-offer", "complete", "objective")
+    say("survey-keys", '"Give Bryan back his Shadow Hawk first. Last time I let a pilot use that stool with a machine on loan, I had to go out and feed the crew myself."', "stores")
+    ask("survey-offer", '"A mail run on Leden. It all happens on the reel, right here in Dry Creek. No fee, no wages. Get a postmark and a wind reading for the morning bag. You can stop the reel at winter stores any time."',
+        ("Sit at the viewer", "run-reel"), ("Leave the reel", "stores"), cancel="stores")
+    ask("survey-repeat", 'A grey thumbprint marks your signed entry in the college book. SWITCH HOUSE, LOW ROAD. "The reel is still free," the clerk says. "Mind the stool. I just painted the legs."',
+        ("Sit at the viewer", "run-reel"), ("Leave the reel", "stores"), cancel="stores")
+    act("run-reel", "travel", "survey-start", "reel-stuck", link=key("survey-out"))
+    say("reel-stuck", 'The reel slips on its spindle. The clerk sets it straight. "Give it another go."', "end")
+    # Keep partial cards on an early exit. A completed objective is terminal,
+    # so revisiting a finished reel must skip the activation command.
+    test("survey-start", "postal-run", "post-revisit", "survey-card", "complete", "objective")
+    test("survey-card", "postal-run", "issue-card", "post-arrival", "inactive", "objective")
+    say("post-revisit", 'The same dry snow creaks under your boot. The morning bag has gone by the low road. You have the yard to yourself. Shed 02 on the back lane holds the handle for the reel.')
+    task("issue-card", "postal-run", "post-arrival", "active")
+    say("post-arrival", 'Snow squeaks underfoot. East to the crossroads, then south out of the yard. Turn east on the high road. For the wind hut take the first right, then go east on the low road. For Switch House stay high, past the snow fence and rail signal. Cross the timber bridge to the post. File your card or stop the reel at winter stores, Shed 02 on the back lane.')
+    say("winter-call", 'A medic wraps a mug in both hands. "Cold all the way to the bone. If you want the post, go east to the lane, south to the main street, east to the crossroads. Follow the south lane out of town and take the high road east."')
+    ask("viewer-desk", 'Two pigeonholes hang above the mail scales. One takes route cards. The other holds the morning post. The handle that stops the reel sticks out below them.',
+        ("File the route card", "file-check"), ("Read the bearings", "yard-bearings"),
+        ("Stop the reel", "stop-reel"), ("Back to the yard", "end"))
+    say("yard-bearings", 'South from these steps to the back lane, then east and south. Take the high road east. The first right leads south to the low road. Turn east there for the hut under the mast. For Switch House stay on the high road, over the railway. The post office is on the north side.', "viewer-desk")
+    test("file-check", "postal-run", "file-copy", "check-postmark", "complete", "objective")
+    test("check-postmark", "postmark", "check-wind", "need-postmark")
+    test("check-wind", "wind-reading", "sign-card", "need-wind")
+    say("need-postmark", 'The circle for the postmark is empty. Take the high road east across the railway. At Switch House look for the plough. The postmistress keeps the stamp at the office on the north side of the road.', "viewer-desk")
+    say("need-wind", 'The postmark is there. The wind box is blank. Go east on the high road and take the first right. At the low road turn east. Look north for the hut beneath the mast.', "viewer-desk")
+    task("sign-card", "postal-run", "filed-card")
+    say("filed-card", 'With a west wind the high cut fills with snow. You sign LOW ROAD under the Switch House stamp and tie the card to the morning bag. The clerk in Dry Creek pulls a second copy off the printer. "That earns your Mapper. Ask me at stores when you get back."', "viewer-desk")
+    say("file-copy", 'Your signed card is tied to the bag. WEST WIND. USE LOW ROAD. Under it is the round Switch House stamp. The clerk has your copy in Dry Creek.', "viewer-desk")
+    act("stop-reel", "travel", "off-reel", "reel-stuck", link=key("survey-back"))
+    say("off-reel", 'You lift the hood. The heat comes back first, then the smell of paint. The clerk tucks the reel back into its tin. "It will be here when you want it."')
+
+    ask("post-office", 'The postmistress draws a canvas bag across her knees to darn it. "Could you hold the patch? The last bag froze to the runner. I want a route for tomorrow before I lose this one too."',
+        ("Ask for the postmark", "stamp-check"), ("Find the wind hut", "office-bearings"),
+        ("Leave the office", "end"))
+    test("stamp-check", "postmark", "stamp-copy", "stamp-card")
+    mark("stamp-card", "postmark", "stamp-wind")
+    test("stamp-wind", "wind-reading", "stamp-weather", "stamp-first")
+    say("stamp-first", 'She stamps SWITCH HOUSE on the card. "I still need the wind. Go east to the bend, south to the low road, then west. The hut is on your right under the mast."')
+    say("stamp-weather", 'She stamps SWITCH HOUSE beside your wind reading. "A west wind buries the high cut. Take the low road back and sign it for the morning bag. East to the bend, south and then west."')
+    say("stamp-copy", 'The postmistress fits the stamp over the mark already on the card. A perfect fit. "Twice through the post would take twice as long."', "post-office")
+    say("office-bearings", 'East from the post office to the end of the street. Follow it south, then west along the low road. The weather hut is on the north side below the mast. For the yard, keep west to the bend, north to the high road, then west to the yard lane.', "post-office")
+    ask("wind-hut", 'The mast turns a brass dial above the hut window. A pencil hangs from a length of bootlace. Under the dial the last post rider has scratched WEST WIND FILLS HIGH CUT.',
+        ("Copy the wind reading", "read-wind"), ("Find the post office", "hut-east"),
+        ("Find winter stores", "hut-west"), ("Leave the hut", "end"))
+    mark("read-wind", "wind-reading", "west-wind")
+    say("west-wind", 'The arrow points west. You write WEST in the wind box and underline LOW ROAD on your card. The pencil swings back to the wall.')
+    say("hut-east", 'East past the three snow fences on the low road. At the bend go north to Switch House, then west. The post office is on the north side of the high road, near the plough.', "wind-hut")
+    say("hut-west", 'West on the low road until it turns north. At the high road go west. Turn north up the yard lane. At the back of the sheds turn west. Take the short right to winter stores, Shed 02.', "wind-hut")
     def job(name, title, text, initial="inactive"):
         return dict(id=key(name), title=title, text=text, initial=initial)
 
@@ -281,7 +353,7 @@ def story(p):
         people=[dict(id=key(person), name=label, identity=f"actor:{i}",
                      attributes=[9, 9, 10], skills=[1, 2, 2, 2, 3, 3, 1], weapon=4, armor=1)
                 for i, (person, label) in enumerate(names)],
-        start=dict(map=key("dry-creek"), at=at(START), event=key("opening"),
+        start=dict(map=key("dry-creek"), at=at(START), event=key("maker"),
                    credits=p["starting_credits"], party=[dict(person=key("pilot"), mech="none")]),
         events=events,
         variables=[dict(id=key(name), name=label, type="boolean", initial=int(name=="crack"))
@@ -291,12 +363,14 @@ def story(p):
                        ("camera", "Gun camera read"), ("braced", "Timber lashed on"),
                        ("split", "Fresh damage"), ("crossed", "Bridge crossed"),
                        ("towed", "Tractor called"), ("detour", "Used haul road"),
-                       ("gate", "Came through north gate"), ("paid", "First payday")]],
+                       ("gate", "Came through north gate"), ("paid", "First payday"),
+                       ("postmark", "Switch House postmark"), ("wind-reading", "West wind at the postal hut")]],
         objectives=[
             job("errand", "Mara's accident chit", "Infirmary, west of Shed 03. West past both tanks, north up the lane, then west to the red cross. Take the stamped chit to Bryan at Recovery in Shed 01.", "active"),
             job("sign-on", "Report to Bryan", "Bring the stamped chit to Recovery, Shed 01 by the lone tank. Follow the main road east, then north to the striped entrance. Take the truck to the salt camp."),
             job("delivery", "The Long Walk", "Go south. Brace the left foot or take the east loop. Return through the north gate to Recovery, striped sill by the lone tank."),
-            job("saturday", "Saturday ticket", "One test in a heavy at Limekiln. Keep this stub. The range is closed for the day.")],
+            job("saturday", "Saturday ticket", "One test in a heavy at Limekiln. Keep this stub. The range is closed for the day."),
+            job("postal-run", "Morning mail route", "Winter reel at Dry Creek stores. Switch House post office on the high road. Wind hut on the low road. File both at winter stores, Shed 02.")],
         contracts=[
             contract("loan", "Recovery wage", "delivery", mech=HAWK, pay=500, deduction=20,
                      damage_fee=35, price_per_point=35, issue_damage=dict(panel="left_leg", points=1)),

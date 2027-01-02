@@ -45,6 +45,7 @@ class CampaignRecipe:
     # Only forward recipe fields explicitly supported by this map builder.
     map_options: tuple = ()
     private_terrain: bool = False
+    finish_document: Optional[Callable] = None
 
     def write_notes(self, doc):
         ledger = json.loads(doc.metadata["LIBRARY-SOURCES.json"])
@@ -106,6 +107,8 @@ class CampaignRecipe:
         # even when the rebuilt game itself is identical.
         content, a, art, manifest = json.loads(canonical([content, a, art, manifest]))
         doc.replace_all(content, a, art, manifest, metadata)
+        if self.finish_document:
+            self.finish_document(doc)
         doc.save()
         self.write_notes(doc)
         return ProjectDocument(folder, validator)

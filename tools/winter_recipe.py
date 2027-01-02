@@ -5,6 +5,7 @@ from authoring_contract import integer, obj
 from winter_maps import key, maps, INPUTS
 from winter_story import story, NOTES, HAWK
 from winter_routes import plan
+from winter_worlds import finish
 
 DEFAULT = INPUTS / "recipe.json"
 FORMAT = "btp-winter-quarters-recipe-v1"
@@ -23,6 +24,10 @@ playtests developed with AI assistance. The title, three panoramas, accident chi
 and four portraits were painted with OpenAI imagegen and converted
 to native size. See art-prompts.json
 in examples/authoring/winter-quarters for the prompts and conversion.
+The title recording, Steel at Dawn, was composed for this project with OpenAI
+Sound. The package contains a 24 kHz mono transfer of the approved 56-second master.
+The foundry card, snow country, postal stations and railway are original pixel art.
+
 Original tractor, bridge and gate pixel drawings are built from winter_span.py. Salt terrain is drawn by winter_country.py.
 
 The independent GPL-3.0-only engine builds on work acknowledged in the
@@ -45,12 +50,12 @@ def prepare(content):
 
 RECIPE = CampaignRecipe(
     DEFAULT, SCHEMA, (ROOT / "examples/authoring/units/shadow-hawk.json",),
-    (), ("winter_maps.py", "winter_country.py", "winter_pump_country.py", "winter_basins.py", "winter_span.py", "winter_story.py", "winter_routes.py", "winter_recipe.py"),
+    (), ("winter_maps.py", "winter_leden.py", "winter_snow_art.py", "winter_worlds.py", "town_layouts.py", "winter_country.py", "winter_pump_country.py", "winter_basins.py", "winter_span.py", "winter_story.py", "winter_routes.py", "winter_recipe.py"),
     CREDITS, key, plan, story, maps, NOTES, prepare,
-    inputs=tuple(INPUTS / f for f in ("opening.png", "orbit.png", "flats.png",
+    inputs=tuple(INPUTS / f for f in ("title.wav", "maker.png", "opening.png", "orbit.png", "flats.png",
                                      "licence.png", "form.png", "mara.png", "bryan.png",
                                      "pike.png", "teo.png", "art-prompts.json")),
-    launcher_folder="winter-quarters-pipe-road-portable", map_options=("terrain_seed",),
+    finish_document=finish, launcher_folder="winter-quarters-two-worlds-portable", map_options=("terrain_seed",),
 )
 
 
@@ -64,7 +69,7 @@ def local_recipe(data):
         # never regenerate terrain under the player's edits or saves.
         return maps(art, joins_source=local_joins(data), **options)
 
-    return replace(RECIPE, maps=private_maps, launcher_folder="winter-quarters-pipe-road",
+    return replace(RECIPE, maps=private_maps, launcher_folder="winter-quarters-two-worlds",
                    private_terrain=True,
                    credits=RECIPE.credits + "\nPrivate project. Jigsaw layouts use local CHI data. Share the portable recipe only.\n")
 
@@ -74,7 +79,7 @@ def describe():
         id="winter-quarters", format=FORMAT, schema=SCHEMA,
         example=str(DEFAULT.relative_to(ROOT)), brief=str((INPUTS / "BRIEF.md").relative_to(ROOT)),
         guide="docs/WINTER_QUARTERS_PLAY.md",
-        components=["Dry Creek and the salt road", "Camera diagnosis", "Loan, recovery and payroll"],
+        components=["Two planetary surfaces", "Dry Creek recovery and payroll", "Leden postal survey", "Title and saved games", "Field supplies"],
         dependency="Pillow for first build and CHI DOS 1.03 for checks and play.",
         commands=["recipe list", "recipe build --file RECIPE --output NEW_DIRECTORY [--check] [--play]"],
     )

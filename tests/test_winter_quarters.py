@@ -1,4 +1,4 @@
-"""First-shift acceptance. Use private profiles and a disposable second street."""
+"""First-shift acceptance. Use private profiles and both authored planets."""
 
 import copy
 import json
@@ -50,8 +50,8 @@ class FirstShift(unittest.TestCase):
         self.assertEqual(self.doc.manifest["requires"], "chi-original-dos-1.03")
         self.assertEqual(self.doc.manifest["gameplay"], dict(format="btp-gameplay-v1",
                          combat_default="enhanced", movement_steps=1, combat_speed=1, outtakes=1))
-        self.assertEqual([w["id"] for w in a["worlds"]], [key("antias")])
-        self.assertEqual([m["id"] for m in a["maps"]], [key("dry-creek"), key("pipe-end"), key("chain-nine")])
+        self.assertEqual([w["id"] for w in a["worlds"]], [key("antias"),key("leden")])
+        self.assertEqual([m["id"] for m in a["maps"]], [key(n) for n in ("dry-creek","pipe-end","chain-nine","switch-house","wind-post","post-yard")])
         self.assertEqual([m["id"] for m in self.doc.content["mechs"]], [HAWK])
         self.assertFalse(self.evidence["dependencies"]["original_assets_included"])
         graph = graph_checks(self.doc)
@@ -59,8 +59,8 @@ class FirstShift(unittest.TestCase):
         self.assertEqual(graph["reachable_from_declared_roots"], len(a["events"]))
         screens = {i["id"]: (i["width"], i["height"]) for i in self.doc.art["images"]
                    if i["kind"] == "screen"}
-        for name in ("opening", "form", "mara", "bryan", "pike", "teo"):
-            self.assertEqual(screens[key(name)], (320, 200) if name == "opening" else (88, 88))
+        for name in ("maker","opening", "form", "mara", "bryan", "pike", "teo"):
+            self.assertEqual(screens[key(name)], (320, 200) if name in ("maker","opening") else (88, 88))
             self.assertIn(f"examples/authoring/winter-quarters/{name}.png", self.evidence["inputs"])
 
         for name in ("orbit", "flats", "licence"):
@@ -72,7 +72,11 @@ class FirstShift(unittest.TestCase):
         # Omitting the optional field from a pre-terrain recipe is deterministic.
         original = maps({"images": []})
         for field in ("worlds", "jigsaws"):
-            self.assertEqual(original[field], a[field])
+            if field=="worlds":
+                self.assertEqual(original[field][0],a[field][0])
+                self.assertEqual(original[field][1]["pieces"],a[field][1]["pieces"])
+            else:
+                self.assertEqual(original[field], a[field])
         other = maps({"images": []}, terrain_seed=810)
         self.assertNotEqual(other["worlds"], original["worlds"])
         self.assertEqual(other["maps"], original["maps"])
@@ -115,6 +119,13 @@ class FirstShift(unittest.TestCase):
         breaks = []
         for y in range(1024):
             row = [bank.get(tile, -1) for tile in surface.row(y)]
+            # At the literal limit open water uses the full-sea drawing.
+            # Supply the in-bounds connection mask for this adjacency check.
+            if y in (0,1023):
+                outward=1 if y==0 else 4
+                row=[n & ~outward if n==15 else n for n in row]
+            for x,outward in ((0,8),(1023,2)):
+                if row[x]>=0 and row[x]//16==0:row[x] &= ~outward
             for x, current in enumerate(row):
                 for adjacent, outgoing, incoming in ((row[x-1] if x else -1, 8, 2),
                                                        (above[x], 1, 4)):
@@ -217,7 +228,10 @@ class FirstShift(unittest.TestCase):
         self.assertNotEqual(expected, home["rows"])
         self.assertEqual(expected, other["rows"])
         clinic = next(d for d in home["entrances"] if d["id"] == key("clinic"))
-        self.assertEqual([d["at"] for d in other["entrances"]], [clinic["at"]])
+        self.assertEqual([d["at"] for d in other["entrances"]], [clinic["at"],[38,106]])
+        self.assertEqual(other["entrances"][1]["event"],key("viewer-desk"))
+        self.assertEqual(other["origin"],[704,688])
+        self.assertTrue(other["overlays"])
         self.assertEqual(other["entrances"][0]["event"], key("winter-call"))
         self.assertEqual(self.doc.files(), ProjectDocument(self.output / "game", TOOL).files())
 
@@ -228,18 +242,19 @@ class FirstShift(unittest.TestCase):
 
     @unittest.skipIf(dependencies(SETTINGS), "Supply CHI and prepare the local caches")
     def test_opening_waits_and_consumes_the_key(self):
-        steps = [PIC, press("idle", 90), see(event=key("opening")), PIC,
-                 press("accept"), see(event=key("orbit")), PIC, press("idle", 120), PIC,
+        steps = [PIC, press("accept"), see(event=key("opening")), PIC,
+                 press("idle",90), PIC, press("accept"),see(event=key("begin")),pick("New game"),
+                 see(event=key("orbit")), PIC, press("idle", 120), PIC,
                  dict(op="checkpoint", name="orbit"), press("accept"), see(event=key("flats")),
                  PIC, press("accept"), see(event=key("licence")), PIC,
                  press("accept"), see(event=key("summer")), READ, here(20, 46)]
         dest = self.root / "intro"
         result = run(self.doc, dict(format="btp-author-scenario-v1", steps=steps), dest, RUNNER, SETTINGS)
         self.assertEqual(result["status"], "passed", result["diagnostics"])
-        self.assertEqual((dest / "step-001.ppm").read_bytes(), (dest / "step-004.ppm").read_bytes())
-        self.assertEqual((dest / "step-007.ppm").read_bytes(), (dest / "step-009.ppm").read_bytes())
+        self.assertEqual((dest / "step-006.ppm").read_bytes(), (dest / "step-004.ppm").read_bytes())
+        self.assertEqual((dest / "step-011.ppm").read_bytes(), (dest / "step-013.ppm").read_bytes())
         from PIL import Image
-        for number, page in [(7, "orbit"), (13, "flats"), (16, "licence")]:
+        for number, page in [(11, "orbit"), (17, "flats"), (20, "licence")]:
             image = next(im for im in self.doc.art["images"] if im["id"] == key(page))
             expected = Image.frombytes("RGBA", (320, 128), bytes.fromhex("".join(image["frames"][0])))
             with Image.open(dest / f"step-{number:03}.ppm") as frame:
@@ -253,7 +268,7 @@ class FirstShift(unittest.TestCase):
         resumed = self.root / "resume-orbit"
         result = run(self.doc, resume, resumed, RUNNER, SETTINGS)
         self.assertEqual(result["status"], "passed", result["diagnostics"])
-        self.assertEqual((dest/"step-007.ppm").read_bytes(), (resumed/"step-002.ppm").read_bytes())
+        self.assertEqual((dest/"step-011.ppm").read_bytes(), (resumed/"step-002.ppm").read_bytes())
 
     @unittest.skipIf(dependencies(SETTINGS), "Supply CHI and prepare the local caches")
     def test_tractor_faces_both_ways_in_the_player_and_inspector(self):
@@ -261,7 +276,7 @@ class FirstShift(unittest.TestCase):
         from visual_geometry import Geometry
 
         # Watch one full cycle from the lane immediately south of the tractor.
-        steps = [PIC, press("cancel"), see(event=key("summer")), press("accept"), PIC, READ, here(20, 46),
+        steps = [press("accept"),press("accept"),pick("New game"), press("cancel"), see(event=key("summer")), press("accept"), PIC, READ, here(20, 46),
                  press("right", 18), PIC]
         for i in range(6):
             steps.extend([press("right" if i % 2 == 0 else "left", 2), PIC])
@@ -271,7 +286,7 @@ class FirstShift(unittest.TestCase):
         geometry = Geometry(self.doc, SETTINGS)
         records = [json.loads(line) for line in (dest / "steps.jsonl").read_text().splitlines()]
         states = {r["step"]: r["state"] for r in records if "step" in r}
-        for step, stop in zip(range(9, 22, 2), (3, 4, 5, 0, 1, 2, 3)):
+        for step, stop in zip(range(11, 24, 2), (3, 4, 5, 0, 1, 2, 3)):
             state = states[step]
             actor = state["living"]["actors"][key("yard-tug")]
             self.assertEqual(actor["stop"], stop)

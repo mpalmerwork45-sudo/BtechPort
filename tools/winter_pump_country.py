@@ -7,7 +7,30 @@ CLERK = (112, 68)
 GAUGE = (68, 84)
 
 
-def pipe_roads(brush, local, origin):
+def rail_tiles(paint):
+    # A freight spur crosses both branches of the pipe road. Keep the rail
+    # gauge continuous through the wood-planked crossing at walking scale.
+    from PIL import Image, ImageDraw
+    from winter_snow_art import pixels
+    result=[]
+    for crossing in (False,True):
+        im=Image.new("P",(16,16),2)
+        pen=ImageDraw.Draw(im)
+        if crossing:
+            pen.rectangle((0,8,15,15),fill=8)
+            pen.line((0,8,15,8),fill=7)
+            pen.line((0,14,15,14),fill=0)
+        for y in (2,7,12):
+            pen.rectangle((3,y,13,y+1),fill=6)
+        for x in (5,11):
+            pen.line((x,0,x,15),fill=7)
+            pen.line((x+1,0,x+1,15),fill=0)
+        result.append(paint("freight-level" if crossing else "freight-rail",
+                            "Planked crossing" if crossing else "Yard railway",pixels(im),color=6))
+    return result
+
+
+def pipe_roads(brush, local, origin, freight):
     ox, oy = origin
     tracks = {(24, 70), (19, 70)}
     for line in (PIPE, LOOP, ((112, 71), CLERK), ((68, 87), GAUGE)):
@@ -34,6 +57,11 @@ def pipe_roads(brush, local, origin):
         joins = sum(1 << i for i, (dx, dy) in enumerate(((0,-1),(1,0),(0,1),(-1,0)))
                     if (x+dx, y+dy) in tracks)
         local[ox+x, oy+y] = brush.road[masks[joins]]
+    # Between two service sidings, west of the pressure vessels. The spur
+    # stays on the shelf clear of wooded and river banks even on another seed.
+    for y in range(64,95):
+        local[ox+90,oy+y]=freight[int(y in (71,87))]
+    local[ox+89,oy+64]=local[ox+89,oy+94]=brush.tank
     # Pairs of pressure tanks mark distance along the main line.
     for x, y in ((37,68),(38,68),(50,68),(51,68),(84,68),(85,68)):
         local[ox+x, oy+y] = brush.tank

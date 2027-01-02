@@ -41,7 +41,7 @@ TIMBER = [
 
 
 def maps(art, *, terrain_seed=3025, joins_source=None):
-    for name, label in (("opening", "Winter Quarters"), ("orbit", "Antias from orbit"),
+    for name, label in (("maker", "Construction Kit"), ("opening", "Winter Quarters"), ("orbit", "Antias from orbit"),
                         ("flats", "The repair yards"), ("licence", "First day at the gate"),
                         ("form", "Accident chit"), ("mara", "Mara signs the chit"),
                         ("bryan", "Bryan checks the film"), ("pike", "Pike checks the slip"),
@@ -208,12 +208,16 @@ def maps(art, *, terrain_seed=3025, joins_source=None):
         door("pump", "fuel stop", 17, 47, "fuel", person=key("kit")),
         door("camp", "salt camp", 28, 12, "camp-desk", icon=lamp),
     ]
+    # A counter next to the clinic remains open after Mara gets back to work.
+    doors.append(door("dispensary","medical supplies",10,41,"kit-counter",icon=lamp))
     yard = dict(id=key("dry-creek"), name="Dry Creek", origin=list(ORIGIN),
                 rows=grid, entrances=doors, overlays=[])
     # Match the local rock, water and forest edges to the regional terrain.
     for index in (71, 78):
         b.road[index] = land(index)
-    landscape, pieces = country(b, key, grid, ORIGIN, paint, terrain_seed, joins_source)
+    from winter_pump_country import rail_tiles
+    freight=rail_tiles(paint)
+    landscape, pieces = country(b, key, grid, ORIGIN, paint, terrain_seed, joins_source, freight=freight)
     from winter_pump_country import settlements
     # Raised pipe and red handwheel mark the low-road bend at walking scale.
     valve = paint("valve", "Intake valve", [
@@ -233,7 +237,19 @@ def maps(art, *, terrain_seed=3025, joins_source=None):
                    kind="vehicle", tile=west, period=2,
                    stop_tiles=[east, west, west, west, east, east],
                    stops=[[ORIGIN[0]+x, ORIGIN[1]+45] for x in (33, 32, 31, 30, 31, 32)])
-    return dict(maps=districts, tiles=b.tiles, worlds=[world], jigsaws=pieces,
+    from winter_leden import planet
+    winter, stops = planet(b,key,paint,yard,art,lamp,pieces)
+    # The survey links run the college trainer. One minute to settle into
+    # the controls; crew, earnings, discovery and the job ticket stay yours.
+    links=[dict(id=key(name),name=label,**{"from":key(source)},map=key(dest),at=at(point),minutes=1)
+           for name,label,source,dest,point in (
+               ("survey-out","Postal survey reel","antias","post-yard",START),
+               ("survey-back","Leave the trainer","leden","dry-creek",(19,54)))]
+    scars=[dict(id=key("shed-scar-"+str(n)),name="Shed Three damage "+str(n),
+                map=yard["id"],rect=rect,tile=b.ruin[b.slate[n]])
+           for n,rect in enumerate(([16,39,3,1],[20,40,1,2],[18,42,2,1]))]
+    return dict(maps=districts+stops, tiles=b.tiles, worlds=[world,winter], jigsaws=pieces,
+                travel_links=links,terrain_changes=scars,
                 world_actors=[shuttle], regions=[
         area("fork", "Cribbing stack", [22, 15, 5, 2], "fork-rules"),
         area("warning", "North span", [22, 20, 5, 3], "lip-rules"),

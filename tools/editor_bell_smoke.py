@@ -1,18 +1,20 @@
 """Play, edit and rebuild an editable campaign on a private test desktop."""
 
 from pathlib import Path
+import json
+import subprocess
 import tempfile
 import time
 import tkinter as tk
 
 from PIL import ImageGrab
 
-from app_runtime import binary, settings, project_slot_name
+from app_runtime import binary, game_command, settings, project_slot_name
 from authoring_service import revision
 from campaign_source import build
 from editor_model import ProjectDocument, encoded
 from editor_sources import open_sources
-from launcher import Launcher, BELL_RUN, CINDER_LINE, WINTER_QUARTERS, PREVIOUS_WINTER, PREVIOUS_DRY_CREEK, PREVIOUS_YARD, PREVIOUS_ANTIAS, PREVIOUS_SALT, PREVIOUS_COUNTRY, PREVIOUS_DUNES, PREVIOUS_DEPOT, PREVIOUS_PORTABLE_DEPOT
+from launcher import Launcher, BELL_RUN, CINDER_LINE, WINTER_QUARTERS, PREVIOUS_WINTER, PREVIOUS_DRY_CREEK, PREVIOUS_YARD, PREVIOUS_ANTIAS, PREVIOUS_SALT, PREVIOUS_COUNTRY, PREVIOUS_DUNES, PREVIOUS_DEPOT, PREVIOUS_PORTABLE_DEPOT, PREVIOUS_PIPE, PREVIOUS_PORTABLE_PIPE
 from reference_session import WindowKeys
 
 
@@ -57,7 +59,7 @@ def run(env, work, source=None, *, cinder=False, winter=False):
                 None,
             )
 
-        def launch(resume):
+        def launch(resume, title_slot=False, quit_on_title=False):
             # Use the actual launcher's command and SDL input in an isolated
             # profile. No test reads the owner's saves or writes to their project.
             process = desktop.play(resume)
@@ -65,11 +67,19 @@ def run(env, work, source=None, *, cinder=False, winter=False):
             assert process.poll() is None, (desktop.state_dir / "player.log").read_text()
             handle = player()
             time.sleep(0.25)
-            if not resume:
+            if quit_on_title:
+                keys.key(handle,"space")
+            elif title_slot:
+                # Start cold, select Continue on the title, load slot one, walk
+                # one half-tile east and save. Reading the slot with the regular
+                # player proves we resumed the field instead of starting over.
+                for button in ("space","space","Down","Return","Return","Right","F5"):
+                    keys.key(handle,button)
+            elif not resume:
                 keys.key(handle, "space")
                 if winter:
                     # Read the three illustrated pages and the job briefing.
-                    for button in ("space", "Return", "space", "space", "Return", "space"):
+                    for button in ("space", "Return", "space", "Return", "space", "space", "Return", "space"):
                         keys.key(handle, button)
                 keys.key(handle, "Up")
                 keys.key(handle, "F5")
@@ -131,7 +141,9 @@ def run(env, work, source=None, *, cinder=False, winter=False):
                                       (PREVIOUS_COUNTRY, "winter-quarters-country"),
                                       (PREVIOUS_DUNES, "winter-quarters-dunes"),
                                       (PREVIOUS_DEPOT, "winter-quarters-v6-antias"),
-                                      (PREVIOUS_PORTABLE_DEPOT, "winter-quarters-v6-portable")):
+                                      (PREVIOUS_PORTABLE_DEPOT, "winter-quarters-v6-portable"),
+                                      (PREVIOUS_PIPE, "winter-quarters-pipe-road"),
+                                      (PREVIOUS_PORTABLE_PIPE, "winter-quarters-pipe-road-portable")):
                     assert label not in desktop.game["values"]
                     previous = desktop.state_dir / "campaigns" / older_folder / "source"
                     previous.mkdir(parents=True)
@@ -156,6 +168,23 @@ def run(env, work, source=None, *, cinder=False, winter=False):
             data = save.read_bytes()
             assert len(data) > 160
             launch(True)
+            if winter:
+                def state_of_saved_slot():
+                    cmd=game_command(game,desktop.paths,desktop.state_dir,desktop.selected_project(),True)
+                    replay=subprocess.run([binary("btech-headless"),*cmd[1:]],capture_output=True,
+                                          check=True,text=True,timeout=30)
+                    return json.loads(replay.stdout)
+                before=state_of_saved_slot()
+                assert save.read_bytes() == data
+                launch(False,title_slot=True)
+                after=state_of_saved_slot()
+                assert after["mode"]==before["mode"]=="local-exploration"
+                assert (after["x_half"],after["y_half"])==(before["x_half"]+1,before["y_half"])
+                # The cold-title test deliberately overwrote slot one. Editor
+                # builds below must preserve the position the player just saved.
+                data = save.read_bytes()
+                launch(False,quit_on_title=True)
+                print("PASS cold title Continue loads the actual slot and quit during title music",flush=True)
             print(f"PASS {title_prefix} launcher, ordinary SDL input, F5 and Continue", flush=True)
 
             app = desktop.edit()

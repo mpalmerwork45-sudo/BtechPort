@@ -93,7 +93,7 @@ def regions(seed):
     return height, surface
 
 
-def district(grid, b, salt, sand, playa, origin):
+def district(grid, b, salt, sand, playa, origin, freight):
     """Draw both sides of the yard boundary in a single local coordinate space."""
     crust, inside, road = salt
     ox, oy = origin
@@ -223,11 +223,11 @@ def district(grid, b, salt, sand, playa, origin):
     cells[ox + 18, oy + 69] = b.tank
     cells[ox + 20, oy + 68] = b.dish
     from winter_pump_country import pipe_roads
-    pipe_roads(b, cells, origin)
+    pipe_roads(b, cells, origin, freight)
     return cells
 
 
-def country(b, key, grid, origin, paint, seed, joins_source=None):
+def country(b, key, grid, origin, paint, seed, joins_source=None, *, freight):
     salt = salt_tiles(paint)
     sand = sand_tiles(paint)
     playa = [
@@ -246,12 +246,28 @@ def country(b, key, grid, origin, paint, seed, joins_source=None):
             )
         )
     fields = {"sea": b.water, "wood": b.trees, "ridge": b.stone, "scrub": scrub}
+    # A rock tile can stand for a cliff in the high western divide. Separate
+    # IDs keep the valley scree traversable everywhere else on the planet.
+    _, biome = regions(seed)
+    for y,row in enumerate(biome):
+        for x,kind in enumerate(row):
+            if kind=="ridge" and x<52 and 16<y<105:
+                row[x]="bluff"
+    fields["bluff"]=[]
+    for i in range(16):
+        name=key(f"bluff-{i}")
+        b.tiles.append(dict(id=name,sheet="chi:land",graphic=48+i,terrain="wall",mini_color=0))
+        fields["bluff"].append(name)
+    # The outer ocean has no real shore. Place deep water right up to the
+    # map limit, closing just the outward mask where coordinate space ends.
+    edge_sea={}
+    sea_boundary_tile=key('ocean-horizon')
+    b.tiles.append(dict(id=sea_boundary_tile,sheet='chi:land',graphic=15,terrain='water',mini_color=1))
     fields.update(salt=salt[0], sand=sand[0])
     details = {"salt": salt[1], "sand": sand[1]}
-    _, biome = regions(seed)
     # The editable city is aligned to the piece lattice. Its underlying
     # pieces stay clear so moving the town never strands its old buildings.
-    local = district(grid, b, salt, sand, playa, origin)
+    local = district(grid, b, salt, sand, playa, origin, freight)
     ox, oy = (v // 8 for v in origin)
     # Only clear the actual footprint and occupied fringe. A rectangular
     # grass buffer would reveal the shape of the overlay on the overview.
@@ -338,20 +354,20 @@ def country(b, key, grid, origin, paint, seed, joins_source=None):
     for y, line in enumerate(biome):
         strip = []
         for x, kind in enumerate(line):
-            joins = sum(
-                1 << i
-                for i, (dx, dy) in enumerate(SIDES)
-                if 0 <= x + dx < 128
-                and 0 <= y + dy < 128
-                and biome[y + dy][x + dx] == kind
-            )
+            def same(dx,dy):
+                if not (0<=x+dx<128 and 0<=y+dy<128):
+                    return False
+                other=biome[y+dy][x+dx]
+                # Swept scree and a steep bluff share their rocky footprint.
+                return other==kind or {other,kind}=={"ridge","bluff"}
+            joins=sum(1<<i for i,(dx,dy) in enumerate(SIDES) if same(dx,dy))
             # NW, NE, SE, SW. Opposite blocks agree even at a concave bay.
             corners = sum(
                 1 << i
                 for i, (dx, dy) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1)))
                 if joins & (1 << i)
                 and joins & (1 << ((i - 1) % 4))
-                and biome[y + dy][x + dx] == kind
+                and same(dx,dy)
             )
             variant = (x * 7 + y * 11 + x * y) % 3
             if joins_source and kind not in details:
@@ -375,6 +391,19 @@ def country(b, key, grid, origin, paint, seed, joins_source=None):
             if code not in templates:
                 templates[code] = template(*code)
             cells = templates[code]
+            if kind=="sea" and min(x,127-x,y,127-y)<=1:
+                boundary=(x==0,x==127,y==0,y==127)
+                if boundary not in edge_sea:
+                    sea=[]
+                    for yy in range(8):
+                        line=[]
+                        for xx in range(8):
+                            rim=(xx==0 and x==0 or xx==7 and x==127 or
+                                 yy==0 and y==0 or yy==7 and y==127)
+                            line.append(sea_boundary_tile if rim else b.water[15])
+                        sea.append(line)
+                    edge_sea[boundary]=sea
+                cells=edge_sea[boundary]
             if (x, y) in blocks:
                 cells = [row[:] for row in cells]
                 for u, v, tile in blocks[x, y]:

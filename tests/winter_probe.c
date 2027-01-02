@@ -880,6 +880,50 @@ static void advanced_units(void)
     save("advanced-rearm");
     printf("Three advanced weapon families and three individually repairable double sinks passed.\n");
 }
+static void field_equipment(void)
+{
+    const char *const names[]={"wq:get-medkit","wq:get-surgery","wq:issue-mapper"};
+    start();s->credits=450;
+    for (unsigned i=0;i<3;++i) {
+        const BtpEventNode *event=node(names[i]);
+        btp_events_jump(s,(unsigned)(event-a->nodes));btp_events_continue(s,r);
+        CHECK(s->credits==(i ? 0u : 375u));
+    }
+    CHECK(s->party.medical_kit && s->party.advanced_kit && s->story_flags[49]);
+    save("field-equipment");
+    /* A controlled field injury compares precisely which healing table the
+       real party picks, starting the expected roll from the same die state. */
+    for (unsigned advanced=0;advanced<=1;++advanced) {
+        unsigned skill=advanced ? 3u : 2u;
+        s->party.people[0][10]=(uint8_t)skill;s->party.people[0][15]=5;s->story_flags[41]=0;
+        uint8_t expected[17],rng[3];
+        memcpy(expected,s->party.people[0],17);memcpy(rng,s->npc.rng,3);
+        btp_heal_character(expected,r->combat.medical[skill][advanced ? 2 : 1],rng);
+        CHECK(btp_party_heal(s,r,0)>0 && s->party.people[0][15]==expected[15]);
+    }
+    start();
+    CHECK(btp_events_preview(s,r,"wq:dry-creek",40,92));
+    const BtpScene *yard=btp_scene(r,s);
+    CHECK(a->change_count==3);
+    for (unsigned i=0;i<3;++i) {
+        BtpTerrainChange *scar=&a->changes[i];
+        int x=(int)(scar->area.x-yard->origin_x),y=(int)(scar->area.y-yard->origin_y);
+        const BtpSceneTile *old=btp_living_tile(a,s,yard,x,y);
+        CHECK(old && old!=&a->tiles[scar->tile] && !s->living.changed[i]);
+        BtpEventNode strike={.op=BTP_EVENT_TERRAIN,.argument=i,.value=1};
+        CHECK(btp_living_edit(s,r,&strike));
+        CHECK(btp_living_tile(a,s,yard,x,y)==&a->tiles[scar->tile]);
+    }
+    save("shed-damage");
+    start();
+    CHECK(btp_events_preview(s,r,"wq:post-yard",20,35) && a->worlds[1].wading_tiles==2);
+    s->menu.steps=4;
+    for (unsigned n=0;n<10 && s->mode==BTP_EXPLORE;++n) btp_game_tick(s,r,BTP_DOWN);
+    CHECK(s->blocked==BTP_WATER && s->mode==BTP_ACTIONS && s->menu.notice==5);
+    save("leden-water");
+    puts("Both kit tiers, Mapper, local damage and Leden deep water survived their checks.");
+}
+
 static void shoreline(void)
 {
     start();
@@ -969,7 +1013,10 @@ int main(int argc, char **argv)
     a = &r->project->adventure;
     if (argc == 7) {
         if (!strcmp(argv[6], "--v6-capacity")) extended_capacity();
-        else if (!strcmp(argv[6], "--v6-water")) shoreline();
+        else if (!strcmp(argv[6], "--v6-water")) {
+            shoreline();
+            if (a->world_count==2 && !strcmp(a->worlds[1].id,"wq:leden")) field_equipment();
+        }
         else { fleet_exchange();persistent_pair();live_lane();owned_service();advanced_units();range(); }
         btp_content_close(&content);
         return 0;
