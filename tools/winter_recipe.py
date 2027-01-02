@@ -1,0 +1,61 @@
+"""Editable Winter Quarters first shift. CHI data is resolved only at play time."""
+
+from authored_recipe import CampaignRecipe, ROOT
+from authoring_contract import integer, obj
+from winter_maps import key, maps, INPUTS
+from winter_story import story, NOTES, HAWK
+from winter_routes import plan
+
+DEFAULT = INPUTS / "recipe.json"
+FORMAT = "btp-winter-quarters-recipe-v1"
+FIELDS = dict(
+    format={"const": FORMAT},
+    package_id=dict(type="string", pattern=r"^[a-z][a-z0-9-]{0,30}$"),
+    title=dict(type="string", minLength=1, maxLength=80),
+    starting_credits=integer(0, 100000),
+)
+SCHEMA = obj(FIELDS, FIELDS)
+
+CREDITS = """# Winter Quarters
+
+Based on the owner's campaign draft 02. New scenes, illustrations and
+playtests developed with AI assistance. The title, Mara and Bryan were painted
+with OpenAI imagegen and converted to native size. See art-prompts.json
+in examples/authoring/winter-quarters for the prompts and conversion.
+The mess uses BtechPort's Updated lounge portrait.
+
+The independent GPL-3.0-only engine builds on work acknowledged in the
+BtechPort README, including UnBattletech. No original game source code
+or DOS assets are included. Supply CHI DOS 1.03 locally.
+
+The Shadow Hawk SHD-2H adapts the MegaMek mm-data contributors' numeric
+record via the Updated roster. This data retains CC BY-NC-SA 4.0 terms.
+See sources.json, SOURCE-README.md and LIBRARY-SOURCES.json.
+"""
+
+
+def prepare(content):
+    # Strip Frontier's starter chassis and weapons from the editable roster.
+    content["mechs"] = [m for m in content["mechs"] if m["id"] == HAWK]
+    for collection in ("weapons", "equipment", "presentations", "ammunition"):
+        content[collection] = [item for item in content[collection]
+                               if not item["id"].startswith("workshop:")]
+
+
+RECIPE = CampaignRecipe(
+    DEFAULT, SCHEMA, (ROOT / "examples/authoring/units/shadow-hawk.json",),
+    ("lounge",), ("winter_maps.py", "winter_story.py", "winter_routes.py", "winter_recipe.py"),
+    CREDITS, key, plan, story, maps, NOTES, prepare,
+    inputs=tuple(INPUTS / f for f in ("opening.png", "mara.png", "bryan.png", "art-prompts.json")),
+)
+
+
+def describe():
+    return dict(
+        id="winter-quarters", format=FORMAT, schema=SCHEMA,
+        example=str(DEFAULT.relative_to(ROOT)), brief=str((INPUTS / "BRIEF.md").relative_to(ROOT)),
+        guide="docs/WINTER_QUARTERS_PLAY.md",
+        components=["Dry Creek and the salt road", "Camera diagnosis", "Loan, recovery and payroll"],
+        dependency="Pillow for first build and CHI DOS 1.03 for checks and play.",
+        commands=["recipe list", "recipe build --file RECIPE --output NEW_DIRECTORY [--check] [--play]"],
+    )

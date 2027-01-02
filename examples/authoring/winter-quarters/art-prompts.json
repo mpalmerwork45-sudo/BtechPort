@@ -9,6 +9,14 @@
     ],
     "colors": 32
   },
+  "bryan": {
+    "prompt": "Original square game art for a late 1980s illustrated science fiction RPG in a frontier machine repair town. Pixel art designed to reduce perfectly to an 88 x 88 pixel square, limited hand-placed 16-color DOS EGA palette with dark blue-black outlines, turquoise accents, warm peach, rust orange, pale cream, deep blue and white. Close cropped composition, very clear shapes, charming late-80s Japanese adventure-game cel drawing. Chest-up of one rugged male workshop foreman around 45 with dark copper-brown hair, a short dark brown beard, blue-tinted welder's goggles pushed up onto his forehead, wearing well-worn ochre-orange coveralls with navy collar. A slightly raised eyebrow, encouraging half smile, kind but sharp, facing us in three-quarter view. He holds a short strip of three small photographic negatives up against the light with his grease-stained thumb and forefinger to the left of his face. Behind him a heavy machine workshop, painterly blue-black steel uprights, bright bars of warm sun and a hanging crane hook. Strong light on the edge of his cheek. Large legible simple clusters of pixels, angular and full of character. Fill picture to edges. No writing, no letters, no border, no UI, no gradient lighting, no photorealism.",
+    "size": [
+      88,
+      88
+    ],
+    "colors": 24
+  },
   "mara": {
     "prompt": "Original square game art, an interior scene for a late 1980s illustrated science fiction RPG in a frontier machine repair town. Pixel art designed to reduce perfectly to an 88 x 88 pixel square in a hand-placed 16-color DOS EGA palette with dark blue-black outlines, turquoise accents, warm peach, vermilion, pale cream, deep blue and white. Close cropped composition, very clear shapes, charming late-80s Japanese adventure-game cel drawing. An adult woman mechanic of about 24 in a rolled-sleeve teal yard jumpsuit with a rust red bandanna on her short dark messy hair, grimacing in wry embarrassment, attempting to sign a form with her left hand holding a yellow pencil while her other hand is freshly wrapped in white gauze. Both hands visible in the foreground on the clinic counter, her face is prominent. Very simple shaded blue clinic cabinets in the background with a single bold red medical cross on an ivory square. A few black shadow masses, small bright highlight catches the eye, clean silhouette. Emphasise the hand and the pencil. No text or readable letters, no frame, no interface, no gradients. Pixel clusters and hints of ordered dithering, a truly low-resolution in-game room illustration.",
     "size": [

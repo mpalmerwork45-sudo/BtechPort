@@ -89,9 +89,9 @@ def verify(doc, output, runner, analyzer, settings, cancelled=lambda:False):
 
 def run(params, output, validator, runner, analyzer, settings, checks=False, play=False, player=None, cancelled=lambda:False):
     if cancelled():raise AuthoringError('job.cancelled','Recipe cancelled before creating output.')
-    import bell_recipe, cinder_recipe
+    import bell_recipe, cinder_recipe, winter_recipe
     builder,verifier=build,verify
-    chapters = {recipe.FORMAT:recipe.RECIPE for recipe in (bell_recipe,cinder_recipe)}
+    chapters = {recipe.FORMAT:recipe.RECIPE for recipe in (bell_recipe,cinder_recipe,winter_recipe)}
     chapter = chapters.get(params['format']) if isinstance(params,dict) and isinstance(params.get('format'),str) else None
     if chapter:
         builder, verifier = chapter.build, chapter.verify

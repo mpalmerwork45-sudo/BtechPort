@@ -58,6 +58,8 @@ def capabilities(tool):
         source_projects=dict(format='btp-campaign-source-v1',index='SOURCE.json',files_max=4096,bytes_max=134217728,
             commands=['source convert','source build','source locations'],runtime_limits='See runtime.limits and format_limits. Use campaign.upgrade with version 4 for large worlds or version 5 for 32 unique actors and 32 shops.'),
         recipes=dict(commands=['recipe list','recipe build'],format='btp-greybank-recipe-v1',guide='docs/CAMPAIGN_RECIPES.md'),
+        winter_quarters=dict(commands=['recipe list','recipe build'],format='btp-winter-quarters-recipe-v1',
+            example='examples/authoring/winter-quarters/recipe.json',guide='docs/WINTER_QUARTERS_PLAY.md'),
         cinder_line=dict(commands=['recipe list','recipe build'],format='btp-cinder-line-recipe-v1',
             example='examples/authoring/cinder-line/recipe.json',guide='docs/CINDER_LINE.md'),
         bell_run=dict(commands=['recipe list','recipe build'],format='btp-bell-run-recipe-v1',

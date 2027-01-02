@@ -247,7 +247,8 @@ def dispatch(args):
         if args.recipe_action=='list':
             from bell_recipe import describe as bell_description
             from cinder_recipe import describe as cinder_description
-            return dict(api_version=API_VERSION,status='ok',recipes=[describe(),district_description(),bell_description(),cinder_description()])
+            from winter_recipe import describe as winter_description
+            return dict(api_version=API_VERSION,status='ok',recipes=[describe(),district_description(),bell_description(),cinder_description(),winter_description()])
         def cancelled():return bool(args.cancel_file and args.cancel_file.exists())
         if args.recipe_action=='replay':
             return district.replay(args.plan,args.output,args.validator,args.repair,cancelled)

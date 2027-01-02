@@ -19,8 +19,10 @@ from roster_editor import RosterEditor,configure_editor_style
 
 BELL_RUN='The Bell Run (campaign)'
 CINDER_LINE='The Cinder Line (chapter 1)'
+WINTER_QUARTERS='Winter Quarters (first shift, WIP)'
 GAMES={'Original':'Original CHI campaign with the original roster.',
        'Updated':'Original campaign with the expanded roster and Enhanced combat.',
+       WINTER_QUARTERS:'The Long Walk. Bring a damaged Shadow Hawk home to Dry Creek. Requires original CHI files. First launch creates an editable copy.',
        CINDER_LINE:'Find a missing rail crew on Calder and Sleet. Requires original CHI files. First launch creates an editable copy.',
        BELL_RUN:'Run a mine rescue between two planets and defend Bellwater. Requires original CHI files. First launch creates an editable copy.',
        'BattleTech demo':'Last Beacon: two contracts, nine mechs and ten vehicles. Requires original CHI files.',
@@ -116,6 +118,9 @@ class Launcher:
         if path:self.project.set(path);self.choice.set('My project');self.describe()
 
     def selected_project(self):
+        if self.choice.get()==WINTER_QUARTERS:
+            from winter_recipe import RECIPE
+            return RECIPE.launcher_project(self.state_dir,binary('btp-project'))
         if self.choice.get()==CINDER_LINE:
             from cinder_recipe import RECIPE
             return RECIPE.launcher_project(self.state_dir,binary('btp-project'))

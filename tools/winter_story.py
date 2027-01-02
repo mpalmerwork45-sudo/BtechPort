@@ -1,0 +1,261 @@
+"""The first shift at Dry Creek. Emit editable v5 events and journal entries."""
+
+from winter_maps import key, at, START, TRUCK, APRON
+
+HAWK = "chi-expanded:shadow-hawk-shd-2h"
+
+NOTES = {
+    "opening": "Held title. Advance once for Bryan's offer.",
+    "clinic-door": "Return to the same desk before or after delivering the Hawk.",
+    "clinic": "Mara needs a signature. Collecting the chit opens Recovery.",
+    "recovery": "Check the chit, resume a job or reprint an existing receipt.",
+    "offer": "Review the ticket or take the truck to the salt camp.",
+    "camera": "Bryan teaches the camera comparison used later on Leden.",
+    "diagnosis": "Compare a cracked plate with an actuator fault. A mistake is recoverable.",
+    "fork-rules": "Brace the foot or choose either road. A revisit still permits bracing.",
+    "joint-rules": "Last warning at the bridge. No extra damage without a deliberate choice.",
+    "risk": "Risk a fresh split, back out or call the tractor.",
+    "gate-rules": "Welcome the returning pilot. This route is optional.",
+    "hand-in": "Check the invoice, then give back the borrowed machine.",
+    "unload": "Close custody before either payroll contract can be accepted.",
+    "invoice": "Select one of two mutually exclusive wages. Re-entry is safe.",
+    "mess-door": "Pay once for a future test ticket. The rest of the cash stays yours.",
+}
+
+
+def story(p):
+    events = []
+
+    def node(name, op, **fields):
+        events.append(dict(id=key(name), op=op, **fields))
+
+    # Keep the illustration through questions, answers and return visits.
+    # The receipt itself stays clear of character art.
+    bryan = {"summer", "chit", "missing", "offer", "terms", "decline", "camp", "inspect",
+             "actuator", "camera", "diagnosis", "wrong", "plate", "hand-in", "costly",
+             "clean", "walked-home", "towed-home"}
+
+    def face(name, art):
+        if name in bryan:
+            return dict(image=key("bryan"))
+        return dict(image=key(art)) if art == "mara" else dict(portrait=art)
+
+    def say(name, text, nxt="end", art="none"):
+        node(name, "say", text=text, next=key(nxt), **face(name, art))
+
+    def ask(name, text, *options, art="none", cancel="end"):
+        node(name, "choice", text=text, cancel=key(cancel), **face(name, art),
+             options=[dict(label=label, next=key(target)) for label, target in options])
+
+    def test(name, item, yes, no, value=1, kind="variable"):
+        node(name, "check", match="all",
+             conditions=[dict(kind=kind, id=key(item), value=value, compare="eq")],
+             then=key(yes), **{"else": key(no)})
+
+    def act(name, op, nxt, failure="busy", **fields):
+        node(name, op, next=key(nxt), failure=key(failure), **fields)
+
+    def mark(name, item, nxt):
+        act(name, "variable", nxt, variable=key(item), value=1, action="set", once=0)
+
+    def task(name, job, nxt, state="complete"):
+        act(name, "objective", nxt, objective=key(job), state=state)
+
+    def deal(name, job, action, nxt, failure="busy"):
+        act(name, "contract", nxt, failure, contract=key(job), action=action, unchanged=key(nxt))
+
+    def ride(name, dest, nxt):
+        act(name, "transfer", nxt, map=key("dry-creek"), at=at(dest))
+
+    node("end", "end")
+    say("busy", "The foreman waves you clear. Give him some room and try again.")
+    node("opening", "picture", image=key("opening"), next=key("summer"))
+    say("summer", 'Dry Creek, Antias. Summer, 3025. A ratchet slips. Bryan Sayer sucks his thumb. "Can you walk a Hawk?" "Yes, sir." "Good. I have one out on the salt that can\'t."', "chit")
+    say("chit", '"Five hundred to walk it home. First, take this accident chit to Mara. Mind the blood." Go west past the two tanks. Turn north round Shed Three to the red cross. Recovery is east, by the lone tank.')
+    test("clinic-door", "paid", "better", "check-chit")
+    test("check-chit", "chit", "signed", "clinic")
+    ask("clinic", 'The nurse takes the chit. "Mara, which hand did you sign this with?" "The good one." "That\'s a relief. I was going to send you back to the college."',
+        ("Ask about the hand", "hand"), ("Ask about the job", "splinter"),
+        ("Take the stamped chit", "file"), ("Leave", "end"), art="mara")
+    say("hand", '"Sliced it on a steel shaving. Tell Bryan I get his job if he does it too." Mara holds the paper down with her elbow.', "clinic", "mara")
+    say("splinter", '"The crew wrote up a bad actuator. Funny, isn\'t it? All those lovely fat gears, and what came off the thing was flat as a ruler."', "clinic", "mara")
+    mark("file", "chit", "filed")
+    task("filed", "errand", "start-work")
+    task("start-work", "sign-on", "signed", "active")
+    say("signed", '"She\'ll mend. The pencil\'s a write-off." Take the stamped chit back round Three. East across the main road, then north to the striped sill. That\'s Recovery.', art="mara")
+    say("better", 'Mara has learned to write with either hand. "Twice the chance of getting paid," she says. "Any news on that foot?"', art="mara")
+
+    test("recovery", "paid", "office", "in-custody")
+    test("in-custody", "loan", "hand-in", "unloaded", "active", "contract")
+    test("unloaded", "loan", "invoice", "paperwork", "paid", "contract")
+    test("paperwork", "chit", "offer", "missing")
+    say("missing", '"No stamp, no start. Back west past the two tanks, north around Shed Three. Look for the red cross."')
+    ask("offer", 'Bryan pins the accident chit to a test ticket. "Shadow Hawk. Eight kilometres. You bring the left foot back in one piece, we both get to eat."',
+        ("Read the ticket", "terms"), ("Ride out with Bryan", "sign"), ("Maybe later", "decline"))
+    say("decline", '"Take your time. It hasn\'t gone far since breakfast."')
+    say("terms", "Yard rate 500 C-bills. Four per cent to repatriation. A new split costs 35. The old crack is on the sheet. Your signature goes below Major Pike's.", "offer")
+    task("sign", "sign-on", "truck")
+    ride("truck", TRUCK, "camp")
+    say("camp", 'The truck stops in the salt. Bryan hands you the camera key. "Before you put a saw to anything, take the film out. A dead man can still tell you quite a bit."', "inspect")
+    ask("inspect", "The last frame shows a heel print in the salt. Beside it, a sunlit sliver of steel.",
+        ("Wind back the camera", "read"), ("Try the actuator", "actuator"),
+        ("Stay at the camp", "directions"), ("Truck back to town", "ride-home"), cancel="directions")
+    say("actuator", "The ankle turns freely. Bryan lets you run it back and forth until you are quite sure of this.", "inspect")
+    mark("read", "camera", "camera")
+    say("camera", "You line up two frames on a paint chip. The ankle turns the same distance both times. On the second step daylight shows through the sole.", "diagnosis")
+    ask("diagnosis", '"If I have to send a truck for one part," Bryan says, "what do I put on it?"',
+        ("A new actuator", "wrong"), ("A left sole plate", "plate"),
+        ("See the film again", "camera"), cancel="inspect")
+    say("wrong", '"A good guess if we were paid by the ton. Look again. Watch the light under the heel."', "camera")
+    say("plate", 'Bryan grins. "There\'s a pilot in there somewhere." He pockets the film. The old split is entered against the yard.', "ready")
+    ask("ready", "The cab is hot enough to curl the paper on the dash. The start key is in your hand.",
+        ("Start the Shadow Hawk", "issue"), ("Stay at the camp", "directions"),
+        ("Truck back to town", "ride-home"), cancel="directions")
+    say("directions", "The Hawk waits by the road. For Bryan or a ride home, go to the light at the camp hut just east of the truck.")
+    ride("ride-home", APRON, "end")
+    test("camp-desk", "paid", "off-duty", "camp-loan")
+    test("camp-loan", "loan", "tractor", "camp-chit", "active", "contract")
+    test("camp-chit", "sign-on", "camp", "visiting", "complete", "objective")
+    ask("visiting", "The truck is waiting for a signed test ticket from Recovery.",
+        ("Ride back to the yard", "ride-home"), ("Keep walking", "end"))
+    say("off-duty", "Somebody has swept the salt from the empty cradle. A heel print remains.")
+    # The truck places the player on the road. Starting again at the hut
+    # uses the same safe spot so no side of the new machine clips the shed.
+    ride("issue", TRUCK, "take-key")
+    deal("take-key", "loan", "accept", "lift")
+    say("lift", "The Shadow Hawk stands. A loose plate claps once against the heel. Go south to the stack of brown timbers. The road forks there. Bring her home to Recovery, east of the north gate.")
+
+    def on_road(name, target):
+        test(name, "loan", target, "end", "active", "contract")
+
+    on_road("fork-rules", "fork-test")
+    test("fork-test", "split", "bill", "check-brace")
+    test("check-brace", "braced", "end", "fork")
+    ask("fork", "A stack of timber lies by the fork. The bridge straight south has a raised joint. The longer haul road loops east and rejoins below the water.",
+        ("Brace the foot", "lash"), ("Take my chances", "end"), ("Call the tractor", "tow"))
+    mark("lash", "braced", "timber")
+    say("timber", "You lash two short sleepers across the split. A ridiculous boot. It takes the weight.")
+    on_road("lip-rules", "check-lip")
+    test("check-lip", "crossed", "end", "check-boot")
+    test("check-boot", "braced", "boot", "lip")
+    say("boot", "The joint stands an inch above the bridge deck. You ease the throttle back and set the timber boot square on the planks.")
+    say("lip", "Ahead, a steel lip stands proud of the planks. Cross unbraced and you could split the plate. The haul road turns east back at the fork.")
+    on_road("joint-rules", "old-crack")
+    test("old-crack", "crack", "check-joint", "end")
+    test("check-joint", "crossed", "end", "foot-check")
+    test("foot-check", "braced", "safe", "risk")
+    # Cancel backs clear of the joint. Re-entering from any direction
+    # still has to resolve the hazard before the unbraced pilot can cross.
+    ask("risk", "The bare heel catches. One more step will open the crack. A new split costs you 35 C-bills.",
+        ("Back to the fork", "back-up"), ("Force it across", "damage"),
+        ("Call the tractor", "tow"), cancel="back-up")
+    ride("back-up", (24, 17), "end")
+    mark("safe", "crossed", "creak")
+    say("creak", "The sleepers creak and hold. Straight south through the gate, then east to the striped sill at Recovery.")
+    mark("damage", "split", "cross")
+    mark("cross", "crossed", "bill")
+    ask("bill", "A piece of the sole falls into the creek. That's 35 C-bills gone, even if the tractor takes you home. Recovery is south through the gate, then east.",
+        ("Walk it home", "end"), ("Signal for a tow", "tow"))
+    ask("tractor", "The tractor is standing by. Bryan can winch the Hawk onto a low loader and take you straight to the yard. Any new damage stays on your bill.",
+        ("Walk it home", "end"), ("Signal for a tow", "tow"))
+    mark("tow", "towed", "winch")
+    ride("winch", APRON, "unhook")
+    say("unhook", 'The driver eases you off the trailer. "I didn\'t see a thing." Recovery is just north. Walk up to the striped sill.')
+    on_road("haul-rules", "haul-check")
+    test("haul-check", "detour", "end", "detour")
+    mark("detour", "detour", "oreg")
+    say("oreg", "The loaded ore trucks have pressed the road quite flat. Stay on it. Turn west at the bend, then south through the north gate.")
+    on_road("gate-rules", "check-gate")
+    test("check-gate", "gate", "end", "gate")
+    mark("gate", "gate", "return")
+    say("return", 'Gill waves you in. "My first one came in on its knees." Turn east at the crossroads. Recovery is the striped doorway by the single tank.')
+
+    ask("hand-in", 'Bryan crouches beside the heel. "It came in higher than it went out. I suppose that counts for something."',
+        ("Check the invoice", "estimate"), ("Hand over the keys", "return-loan"),
+        ("Keep the keys for now", "end"))
+    test("estimate", "split", "costly", "clean")
+    say("clean", "Nothing fresh on the heel. You will clear 480 C-bills after repatriation.", "hand-in")
+    say("costly", "The split has run right through. Repatriation takes 20 and a new plate takes 35. You will clear 445 C-bills.", "hand-in")
+    task("return-loan", "delivery", "unload")
+    deal("unload", "loan", "settle", "invoice")
+    # The v5 loan cannot price an existing cracked foot. A zero-fee loan
+    # ends first. The split is immutable after that point. Only one payroll
+    # contract can run, even after a failed transaction or a repeat visit.
+    test("invoice", "split", "charge-open", "sound-open")
+    for wage in ("sound", "charge"):
+        deal(wage+"-open", wage, "accept", wage+"-complete")
+        task(wage+"-complete", wage+"-work", wage+"-pay")
+        deal(wage+"-pay", wage, "settle", "paid")
+    mark("paid", "paid", "welcome-back")
+    test("welcome-back", "towed", "towed-home", "walked-home")
+    say("towed-home", '"I sent you to walk it," says Bryan. The tractor driver looks away. "Still, I did tell you to bring it back in one piece."', "print")
+    say("walked-home", 'Bryan lays the film beside your ticket. "Keep a copy. One day somebody will tell you it never happened."', "print")
+    test("print", "split", "print-charge", "print-sound")
+    for wage, plate in (("sound", 0), ("charge", 35)):
+        # Pad to a whole 25-character row at a time. Authored strings are
+        # printable ASCII, and the player handles the actual wrapping.
+        lines = ["DRY CREEK   PAY OFFICE", "Recovery         500",
+                 "Repatriation 4%  -20", f"New damage       {'-35' if plate else '  0'}",
+                 "--------------------", f"Paid             {480-plate}", "C-bills     O. Pike"]
+        say("print-"+wage, "".join(text.ljust(25) for text in lines).rstrip(), "office")
+    ask("office", 'Pike hands you the counterfoil. "Teo Costa is in the night mess. South of here. Go round the fourth shed to the light."',
+        ("Why four per cent?", "levy"), ("Read the pay slip", "print"),
+        ("Ask about the test", "teo"), ("Go outside", "end"))
+    say("levy", '"Somebody carries you off in a crate, that fund buys you back." Pike folds the ledger shut. "It was here before I was."', "office")
+    say("teo", '"Teo runs the guns at Limekiln. A test ticket gets you a Saturday in somebody else\'s heavy. I\'d wait till after he eats."', "office")
+
+    test("mess-door", "paid", "mess-check", "dinner")
+    say("dinner", "A shot from up at Limekiln rattles the cutlery. Somebody catches a salt cellar in mid-air without looking up.", art="lounge")
+    test("mess-check", "ticket", "holder", "mess", "paid", "contract")
+    ask("mess", 'Teo Costa is drawing a battle on a napkin. "See this stain? That\'s where the Colonel got me. Want a Saturday test ticket? One hundred. You can pick a heavy."',
+        ("Buy ticket for 100", "buy"), ("Ask about the Colonel", "vondra"),
+        ("Keep my money", "end"), art="lounge")
+    say("vondra", '"Vondra eats with the night shift. He fixed our clock last week." Teo looks at the clock. "I think it\'s last week."', "mess", "lounge")
+    # Booking is an ordinary entry fee, charged once. The paid contract
+    # is the stub the range can honour when it opens in WQ05.
+    deal("buy", "ticket", "accept", "reserve", "short")
+    task("reserve", "saturday", "stamp")
+    deal("stamp", "ticket", "settle", "holder")
+    say("holder", 'Teo taps your ticket. "One heavy, Saturday. Keep it dry." He puts the napkin in his pocket and calls for the clock to be put back.', art="lounge")
+    say("short", '"Come back with a hundred. You can keep the napkin."', art="lounge")
+    say("clock", "There is a clock over the bench in Shed Three. It strikes two. A moment later it strikes two again. The apprentices keep working.")
+    say("stores", 'Half the bins are empty. A clerk is scraping old colours from a shoulder plate. "Cash job," he says, and turns it over.')
+    say("fuel", '"Mara? West of here, round the end of Three. Red cross. Don\'t give her your good pen."')
+    say("gate-post", '"North over the bridge for the salt camp. Follow the road south into town for Recovery. Single tank, striped door."')
+
+    def job(name, title, text, initial="inactive"):
+        return dict(id=key(name), title=title, text=text, initial=initial)
+
+    def contract(name, title, job_id, fee=0, pay=0, deduction=0, **fields):
+        return dict(id=key(name), name=title, objective=key(job_id),
+                    fee=fee, pay=pay, deduction=deduction, **fields)
+
+    names = (("pilot", "Renn"), ("gill", "Gill"), ("kit", "Pat"))
+    return dict(
+        format="btp-adventure-v5", schema_version=5, flags=[], shops=[], encounters=[],
+        people=[dict(id=key(person), name=label, identity=f"actor:{i}",
+                     attributes=[9, 9, 10], skills=[1, 2, 2, 2, 3, 3, 1], weapon=4, armor=1)
+                for i, (person, label) in enumerate(names)],
+        start=dict(map=key("dry-creek"), at=at(START), event=key("opening"),
+                   credits=p["starting_credits"], party=[dict(person=key("pilot"), mech="none")]),
+        events=events,
+        variables=[dict(id=key(name), name=label, type="boolean", initial=int(name=="crack"))
+                   for name, label in [
+                       ("chit", "Accident chit stamped"), ("crack", "Left sole split at issue"),
+                       ("camera", "Gun camera read"), ("braced", "Timber lashed on"),
+                       ("split", "Fresh damage"), ("crossed", "Bridge crossed"),
+                       ("towed", "Tractor called"), ("detour", "Used haul road"),
+                       ("gate", "Came through north gate"), ("paid", "First payday")]],
+        objectives=[
+            job("errand", "Mara's accident chit", "Go west past two tanks and north round Shed Three. Look for the red cross.", "active"),
+            job("sign-on", "Report to Bryan", "Go east to Recovery by the lone tank. Take the truck to the salt camp."),
+            job("delivery", "The Long Walk", "Go south. Brace the left foot or take the east loop. Return through the north gate to Recovery, striped sill by the lone tank."),
+            job("sound-work", "Sole intact", "500 less 20 repatriation. Net 480 C-bills. Ask Teo in the mess south of Recovery about a test ticket."),
+            job("charge-work", "New plate", "500 less 20 repatriation and 35 damage. Net 445 C-bills. Ask Teo in the mess south of Recovery about a test ticket."),
+            job("saturday", "Saturday ticket", "One test in a heavy at Limekiln. Keep this stub. The range is closed for the day.")],
+        contracts=[
+            contract("loan", "Shadow Hawk issue", "delivery", mech=HAWK, damage_fee=0),
+            contract("sound", "Recovery wage", "sound-work", pay=500, deduction=20),
+            contract("charge", "Recovery wage", "charge-work", pay=500, deduction=55),
+            contract("ticket", "Test reservation", "saturday", fee=100)],
+    )

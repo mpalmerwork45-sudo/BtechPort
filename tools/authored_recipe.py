@@ -36,6 +36,9 @@ class CampaignRecipe:
     maps: Callable
     notes: dict
     prepare: Optional[Callable] = None
+    # Additional owned recipe inputs (such as title and interior artwork)
+    # belong in the same reproduction record as the unit and portrait files.
+    inputs: tuple = ()
 
     def write_notes(self, doc):
         ledger = json.loads(doc.metadata["LIBRARY-SOURCES.json"])
@@ -129,7 +132,7 @@ class CampaignRecipe:
             + list(self.units)
             + [PORTRAITS / (slot + ".anm") for slot in self.slots]
         )
-        inputs.extend([ROOT / "LICENSE", self.default.parent / "BRIEF.md"])
+        inputs.extend([ROOT / "LICENSE", self.default.parent / "BRIEF.md", *self.inputs])
         inputs.extend(
             ROOT / "tools" / name
             for name in (
