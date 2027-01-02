@@ -4,6 +4,7 @@ from pathlib import Path
 from art_editing import import_image
 from campaign_terrain import brushes
 from landmark_art import draw_art
+from winter_span import gate_post, span
 
 ROOT = Path(__file__).resolve().parents[1]
 INPUTS = ROOT / "examples/authoring/winter-quarters"
@@ -29,7 +30,7 @@ CROSS = ["0ffffff0", "0ff44ff0", "0ff44ff0", "04444440",
          "04444440", "0ff44ff0", "0ff44ff0", "00000000"]
 LIGHT = ["...00...", "..0ee0..", "...00...", "00000000",
          "07888770", "08777880", "00000000", "........"]
-# A stack of cribbing and a pair of striped uprights frame the cut.
+# Strapped stacks of timber mark the last turn before the span.
 TIMBER = [
     "2222222222222222", "2222222222222222", "2200000000000022", "20eee66666666002",
     "2066600000000080", "2000000000000080", "20eee66666666000", "2066600000000080",
@@ -95,31 +96,13 @@ def maps(art):
         "0000000007888800", "7777777777888877", "8888888888888888",
         "8888888888888888", "8888888888888888", "0000000007888800",
         "7777777707888877"])
-    deck = paint("deck", "Steel deck", ["8888888888888888", "7777777777777777",
-                  "7877777777777787", "0000000000000000"] * 4)
-    joint = paint("lip", "Loose expansion joint", [
-        "8888888888888888", "7777777777777777", "7877777777777787",
-        "0000000000000000", "ffffffffffffffff", "ee0000eeee0000ee",
-        "e0000eeee0000eee", "0000eeee0000eeee", "0000000000000000",
-        "8888888888888888", "7877777777777787", "0000000000000000",
-        "8888888888888888", "7777777777777777", "7877777777777787",
-        "0000000000000000"])
-
     grid = b.field(48, 64)
 
     def row(x, y, *indices):
         grid[y][x:x+len(indices)] = [land(idx) for idx in indices]
 
-    def hall(x, y, width, vents):
-        # Native ribbed roof, clipped right side and a shallow south face.
-        row(x, y, *([121] * (width - 1)), 117)
-        row(x, y+1, *([121] * (width - 1)), 123)
-        for dx in vents:
-            grid[y+1][x+dx] = land(119)
-        row(x, y+2, *([121] * (width - 1)), 123)
-        row(x, y+3, 124, *([116] * (width - 2)), 126)
-
-    # The lake and the tree line are composed before cutting any pieces.
+    # Overlap smaller stands along the margins. Recompute the shore and
+    # canopy masks across the union so coves and clearings have no seams.
     for bank, x, y, rx, ry in (
         (b.trees, 5, 9, 4, 7), (b.stone, 15, 5, 6, 3),
         (b.stone, 32, 6, 6, 3), (b.trees, 42, 14, 4, 6),
@@ -128,8 +111,22 @@ def maps(art):
         (b.water, 42, 41, 4, 10), (b.trees, 5, 43, 3, 8),
         (b.trees, 12, 54, 3, 4), (b.trees, 35, 57, 7, 4),
         (b.stone, 5, 59, 3, 3), (b.water, 18, 60, 4, 2),
+        (b.water, 12, 22, 3, 2), (b.water, 17, 28, 4, 2),
+        (b.water, 8, 27, 3, 1), (b.water, 29, 24, 2, 2),
+        (b.water, 39, 38, 2, 4), (b.water, 43, 49, 2, 5),
+        (b.trees, 7, 38, 2, 2), (b.trees, 4, 48, 3, 3),
+        (b.trees, 14, 34, 3, 1), (b.trees, 40, 18, 3, 2),
+        (b.trees, 33, 54, 2, 3), (b.trees, 9, 10, 2, 3),
+        (b.stone, 36, 8, 4, 2), (b.stone, 17, 7, 2, 3),
     ):
         b.grove(grid, bank, x, y, rx, ry)
+    for bank in (b.water, b.trees, b.stone):
+        cells = {(x, y) for y, line in enumerate(grid) for x, cell in enumerate(line)
+                 if cell in bank}
+        for x, y in cells:
+            mask = sum(1 << bit for bit, neighbour in enumerate(
+                ((x, y-1), (x+1, y), (x, y+1), (x-1, y))) if neighbour in cells)
+            grid[y][x] = bank[mask]
 
     b.vertical(grid, 24, 4, 61)
     b.horizontal(grid, 17, 24, 34)
@@ -137,13 +134,10 @@ def maps(art):
     b.vertical(grid, 34, 17, 30)
     for x, y, idx in [(24, 17, 78), (34, 17, 73), (34, 30, 75), (24, 30, 78)]:
         row(x, y, idx)
-    # Planked crossing. Both sides leave enough clearance for a moving Hawk.
-    for y in range(22, 29):
-        grid[y][23:26] = [joint if y == 24 else deck] * 3
-    # Leave both rows above the lower bend clear for the Hawk's shoulders.
-    for y in (21, 27, 35):
-        row(21, y, 97)
-        row(26, y, 97)
+    # Keep the shore masks on both banks. The bearing plates and posts
+    # are part of the crossing, never freestanding corners over the water.
+    for y, strip in enumerate(span(paint), 22):
+        grid[y][23:26] = strip
     grid[14][21] = grid[15][21] = grid[15][20] = stack
     b.shed(grid, 26, 9, 4, 3)
     grid[10][30] = b.dish
@@ -154,29 +148,48 @@ def maps(art):
     # Preserve these bearings for Leden. Doors belong to their own maps.
     row(12, 35, *([214] * 9))
     row(27, 35, *([214] * 10))
+    grid[35][11] = grid[35][26] = gate_post(paint, west=False)
+    grid[35][37] = grid[35][21] = gate_post(paint, west=True)
     b.horizontal(grid, 46, 9, 37)
     grid[46][24] = crossroad
     for x, top, bottom in ((13, 41, 46), (19, 43, 46), (29, 43, 46), (29, 53, 56)):
         b.vertical(grid, x, top, bottom)
         if bottom == 46:
             row(x, bottom, 76)
-    row(11, 41, 70, 70, 73)
-    b.horizontal(grid, 56, 24, 29)
-    row(24, 56, 78)
+    # A turn meets Mara's sill from below. Link both southern sheds
+    # around the back of the yard with a second through crossing.
+    row(11, 41, 77, 70, 73)
+    b.vertical(grid, 19, 53, 56)
+    b.horizontal(grid, 56, 19, 29)
+    row(19, 56, 77)
+    grid[56][24] = crossroad
     row(29, 56, 75)
 
-    hall(15, 39, 6, (1, 2))
+    # Shed Three has a shorter western wing. End its roof at the recess
+    # and carry the exposed east face down to the corner of the long bay.
+    row(15, 39, 121, 121, 121, 121, 121, 117)
+    row(15, 40, 121, 121, 121, 121, 121, 123)
+    row(15, 41, 124, 125, 126, 121, 121, 123)
+    row(18, 42, 124, 115, 126)
     grid[40][21] = b.dish
     grid[48][15] = grid[48][16] = grid[40][34] = b.tank
     b.shed(grid, 17, 49, 5, 4)
-    hall(27, 39, 6, (1, 4))
-    grid[42][31] = land(115)
-    # A raised blue inset roof differentiates the mess and the little clinic.
-    for x, y, width in ((9, 38, 4), (27, 49, 6)):
-        row(x, y, 247, *([241] * (width-2)), 248)
-        row(x, y+1, 233, *([232] * (width-2)), 243)
-        row(x, y+2, 245, *([236] * (width-2)), 249)
-    row(28, 52, 244, 239, 239, 239, 240)
+
+    # Align the opening with the 01 sign, approach road and live sill.
+    # The returns (119) belong at a change of roof depth.
+    row(27, 39, 121, 121, 121, 121, 121, 117)
+    row(27, 40, 121, 121, 121, 121, 121, 123)
+    row(27, 41, 121, 121, 121, 121, 121, 123)
+    row(27, 42, 124, 116, 115, 125, 116, 126)
+    # The little clinic has a rooftop fixture. The mess steps down and
+    # right onto a second frontage, with its door under the number board.
+    row(9, 38, 247, 241, 241, 248)
+    row(9, 39, 233, 231, 232, 243)
+    row(9, 40, 245, 236, 235, 249)
+    row(27, 49, 247, 241, 241, 241, 248)
+    row(27, 50, 233, 232, 232, 231, 243, 248)
+    row(27, 51, 245, 236, 236, 236, 249, 242)
+    row(28, 52, 245, 235, 236, 236, 249)
     # Enamel number boards make the turns in Mara's directions legible
     # even with the doorway off screen. Each is a separate editable tile.
     digits = ("75557", "26227", "71747", "71717", "55711")

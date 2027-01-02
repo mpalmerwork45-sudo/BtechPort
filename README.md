@@ -13,7 +13,7 @@ ten project skills, browse original tile examples and check a map with
 **Project → Check CHI tiles** in the Construction Kit.
 
 **[Winter Quarters · The Long Walk](docs/WINTER_QUARTERS_PLAY.md) is playable.**
-Run the launcher, select **Winter Quarters (first shift, WIP)** and choose
+Run the launcher, select **Winter Quarters (Dry Creek, revised)** and choose
 **New game**. Walk a borrowed Shadow Hawk home on a bad foot, collect
 your first pay slip and find Teo in the mess. **Open editor** opens your
 personal copy. First use needs Pillow and your CHI DOS 1.03 files.

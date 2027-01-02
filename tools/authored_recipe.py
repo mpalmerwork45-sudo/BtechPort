@@ -39,6 +39,9 @@ class CampaignRecipe:
     # Additional owned recipe inputs (such as title and interior artwork)
     # belong in the same reproduction record as the unit and portrait files.
     inputs: tuple = ()
+    # A revised edition can start alongside an earlier personal project.
+    # The package identity and content-specific save paths remain independent.
+    launcher_folder: str = ""
 
     def write_notes(self, doc):
         ledger = json.loads(doc.metadata["LIBRARY-SOURCES.json"])
@@ -165,7 +168,7 @@ class CampaignRecipe:
         """Create a user's own modules once. Never regenerate a damaged or edited copy."""
         from project_lock import project_lock
 
-        root = output_path(Path(state_dir) / "campaigns" / self.default.parent.name)
+        root = output_path(Path(state_dir) / "campaigns" / (self.launcher_folder or self.default.parent.name))
         source = root / "source"
         with project_lock(root):
             if not root.exists():

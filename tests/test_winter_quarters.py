@@ -60,6 +60,40 @@ class FirstShift(unittest.TestCase):
             self.assertEqual(screens[key(name)], (320, 200) if name == "opening" else (88, 88))
             self.assertIn(f"examples/authoring/winter-quarters/{name}.png", self.evidence["inputs"])
 
+    def test_span_banks_gate_and_workshop_frontage(self):
+        a = self.doc.adventure
+        yard, = a["maps"]
+        grid = yard["rows"]
+        tiles = {t["id"]: t for t in a["tiles"]}
+        self.assertIn("tools/winter_span.py", self.evidence["inputs"])
+        for y in range(22, 29):
+            for x in range(23, 26):
+                tile = tiles[grid[y][x]]
+                self.assertEqual((tile["sheet"], tile["terrain"]), ("package:art", "clear"))
+        self.assertEqual(grid[24][24], key("lip"))
+        for x in (21, 26):
+            self.assertEqual(tiles[grid[27][x]]["terrain"], "water")
+            self.assertEqual(tiles[grid[35][x]]["terrain"], "wall")
+        self.assertEqual(grid[35][24], key("road-69"))
+        for door in yard["entrances"]:
+            expected = {"shop":115, "three":115, "clinic":235, "mess":235}.get(door["id"][3:])
+            if expected is not None:
+                x, y = (v//2 for v in door["at"])
+                self.assertEqual(grid[y-1][x], key(f"land-{expected}"))
+                self.assertEqual(tiles[grid[y][x]]["terrain"], "clear")
+
+    @unittest.skipUnless((ROOT/"Original DOS/BTECH.EXE").is_file(), "Needs local DOS evidence")
+    def test_join_evidence_in_town_and_world(self):
+        from chi_tile_review import catalogue, review
+        from winter_maps import ORIGIN
+        book, _ = catalogue(ROOT/"Original DOS")
+        town = review(self.doc, book, map_id=key("dry-creek"))
+        planet = review(self.doc, book, world_id=key("antias"), rect=[*ORIGIN,48,64])
+        for result in (town, planet):
+            self.assertGreater(result["compared_edges"], 0)
+            self.assertEqual(result["diagnostics"], [])
+            self.assertIn(key("lip"), [item["tile"] for item in result["manual_samples"]])
+
     def test_opening_again_preserves_edited_source(self):
         root = RECIPE.launcher_project(self.root / "profile", TOOL)
         doc = ProjectDocument(root, TOOL)

@@ -59,7 +59,29 @@ python3 tools/reference_guard.py verify --manifest work/shift-entry.json
 python3 tools/reference_guard.py verify
 ```
 
-### WQ01 evidence
+### Revised Dry Creek
+
+Run the WQ01 commands above. In the new output, use the `verification/setup-keys`
+captures to inspect the span from the north (005), at the joint (009),
+from the south (012) and on the return (015). The same keyboard sequence
+passes the gate (019 and 021), turns east (024) and reaches the striped
+sill (027 and 030). The joint must still be safe on the return.
+
+The [tile review](CHI_SKILLS.md) flagged 19 joins at ten cells in the
+first build. All cleared in the revised map and its composed world crop.
+The static check compared 28 structural edges and left 32 custom tiles
+for visual inspection. Recovery's sign, opening, sill and road now line
+up at x 29. The supporting examples for the doorway are Land 115 in
+maps 01 and 04. The span and gate piers are original campaign art.
+
+All 16 routes and seven checkpoints passed, with 901 compared steps and
+byte-identical final saves. SDL reproduced 2,147 inputs. The Windows runner
+under Wine matched 32 runs and 257 captured frames. The editor smoke test
+checks that a previous personal project remains separately selectable.
+The general world search still reaches its position budget. The routes
+exercise the first shift and its detours, without exhaustive planet coverage.
+
+### WQ01 evidence before the Dry Creek revision
 
 * All 16 route pairs matched across 849 compared steps, including
   byte-identical final saves. Seven shared checkpoints cover the opening
@@ -111,10 +133,10 @@ python3 tools/reference_guard.py verify
 ### Capacity after WQ01
 
 The first shift occupies one world, 256 sectors, 16,384 discovery cells,
-one placed map, eight entrances, 114 tiles, four jigsaws, one scheduled
-actor, six regions and 98,240 authored pixels. There are three people,
+one placed map, eight entrances, 134 tiles, four jigsaws, one scheduled
+actor, six regions and 103,616 authored pixels. There are three people,
 one chassis, 125 events, ten variables, six objectives and four contracts.
-The compiled adventure is 536,704 bytes. The 23 rows of
+The revised compiled adventure is 539,804 bytes. The 23 rows of
 `projected-budget.json` compare measured chapter use with the
 [whole-game estimate](winter-quarters-budget.json). The projection reports
 `failed` because the full plan exceeds v5 by 340 events, 35 combat groups,

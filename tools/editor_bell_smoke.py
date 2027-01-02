@@ -12,7 +12,7 @@ from authoring_service import revision
 from campaign_source import build
 from editor_model import ProjectDocument, encoded
 from editor_sources import open_sources
-from launcher import Launcher, BELL_RUN, CINDER_LINE, WINTER_QUARTERS
+from launcher import Launcher, BELL_RUN, CINDER_LINE, WINTER_QUARTERS, PREVIOUS_WINTER
 from reference_session import WindowKeys
 
 
@@ -119,11 +119,25 @@ def run(env, work, source=None, *, cinder=False, winter=False):
                 pump()
                 assert settings(desktop.state_dir)["data"] == str(source)
                 setup.window.withdraw()
+            if winter:
+                # Simulate an existing personal project in the private profile.
+                # Its selection must survive the new recipe's first launch.
+                assert PREVIOUS_WINTER not in desktop.game["values"]
+                previous = desktop.state_dir / "campaigns/winter-quarters/source"
+                previous.mkdir(parents=True)
+                marker = previous / "SOURCE.json"
+                marker.write_bytes(b"preserve this earlier draft")
+                desktop.refresh_imported_projects()
+                desktop.game.set(PREVIOUS_WINTER)
+                assert desktop.selected_project() == previous
             desktop.game.set(game)
             desktop.game.event_generate("<<ComboboxSelected>>")
             pump()
             assert game in desktop.game["values"]
             launch(False)
+            if winter:
+                assert desktop.selected_project() != previous
+                assert marker.read_bytes() == b"preserve this earlier draft"
             if source:
                 assert all(path.is_file() for path in paths[1:])
             save = next(desktop.state_dir.glob(f"games/{package}/*/*.btp"))

@@ -71,8 +71,16 @@ def plan(p):
                   see(event=key("fork")), PIC], "desk")
     save("lip", [pick("Take my chances"), press("down", 10), see(event=key("lip")), READ,
                  here(24, 20), PIC, press("down", 8), see(event=key("risk"))], "fork")
-    save("keys", [pick("Brace the foot"), READ, press("down", 10), READ, press("down", 8),
-                  see(event=key("creak")), READ, PIC, *back_to_shop(22), PIC], "fork")
+    # Capture both bearings and the approach to Recovery without a pathfinder.
+    # Turning back onto the joint after a safe crossing must not bill us again.
+    save("keys",
+         [pick("Brace the foot"), READ, press("down", 10), READ, PIC,
+          press("down", 8), see(event=key("creak")), READ, PIC,
+          press("down", 12), here(24, 30), PIC, press("up", 10), here(24, 25), PIC,
+          press("down", 20), see(event=key("return")), READ, PIC,
+          press("down", 8), PIC, press("down", 14), here(24, 46), PIC,
+          press("right", 10), here(29, 46), PIC, press("up", 6), see(phase="entry"), PIC,
+          ENTER, see(event=key("hand-in")), PIC], "fork")
     # Stop as soon as the contracts finish, before acknowledging Bryan.
     # The retry case walks the same path without this interruption.
     save("counterfoil", [pick("Hand over the keys"), see(event=key("walked-home"),

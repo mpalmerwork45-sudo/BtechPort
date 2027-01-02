@@ -22,6 +22,7 @@ Based on the owner's campaign draft 02. New scenes, illustrations and
 playtests developed with AI assistance. The title and four portraits were painted
 with OpenAI imagegen and converted to native size. See art-prompts.json
 in examples/authoring/winter-quarters for the prompts and conversion.
+Original bridge and gate pixel drawings are built from winter_span.py.
 
 The independent GPL-3.0-only engine builds on work acknowledged in the
 BtechPort README, including UnBattletech. No original game source code
@@ -43,10 +44,11 @@ def prepare(content):
 
 RECIPE = CampaignRecipe(
     DEFAULT, SCHEMA, (ROOT / "examples/authoring/units/shadow-hawk.json",),
-    (), ("winter_maps.py", "winter_story.py", "winter_routes.py", "winter_recipe.py"),
+    (), ("winter_maps.py", "winter_span.py", "winter_story.py", "winter_routes.py", "winter_recipe.py"),
     CREDITS, key, plan, story, maps, NOTES, prepare,
     inputs=tuple(INPUTS / f for f in ("opening.png", "mara.png", "bryan.png",
                                      "pike.png", "teo.png", "art-prompts.json")),
+    launcher_folder="winter-quarters-dry-creek",
 )
 
 

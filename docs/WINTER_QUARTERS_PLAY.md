@@ -17,7 +17,7 @@ money and revisit the people you met. The shift has no combat or timer.
 
 1. From this checkout run `./BtechPort` on Linux or `BtechPort.cmd` on
    Windows. Restart the launcher if it was open during the update.
-2. Under **Game or project** select **Winter Quarters (first shift, WIP)**.
+2. Under **Game or project** select **Winter Quarters (Dry Creek, revised)**.
    Choose **New game**. If necessary use **Player setup** to select your
    own DOS 1.03 folder containing `BTECH.EXE`. First launch prepares the
    local resources and makes a personal editable copy.
@@ -26,6 +26,11 @@ money and revisit the people you met. The shift has no combat or timer.
    The little cross, lamps and striped sill mark the entrances.
 4. To stop, press **F5** and then **Ctrl+Shift+Esc**. Select the same game
    and choose **Continue quicksave** next time.
+
+Already played the first shift? The revised street opens in a separate
+editable project with fresh slots. Choose **Winter Quarters (first shift, WIP)**
+to continue your earlier project with its edits and saves. That entry appears
+when the earlier project exists. Both builds tell the same story.
 
 On a fresh checkout [build the application](../README.md#build-and-run-on-linux)
 first. The launcher uses Python 3 with Tk. Install Pillow in the same
@@ -85,7 +90,8 @@ make sense to a person who has never seen the map.
 ## What you can edit
 
 Choose the same game and **Open editor**. On first use the launcher
-creates `work/roster-editor/campaigns/winter-quarters/source/`.
+creates `work/roster-editor/campaigns/winter-quarters-dry-creek/source/`.
+The earlier copy stays in `work/roster-editor/campaigns/winter-quarters/source/`.
 Later launches reopen that copy and preserve your changes. Keep the
 compiled versions and their saves under
 `work/roster-editor/games/winter-quarters/`. The launcher groups slots
