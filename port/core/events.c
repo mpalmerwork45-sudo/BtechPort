@@ -121,20 +121,39 @@ static int battle(BtpState *s,const BtpResources *r,const BtpSceneBattle *b)
     unsigned back=s->event.map;
     /* Battles retain a finite local tactical map even when its city is also
        placed over the world. Return uses the independent 16-bit scene ID. */
+    const BtpScene *m=&btp_adventure(r)->maps[b->map];
     if (s->bridge.enabled) btp_bridge_capture(s,&candidate.bridge.battle_return);
-    btp_bridge_scene(&candidate,1);position(&candidate,&btp_adventure(r)->maps[b->map],b->map,b->x,b->y);
-    if (!btp_party_can_stand(&candidate,r,candidate.campaign.world_x,candidate.campaign.world_y)) return 0;
-    candidate.mode=BTP_EXPLORE;btp_party_recover(&candidate,r,1);
-    btp_campaign_begin(&candidate,r,5);
-    const BtpScene *m=&btp_adventure(r)->maps[b->map];BtpCampaignState *v=&candidate.campaign;BtpCombatState *c=&candidate.combat;
+    btp_bridge_scene(&candidate,1);position(&candidate,m,b->map,b->x,b->y);
+    if (b->practice_mech) {
+        if (!btp_living_stand(btp_adventure(r),s,m,b->x,b->y,1)) return 0;
+        /* Build the ordinary combat menus with just the range loan. Restore
+           the real roster immediately, so saving mid-bout needs no copy of
+           the company or new save format. Crew slot zero supplies its skills. */
+        memset(candidate.party.people[1],255,7*sizeof candidate.party.people[0]);
+        memset(candidate.party.mech_types,255,sizeof candidate.party.mech_types);
+        memcpy(candidate.campaign.mech,r->roster.mechs[b->practice_mech-1].record,125);
+        candidate.campaign.mech[121]=0;candidate.campaign.mech[122]=255;
+        candidate.party.mech_types[0]=candidate.campaign.mech[0];
+        candidate.campaign.owned=candidate.campaign.mounted=1;
+        candidate.party.people[0][12]=0;
+        btp_campaign_begin(&candidate,r,5);
+        candidate.party=s->party;
+        memcpy(candidate.campaign.mech,s->campaign.mech,sizeof candidate.campaign.mech);
+        candidate.campaign.owned=s->campaign.owned;candidate.campaign.mounted=s->campaign.mounted;
+    } else {
+        if (!btp_party_can_stand(&candidate,r,candidate.campaign.world_x,candidate.campaign.world_y)) return 0;
+        candidate.mode=BTP_EXPLORE;btp_party_recover(&candidate,r,1);
+        btp_campaign_begin(&candidate,r,5);
+    }
+    BtpCampaignState *v=&candidate.campaign;BtpCombatState *c=&candidate.combat;
     v->return_map=(uint8_t)old_map;v->return_x=(uint16_t)old_x;v->return_y=(uint16_t)old_y;
     candidate.event.return_map=(uint16_t)back;
     v->battle_x=(uint16_t)(2*m->origin_x);v->battle_y=(uint16_t)(2*m->origin_y);
     unsigned mech=0,person=0;
     for (unsigned i=0;i<c->friends;++i) {
         BtpCombatUnit *u=&c->unit[i];unsigned at=u->infantry ? person++ : mech++;
-        u->x=(uint8_t)((int)b->x+(u->infantry ? r->combat.formation_x[at] : r->combat.mech_formation_x[at]));
-        u->y=(uint8_t)((int)b->y+(u->infantry ? r->combat.formation_y[at] : r->combat.mech_formation_y[at]));
+        u->x=b->practice_mech ? (uint8_t)b->x : (uint8_t)((int)b->x+(u->infantry ? r->combat.formation_x[at] : r->combat.mech_formation_x[at]));
+        u->y=b->practice_mech ? (uint8_t)b->y : (uint8_t)((int)b->y+(u->infantry ? r->combat.formation_y[at] : r->combat.mech_formation_y[at]));
     }
     mech=person=0;
     for (unsigned i=0;i<b->count;++i) {
@@ -184,6 +203,14 @@ static void run(BtpState *s,const BtpResources *r)
             else s->battle_mission.outcome=(uint8_t)(e->value+1);
             break;
         case BTP_EVENT_CHECK:target=e->next[btp_mission_check(s,r,e) ? 0 : 1];break;
+        case BTP_EVENT_PAYMENT: {
+            /* Post a repeatable till transaction. An unpaid or overflowing
+               exchange leaves the balance untouched. Author it after consent. */
+            uint64_t payment=(uint64_t)s->credits+e->argument;
+            if (s->credits<e->value || payment-e->value>UINT32_MAX) target=e->next[1];
+            else s->credits=(uint32_t)(payment-e->value);
+            break;
+        }
         case BTP_EVENT_SUPPLY: {
             /* Share the permanent inventory with Heal and the Mapper. A return
                visit or reloaded transaction must never charge a second time. */
@@ -333,7 +360,8 @@ static void result(BtpState *s,const BtpResources *r)
     unsigned next_node=e->next[c->fled ? 2 : c->lost ? 1 : 0];
     if (s->progress.enabled) btp_battle_end_units(s,btp_adventure(r),c->fled);
     if(battle_observer)battle_observer(battle_observer_context,s,r,&btp_adventure(r)->battles[e->argument]);
-    for (unsigned i=0;i<c->friends;++i) {
+    unsigned returning=btp_battle_practice(s,r) ? 0u : c->friends;
+    for (unsigned i=0;i<returning;++i) {
         unsigned id=c->ids[i];
         if (id<4) memcpy(btp_party_mech(s,id),c->unit[i].record,125);
         else if (id<12) memcpy(s->party.people[id-4],c->unit[i].record,17);

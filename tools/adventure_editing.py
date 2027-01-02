@@ -7,7 +7,7 @@ from editor_model import EditorError
 
 from campaign_progress_schema import OPS as PROGRESS_OPS
 
-OPS = ("end", "say", "choice", "if", "flag", "reward", "recruit", "transfer", "shop", "battle", "lua", "finish", "picture", "repair", "rearm", "heal", "salvage", "variable", "objective", "check", "reinforce", "battle_end", "terrain", "actor", "travel", "wait", *PROGRESS_OPS, "hangar", "loan_strain", "owned_service", "load_game", "supply")
+OPS = ("end", "say", "choice", "if", "flag", "reward", "recruit", "transfer", "shop", "battle", "lua", "finish", "picture", "repair", "rearm", "heal", "salvage", "variable", "objective", "check", "reinforce", "battle_end", "terrain", "actor", "travel", "wait", *PROGRESS_OPS, "hangar", "loan_strain", "owned_service", "load_game", "supply", "payment")
 
 
 def new_id(document, collection, stem):
@@ -88,6 +88,7 @@ def event_template(document, op, identity=None):
         event.update(failure=end,unchanged=end)
     if op=='owned_service':event.update(bay='most_valuable',cost=0,rounds=2,at=list(a['start']['at']),failure=end,unchanged=end)
     if op=='supply':event.update(item='medical',cost=0,failure=end,unchanged=end)
+    if op=='payment':event.update(cost=0,pay=0,failure=end)
     if op=='loan_strain':
         event.update(contract=next((v['id'] for v in a.get('contracts',[]) if v.get('issue_damage')),''),points=1,failure=end)
     if op=='contract':event.update(contract=next((v['id'] for v in a.get('contracts',[])),''),action='accept')

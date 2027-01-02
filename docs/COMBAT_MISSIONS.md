@@ -73,6 +73,24 @@ remain queryable until another encounter starts. Read-only Lua APIs are
 `game.combat_round()` and `game.group_count(id, measure)` where measure is
 `alive` (default), `destroyed`, `deployed` or `arrived`.
 
+## Practice encounters
+
+In adventure v6, set an encounter's **Practice mech** field to an existing
+BattleMech definition. The lead pilot takes the range machine into the same
+combat controls and AI as a field encounter. The company and its ordinary
+machines stay parked. The loan occupies a tactical slot and uses no roster bay.
+The marshal calls a loss if it is destroyed. The encounter returns the same
+crew, health, machines and assignments after a win, loss or retreat. Its
+range machine and arena debris stay inside the encounter. An ordinary
+mid-battle save can resume the loan.
+
+Create separate battle event branches for the win, loss and retreat. Use
+`payment` for a repeatable stake and prize. For a paid bout, check whether
+the battle started and refund the stake on a deployment failure. Authors
+can combine a round limit or reserve wave with a practice encounter. Keep
+its hooks to tactical state, dialogue and encounter rules. Owned-machine
+field service requires the party's real machine.
+
 ## Editor, automation and persistence
 
 **Regions / mission state → Combat groups / escorts** edits actors and their

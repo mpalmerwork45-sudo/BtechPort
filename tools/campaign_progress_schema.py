@@ -114,6 +114,10 @@ def extend_fleet(schema):
     for op, extra in (("owned_service", dict(bay=enum("most_valuable","bay_1","bay_2","bay_3","bay_4"),
                           at=array(integer(0,127),2,2),cost=integer(0,AMOUNT),
                           rounds=integer(1,255),failure=ID,unchanged=ID)), ("hangar", {}), ("load_game", {}),
-                         ("supply", dict(item=enum("medical","surgery","mapper"),cost=integer(0,AMOUNT),failure=ID,unchanged=ID)), ("loan_strain", dict(contract=ID, points=integer(1, 255), failure=ID))):
+                         ("supply", dict(item=enum("medical","surgery","mapper"),cost=integer(0,AMOUNT),failure=ID,unchanged=ID)),
+                         ("payment", dict(cost=integer(0,AMOUNT),pay=integer(0,AMOUNT),failure=ID)),
+                         ("loan_strain", dict(contract=ID, points=integer(1, 255), failure=ID))):
         fields = dict(id=ID, op={"const": op}, next=ID, **extra)
         events.append(obj(fields, fields))
+    p["encounters"]["items"]["properties"]["practice_mech"] = ID
+    p["people"]["items"]["properties"]["health"] = integer(1,120)

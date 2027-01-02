@@ -7,6 +7,7 @@
 #include "core/npc.h"
 #include "core/yard.h"
 #include "core/service.h"
+#include "core/battle_mission.h"
 #include "core/roster_game.h"
 #include "data/chi_spatial.h"
 #include <string.h>
@@ -312,7 +313,13 @@ void btp_campaign_destroy_resources(BtpState *s,unsigned unit,const BtpResources
         unsigned spectator=btp_combat_target(c,13);
         if (spectator<c->count) c->unit[spectator].record[0]=255;
     }
-    if (id<4) s->aftermath.eject|=(uint16_t)(1u<<id);
+    if (id<4) {
+        if (btp_battle_practice(s,r)) {
+            /* The marshal calls it when the loan machine drops. No pilot
+               appears on foot in the live lines or in the returning party. */
+            s->battle_mission.outcome=2;
+        } else s->aftermath.eject|=(uint16_t)(1u<<id);
+    }
     /* 12E8:1BD1 treats either of the first two character slots as an
        essential party member, including Rex after he joins Jason. */
     if (id==4 || (id==5 && btp_chi_mission(r,BTP_MIS_ENCOUNTER_ESSENTIAL_PEOPLE)>1)) s->effects.pending=2;

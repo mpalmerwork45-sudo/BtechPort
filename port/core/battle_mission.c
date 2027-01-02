@@ -228,7 +228,7 @@ unsigned btp_battle_unit_command(BtpState *s,const BtpResources *r,const BtpEven
 unsigned btp_battle_service(BtpState *s,const BtpResources *r,const BtpEventNode *e)
 {
     const BtpAdventure *a=btp_adventure(r);
-    if (!s->event.extended || !s->battle_mission.in_hook) return BTP_TRANSACTION_FAILED;
+    if (!s->event.extended || !s->battle_mission.in_hook || btp_battle_practice(s,r)) return BTP_TRANSACTION_FAILED;
     unsigned order=(unsigned)(e-a->nodes)+1u,battle=s->battle_mission.encounter+1u;
     if (s->fleet.service_bay)
         return order==s->fleet.service_order && battle==s->fleet.service_battle ? BTP_TRANSACTION_UNCHANGED : BTP_TRANSACTION_FAILED;
@@ -299,6 +299,13 @@ void btp_battle_signal(BtpState *s,const BtpAdventure *a,unsigned when,unsigned 
         if (m->pending[i]<24) ++m->pending[i];
     }
 }
+int btp_battle_practice(const BtpState *s,const BtpResources *r)
+{
+    const BtpAdventure *a=r ? btp_adventure(r) : NULL;
+    return a && s->battle_mission.active && s->battle_mission.encounter<a->battle_count &&
+        a->battles[s->battle_mission.encounter].practice_mech;
+}
+
 int btp_battle_mission_begin(BtpState *s,const BtpResources *r,unsigned battle)
 {
     const BtpAdventure *a=btp_adventure(r);if (!a->combat_missions) return 1;
@@ -535,6 +542,12 @@ int btp_battle_mission_valid(const BtpState *s,const BtpAdventure *a)
             unsigned slot=btp_combat_target(&s->combat,12+i);if (slot>=s->combat.count) return 0;
             if ((m->units[i]!=BTP_MEMBER_ALIVE && m->units[i]!=BTP_MEMBER_ARRIVED) && s->combat.unit[slot].record[0]!=255) return 0;
         }
+    }
+    if (m->active && a->battles[m->encounter].practice_mech) {
+        /* The range's loan lives only in tactical unit zero. The parked
+           company (including its original pilot assignments) stays intact. */
+        if (s->combat.friends!=1 || s->combat.ids[0] || s->combat.unit[0].infantry ||
+            s->combat.unit[0].record[121]!=0 || s->aftermath.eject) return 0;
     }
     return !m->active || m->round==s->combat.round;
 }

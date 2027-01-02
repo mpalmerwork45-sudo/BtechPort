@@ -54,7 +54,7 @@ enum { BTP_CONDITION_FLAG, BTP_CONDITION_VARIABLE, BTP_CONDITION_OBJECTIVE, BTP_
 typedef struct { unsigned kind,argument,compare,value; } BtpMissionCondition;
 typedef struct { uint8_t x,y,infantry;uint16_t definition; } BtpSceneEnemy;
 typedef struct {
-    char id[64];unsigned map,x,y,count,scripted;BtpSceneEnemy enemies[12];
+    char id[64];unsigned map,x,y,count,scripted,practice_mech;BtpSceneEnemy enemies[12];
 } BtpSceneBattle;
 enum { BTP_SIDE_HOSTILE, BTP_SIDE_FRIENDLY, BTP_SIDE_NEUTRAL };
 enum { BTP_HOOK_START, BTP_HOOK_ROUND_START, BTP_HOOK_ROUND_END, BTP_HOOK_DESTROYED, BTP_HOOK_ARRIVAL };
@@ -82,7 +82,7 @@ typedef enum { BTP_EVENT_END, BTP_EVENT_SAY, BTP_EVENT_CHOICE, BTP_EVENT_IF,
     BTP_EVENT_CALL, BTP_EVENT_RETURN, BTP_EVENT_CHI_NATIVE, BTP_EVENT_CHI_IF,
     BTP_EVENT_CHI_SOUND, BTP_EVENT_CHI_FILM,
     BTP_EVENT_TERRAIN, BTP_EVENT_ACTOR, BTP_EVENT_TRAVEL, BTP_EVENT_WAIT,
-    BTP_EVENT_CONTRACT, BTP_EVENT_PAY_DEBT, BTP_EVENT_TACTICAL_UNIT, BTP_EVENT_LOAN_STRAIN, BTP_EVENT_HANGAR, BTP_EVENT_OWNED_SERVICE, BTP_EVENT_LOAD_GAME, BTP_EVENT_SUPPLY } BtpEventOp;
+    BTP_EVENT_CONTRACT, BTP_EVENT_PAY_DEBT, BTP_EVENT_TACTICAL_UNIT, BTP_EVENT_LOAN_STRAIN, BTP_EVENT_HANGAR, BTP_EVENT_OWNED_SERVICE, BTP_EVENT_LOAD_GAME, BTP_EVENT_SUPPLY, BTP_EVENT_PAYMENT } BtpEventOp;
 typedef struct {
     char id[64],text[1024],labels[BTP_EVENT_OPTIONS][25];
     char image[64],heading[39];uint16_t picture;

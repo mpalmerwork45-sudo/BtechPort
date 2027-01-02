@@ -111,6 +111,19 @@ purchases and recruitment fees appear in the normal C-bill balance.
  "next":"copper:settled","failure":"copper:missing","unchanged":"copper:closed"}
 ```
 
+An adventure v6 event can also accept an entry fee, pay a repeatable prize or
+exchange the two in a single `payment` command. Set `cost`, `pay`, `next` and
+`failure`. The party must have the full cost before the exchange. If funds are
+short or the resulting balance would overflow, the party keeps its money and
+the event takes `failure`. This changes the C-bill balance only. Use contracts
+for posted wages, deductions, loan damage and debt, and `reward` for a payment
+that can be claimed once. Put the command after the player's acceptance.
+
+Adventure v6 people can declare starting `health`. Omit it for full health,
+or give a value from 1 through ten times the person's constitution. Recruiting
+the person copies this initial health into the party. The usual treatment
+services and field gear then use their actual injuries.
+
 ## Author a tactical encounter
 
 Use **Progression → Named units** to give convoy members and emplacements

@@ -591,7 +591,7 @@ unsigned btp_combat_walk_frame(unsigned frame,unsigned previous,unsigned directi
         if (frames[direction][i]==frame) next=(i+1u)%4u;
     return infantry ? btp_walk_next((uint8_t)frame,(uint8_t)previous,(uint8_t)direction) : frames[direction][next];
 }
-static void mark(BtpState *s,unsigned sprite,int x,int y);
+static void mark(BtpState *s,const BtpResources *r,unsigned sprite,int x,int y);
 static void advance(BtpState *s,const BtpResources *r, unsigned index)
 {
     BtpCombatState *c=&s->combat;
@@ -625,7 +625,7 @@ static void advance(BtpState *s,const BtpResources *r, unsigned index)
             /* Original movement blocks friendly soldiers but crushes enemies
                under a vehicle's two-step footprint, without an RNG draw. */
             btp_effects_crush(s,index,i);c->unit[i].record[15]=0;
-            mark(s,126,c->unit[i].x,c->unit[i].y);
+            mark(s,r,126,c->unit[i].x,c->unit[i].y);
             if (s->campaign.encounter) btp_campaign_destroy_resources(s,i,r);
             else { c->unit[i].record[0]=255;c->unit[i].x=c->unit[i].y=127; }
         }
@@ -634,22 +634,24 @@ static void advance(BtpState *s,const BtpResources *r, unsigned index)
     u->direction=(uint8_t)direction;c->plan_direction[index]=(uint8_t)direction;
     u->x=(uint8_t)x;u->y=(uint8_t)y;++c->moved[index];++c->path_index[index];
 }
-static void mark(BtpState *s,unsigned sprite,int x,int y)
+static void mark(BtpState *s,const BtpResources *r,unsigned sprite,int x,int y)
 {
+    if (btp_battle_practice(s,r)) return; /* The range loan leaves no permanent debris. */
     int ox=s->campaign.invasion || s->campaign.encounter ? s->campaign.battle_x : (int)btp_citadel_origin(s,0);
     int oy=s->campaign.invasion || s->campaign.encounter ? s->campaign.battle_y : (int)btp_citadel_origin(s,1);
     btp_world_mark(s,sprite,ox+x,oy+y);
 }
-void btp_combat_ignite(BtpState *s, const BtpCombatUnit *target)
+static void ignite(BtpState *s,const BtpResources *r,const BtpCombatUnit *target)
 {
     /* 12E8:1E46 rolls 2d6; values outside 5..9 add sprite 124 through
        103B:27C9. The original 64-entry ring survives encounters. It does
        not replace the map's terrain/LOS grid or implement spreading fire. */
     unsigned roll=btp_combat_dice(s->npc.rng);
     if (roll>=5 && roll<=9) return;
-    mark(s,124,(int)target->x-(target->infantry ? 1 : 0),
+    mark(s,r,124,(int)target->x-(target->infantry ? 1 : 0),
         (int)target->y-(target->infantry ? 0 : 1));
 }
+void btp_combat_ignite(BtpState *s,const BtpCombatUnit *target) { ignite(s,NULL,target); }
 static void end_round(BtpState *s,const BtpResources *r)
 {
     BtpCombatState *c=&s->combat;
@@ -757,7 +759,7 @@ static void round_tick(BtpState *s, const BtpResources *r, int enemy_ai)
                 target=actor; /* Effect carrier. The shot ends at the ground coordinate. */
             } else c->shot=btp_combat_attack_profile(attacker,enemy,&r->combat,i,movement==255 ? -1 : movement,c->moved[target],
                 skill,btp_combat_id(c,actor),s->explored,s->npc.rng,btp_active_combat_profile(s,r));
-            if (ignition && !c->shot.hit) btp_combat_ignite(s,enemy);
+            if (ignition && !c->shot.hit) ignite(s,r,enemy);
             c->last_attacker=(uint8_t)actor;c->last_target=(uint8_t)target;
             c->last_weapon=(uint8_t)i;c->last_event=(uint8_t)(c->shot.hit ? 1 : 2);
             *fired|=(uint16_t)(1u<<i);c->flash=c->graphics && c->last_event<=2 ? 3 : 0;
@@ -793,7 +795,7 @@ static void round_tick(BtpState *s, const BtpResources *r, int enemy_ai)
                 btp_yard_alarm(s,r,target);
                 /* 12E8:1B7F / 1C6E preserve the original corpse/wreck artwork. */
                 if (!(s->campaign.encounter==4 && btp_combat_id(c,target)==13))
-                    mark(s,enemy->infantry ? 126u : 128u+(target==0 && s->story_flags[2]!=0),
+                    mark(s,r,enemy->infantry ? 126u : 128u+(target==0 && s->story_flags[2]!=0),
                     (int)enemy->x-(enemy->infantry ? 0 : 1),
                     (int)enemy->y-(enemy->infantry ? 0 : 1));
                 if (s->campaign.encounter) btp_campaign_destroy_resources(s,target,r);

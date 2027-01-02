@@ -953,6 +953,10 @@ class AdventureEditor:
         form=Form(self,"Encounter and enemy spawns");form.track(old)
         form.field("id",old["id"]);form.field("map",old["map"],[m["id"] for m in self.adventure["maps"]]);form.field("party_x",old["party_at"][0]);form.field("party_y",old["party_at"][1])
         form.field("completion",old.get("completion","eliminate"),["eliminate","scripted"],label="Victory: eliminate enemies / mission hooks")
+        if self.adventure["schema_version"]>=6:
+            form.field("practice_mech",old.get("practice_mech",""),[""]+[
+                m["id"] for m in self.document.content["mechs"] if m.get("kind")!="vehicle"
+            ],label="Practice loan (optional)")
         listing=tk.Listbox(form.body,height=6,width=60,exportselection=False);listing.grid(row=form.row,column=0,columnspan=2,padx=10,sticky="ew");form.row+=1
         def refresh():
             listing.delete(0,"end")
@@ -988,6 +992,8 @@ class AdventureEditor:
             old.update(id=v["id"],map=v["map"],party_at=[int(v["party_x"]),int(v["party_y"])])
             if v["completion"]=="scripted":old["completion"]="scripted"
             else:old.pop("completion",None)
+            if v.get("practice_mech"):old["practice_mech"]=v["practice_mech"]
+            else:old.pop("practice_mech",None)
             a=copy_adventure(self.document)
             if index is None:a["encounters"].append(old)
             else:a["encounters"][index]=old
@@ -1056,7 +1062,7 @@ class AdventureEditor:
         living=self.adventure.get('schema_version',1)>=4
         if not living:available=[op for op in available if op not in ('wait','travel','terrain','actor',*progress.OPS)]
         if self.adventure.get('schema_version',1)<6:
-            available=[op for op in available if op not in ('hangar','loan_strain','owned_service','load_game','supply')]
+            available=[op for op in available if op not in ('hangar','loan_strain','owned_service','load_game','supply','payment')]
         field("id",e["id"]);op=field("op",e["op"],available)
         def change(_):self.render_event_form(event_template(self.document,self.event_vars["op"].get(),self.event_id))
         op.bind("<<ComboboxSelected>>",lambda event:self.guard(lambda:change(event)))
@@ -1134,7 +1140,7 @@ class AdventureEditor:
         if 'mech' in e:field('mech',e['mech'],[v['id'] for v in self.document.content['mechs']])
         if e['op'] in ('repair','rearm','heal'):
             field('slot',str(e['slot']+1) if 'slot' in e else 'All',['All']+[str(i+1) for i in range(8 if e['op']=='heal' else 4)])
-        for key in ("value","minutes","credits","cost","radius","amount"):
+        for key in ("value","minutes","credits","cost","pay","radius","amount"):
             if key in e:field(key,e[key])
         if "at" in e:field("x",e["at"][0]);field("y",e["at"][1])
         if e["op"]=="choice":
@@ -1158,7 +1164,7 @@ class AdventureEditor:
             except ValueError:raise FieldError(key.replace('_',' ').capitalize()+' must be a whole number.',key)
         if e['op']=='recruit' and values.get('cost','').strip():e['cost']=values['cost']
         elif e['op']=='recruit':e.pop('cost',None)
-        for key in ("value","minutes","credits","cost","once","radius","story_index","program","film","amount","points","rounds"):
+        for key in ("value","minutes","credits","cost","pay","once","radius","story_index","program","film","amount","points","rounds"):
             if key in e:e[key]=integer(key)
         if e['op'] in ('repair','rearm','heal'):
             if values['slot']=='All':e.pop('slot',None)
@@ -1251,10 +1257,13 @@ class AdventureEditor:
         for i,label in enumerate(["strength","dexterity","intelligence"]):form.field(label,old["attributes"][i])
         for i,label in enumerate(["sidearms","rifles","heavy_arms","gunnery","piloting","technical","medical"]):form.field(label,old["skills"][i])
         form.field("weapon",old["weapon"]);form.field("armor",old["armor"])
+        if self.adventure["schema_version"]>=6:
+            form.field("health",old.get("health",""),label="Starting health (optional)")
         def apply(v):
             value=dict(id=v["id"],identity=v["identity"],attributes=[int(v[k]) for k in ("strength","dexterity","intelligence")],skills=[int(v[k]) for k in ("sidearms","rifles","heavy_arms","gunnery","piloting","technical","medical")],weapon=int(v["weapon"]),armor=int(v["armor"]))
             if v["name"]:value["name"]=v["name"]
             if "image" in old:value["image"]=old["image"]
+            if v.get("health","").strip():value["health"]=int(v["health"])
             a=copy_adventure(self.document)
             if index is None:a["people"].append(value)
             else:a["people"][index]=value

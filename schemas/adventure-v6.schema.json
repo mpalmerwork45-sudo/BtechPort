@@ -322,6 +322,11 @@
             "type": "string",
             "maxLength": 63,
             "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+          },
+          "health": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 120
           }
         },
         "required": [
@@ -469,6 +474,11 @@
               "eliminate",
               "scripted"
             ]
+          },
+          "practice_mech": {
+            "type": "string",
+            "maxLength": 63,
+            "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
           }
         },
         "required": [
@@ -3348,6 +3358,48 @@
               "cost",
               "failure",
               "unchanged"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
+              "op": {
+                "const": "payment"
+              },
+              "next": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
+              "cost": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 999999
+              },
+              "pay": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 999999
+              },
+              "failure": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              }
+            },
+            "required": [
+              "id",
+              "op",
+              "next",
+              "cost",
+              "pay",
+              "failure"
             ],
             "additionalProperties": false
           },

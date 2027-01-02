@@ -875,8 +875,13 @@ int btp_adventure_load(const char *path,const BtpDefinitions *d,BtpAdventure *ou
         }
         if (!number(&j,n,"weapon",0,13,&v)) goto done;
         p[11]=(uint8_t)v;
-        if (!number(&j,n,"armor",0,5,&v) || !btp_json_done(&j,n)) goto done;
+        if (!number(&j,n,"armor",0,5,&v)) goto done;
         static const uint8_t armor[]={0,25,40,30,50,50};p[12]=8;p[13]=(uint8_t)v;p[14]=armor[v];p[15]=(uint8_t)(10*p[1]);
+        if (btp_json_optional(&j,n,"health")) {
+            if (a->version<6 || !number(&j,n,"health",1,p[15],&v)) goto done;
+            p[15]=(uint8_t)v;
+        }
+        if (!btp_json_done(&j,n)) goto done;
     }
     for (unsigned i=0;i<a->shop_count;++i) {
         unsigned n=shops[i],array=btp_json_field(&j,n,"stock");BtpSceneShop *s=&a->shops[i];
@@ -892,6 +897,13 @@ int btp_adventure_load(const char *path,const BtpDefinitions *d,BtpAdventure *ou
         unsigned n=battles[i];BtpSceneBattle *b=&a->battles[i];
         if (btp_json_optional(&j,n,"completion")) {
             const char *const modes[]={"eliminate","scripted"};if (!option(&j,n,"completion",modes,2,&b->scripted)) goto done;
+        }
+        if (btp_json_optional(&j,n,"practice_mech")) {
+            if (a->version<6 || !REF(&j,n,"practice_mech",d->mechs,d->mech_count,&v) || d->mechs[v].vehicle) {
+                btp_json_error(&j,n,"practice_mech requires an adventure v6 BattleMech");goto done;
+            }
+            b->practice_mech=v+1;
+            a->combat_missions=1;
         }
         if (!REF(&j,n,"map",a->maps,a->map_count,&b->map) || !pair(&j,btp_json_field(&j,n,"party_at"),127,&b->x,&b->y)) goto done;
         BtpScene *m=&a->maps[b->map];
@@ -923,7 +935,7 @@ int btp_adventure_load(const char *path,const BtpDefinitions *d,BtpAdventure *ou
         unsigned n=nodes[i];BtpEventNode *e=&a->nodes[i];
         const char *const ops[]={"end","say","choice","if","flag","reward","recruit","transfer","shop","battle","lua","finish","picture","repair","rearm","heal","salvage","variable","objective","check","reinforce","battle_end",
             "call","return","chi_native","chi_if","chi_sound","chi_film","terrain","actor","travel","wait",
-            "contract","pay_debt","tactical_unit","loan_strain","hangar","owned_service","load_game","supply"};
+            "contract","pay_debt","tactical_unit","loan_strain","hangar","owned_service","load_game","supply","payment"};
         if (!option(&j,n,"op",ops,sizeof ops/sizeof *ops,&e->op)) goto done;
         if (a->version==1 && e->op==BTP_EVENT_PICTURE) { btp_json_error(&j,n,"picture requires adventure v2");goto done; }
         e->picture=65535;unsigned image=btp_json_optional(&j,n,"image");
@@ -983,6 +995,11 @@ int btp_adventure_load(const char *path,const BtpDefinitions *d,BtpAdventure *ou
                 !next(&j,n,"failure",a,&e->next[1]) || !next(&j,n,"unchanged",a,&e->next[2])) goto done;
             break;
         }
+        case BTP_EVENT_PAYMENT:
+            if (a->version<6 || !number(&j,n,"cost",0,BTP_CONTRACT_AMOUNT,&e->value) ||
+                !number(&j,n,"pay",0,BTP_CONTRACT_AMOUNT,&e->argument) ||
+                !next(&j,n,"failure",a,&e->next[1])) goto done;
+            break;
         case BTP_EVENT_LOAD_GAME:case BTP_EVENT_HANGAR:
             if (a->version<6) { btp_json_error(&j,n,"this service requires adventure v6");goto done; }
             break;

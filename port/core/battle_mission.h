@@ -6,6 +6,7 @@
    state version 51 uses it; the ordinary combat codec still sees zeros. */
 enum { BTP_BATTLE_MISSION_OFFSET=4096+5600, BTP_BATTLE_MISSION_BYTES=512 };
 int btp_battle_mission_begin(BtpState *s,const BtpResources *r,unsigned battle);
+int btp_battle_practice(const BtpState *s,const BtpResources *r);
 void btp_battle_signal(BtpState *s,const BtpAdventure *a,unsigned when,unsigned group);
 void btp_battle_observe(BtpState *s,const BtpAdventure *a);
 unsigned btp_battle_hook(BtpState *s,const BtpAdventure *a);
