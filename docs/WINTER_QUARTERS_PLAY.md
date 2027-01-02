@@ -18,7 +18,7 @@ settlement even before signing for the job. The shift has no combat or timer.
 
 1. From this checkout run `./BtechPort` on Linux or `BtechPort.cmd` on
    Windows. Restart the launcher if it was open during the update.
-2. Under **Game or project** select **Winter Quarters (Two Worlds)**.
+2. Under **Game or project** select **Winter Quarters (Several Paydays)**.
    Choose **New game**. If necessary use **Player setup** to select your
    own DOS 1.03 folder containing `BTECH.EXE`. First launch prepares the
    local resources and makes a personal editable copy.
@@ -32,11 +32,11 @@ settlement even before signing for the job. The shift has no combat or timer.
    **Continue quicksave** resumes slot one. To pick any of the six,
    start at the title and choose **Continue**.
 
-Already played the first shift? **Two Worlds** opens a separate editable
-project with fresh slots. To resume a previous version, choose its old entry
-in the launcher. **The Long Walk - Antias**, **The Long Walk**, **Antias, 3025**, **Dry Creek, working yard**, **Dry Creek, revised** and
-**first shift, WIP** appear only if you have those copies. All cover the
-same first job.
+**Several Paydays** opens a separate editable project with fresh slots. To
+resume a previous version, choose its entry in the launcher. **Two Worlds**,
+**The Long Walk - Antias**, **The Long Walk**, **Antias, 3025**, **Dry Creek,
+working yard**, **Dry Creek, revised** and **first shift, WIP** appear when
+you have those copies.
 
 To see the tractor, walk east along the main lane towards Recovery.
 Watch the strip of tracks just north of the road as you walk. The cab
@@ -62,6 +62,19 @@ and other CHI resources. No DOS data is supplied.
 The first shift starts at one step per key with Enhanced rules. Try a
 save at the bridge and another at the counter. The same street remains
 open at the end of the shift. Talk to Bryan again after getting paid.
+
+## After the first payday
+
+Bryan has more work. Mara keeps a second list in Shed 03, and freight crews
+talk at the tavern south of Recovery. Find the lettered sheds as you head off
+the salt or take the quarry road to Limekiln. The first range pass is free once
+you qualify through the college, a tow job or a C-bill reservation. Paid bouts
+show the stake before you accept. Leave the driving school and come back any time.
+
+The freight-yard broker can buy, sell and store owned machines. The repair bay
+next door takes small jobs, and the south tally at Recovery pays even if your
+wallet is empty. Ask around for people to hire. Iona at the infirmary can use a
+Field Surgery Kit in the field.
 
 **For a first playtest**, see if you can find the infirmary without
 opening the directions below. After the job, try explaining what was
@@ -101,7 +114,7 @@ make sense to a person who has never seen the map.
 ## What you can edit
 
 Choose the same game and **Open editor**. On first use the launcher
-creates `work/roster-editor/campaigns/winter-quarters-two-worlds/source/`.
+creates `work/roster-editor/campaigns/winter-quarters-several-paydays/source/`.
 Later launches reopen that copy and preserve your changes. You can select
 an earlier personal copy by its previous launcher entry, including **Antias
 before the pipe road** and **Antias before the yard book**. The compiled versions and saves are under
@@ -114,13 +127,14 @@ If you edit the game, use the matching revision to resume an old save.
   [picture events](M5_WORLD_ART_EDITOR.md#illustrated-pages) for the limits.
   The title is `wq:opening`. Bryan gives directions in `wq:first-steps`.
 * **Worlds / planets** lets you select Antias or Leden. Both are
-  1,024 × 1,024 tiles. **Maps** opens Dry Creek, Pipe End and Chain Nine
-  on Antias, and Postal Yard, Switch House and Wind Post on Leden.
+  1,024 × 1,024 tiles. **Maps** opens Dry Creek, Pipe End, Chain Nine, the
+  freight yard, the salt pan, Limekiln and the survey bore on Antias. On
+  Leden it opens Postal Yard, Switch House and Wind Post.
   Edit a settlement's entrances, events and local streets there. Use
   **Planet settings** to edit the wading distance.
 * In **Project → Narrative → Route checks → Open plan…**, choose the
-  `routes.json` beside `source/`. Select `wq:risk` in **Story and links**,
-  then **Test routes**. **Compare from start** checks the three outcomes
+  `routes.json` beside `source/`. Select `wq:range-menu` in **Story and links**,
+  then **Test routes**. **Compare from start** checks selected outcomes
   against uninterrupted play. **Change branch…** changes a destination.
   Update the plan when changing a label, price or landmark.
 * **Project → Campaign sources and build** creates a standalone project
@@ -135,7 +149,7 @@ python3 tools/author.py recipe build \
 ```
 
 Choose an unused output name each time. Open `work/my-first-shift/source/`
-to edit or `work/my-first-shift/game/` to play. The [WQ04 checks](WQ04_TWO_WORLDS.md#verification)
+to edit or `work/my-first-shift/game/` to play. The [WQ05 checks](WQ05_PAYDAYS.md#verification)
 cover both worlds. The [recipe inputs](../examples/authoring/winter-quarters/)
 include the [image generation prompts and conversion settings](../examples/authoring/winter-quarters/art-prompts.json).
 
@@ -144,8 +158,9 @@ include the [image generation prompts and conversion settings](../examples/autho
 The shift records the Shadow Hawk's condition when you take the keys.
 Fresh damage lives on the machine and affects the invoice. The clerk in
 Shed 02 keeps the yard book for storing and exchanging owned machines.
-WQ04 adds the title, two continuous planetary surfaces and a playable winter
-postal survey. Saturday at the range, further paid jobs and hiring follow in WQ05.
+The current campaign covers three paydays, crew and used stock, Saturday at
+the range and the optional winter postal survey. The next chapter begins at
+Dry Creek's north gate.
 
 [Full production plan and model recommendations](WINTER_QUARTERS_PRODUCTION.md)
 and [story design](WINTER_QUARTERS.md) contain spoilers.

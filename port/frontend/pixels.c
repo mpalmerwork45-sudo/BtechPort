@@ -1085,18 +1085,25 @@ static void medical_panel(const BtpResources *r,const BtpState *s,uint32_t *f)
         service_literal(r,message,&n,id);(void)service_wrap(r,f,80,message,n);return;
     }
     rectangle(f,104,88,216,80,0);border_panel(r,f,104,88,216,80,0);
-    if (v->mech==8) service_literal(r,message,&n,273);
-    else {
-        const char *name=btp_content_party_name(r,s,v->mech);n=strlen(name);memcpy(message,name,n);
+    const BtpAdventure *a=btp_adventure(r);
+    const char *healer=v->mech==8 ? "The medic" : btp_content_party_name(r,s,v->mech);
+    if (a && a->version>=6 && !s->bridge.enabled) {
+        /* Authored crews have no pronoun field. Name the kit without
+           assigning the healer the original campaign's pronoun. */
+        const char *kit=v->item>=3 ? " with a Field Surgery Kit" : v->item==2 ? " with a MedKit" : "";
+        n=(size_t)snprintf((char *)message,sizeof message,"%s treats the wounded%s.",healer,kit);
+    } else {
+        if (v->mech==8) service_literal(r,message,&n,273);
+        else { n=strlen(healer);memcpy(message,healer,n); }
+        if (!v->kind) service_literal(r,message,&n,276);
+        else {
+            service_literal(r,message,&n,274);
+            unsigned rank=v->kind>=5 ? 3u : v->kind>=3 ? v->kind-2u : v->kind-1u;
+            service_literal(r,message,&n,282u+rank);service_literal(r,message,&n,275);
+            service_literal(r,message,&n,285u+v->item);
+        }
+        service_literal(r,message,&n,277);
     }
-    if (!v->kind) service_literal(r,message,&n,276);
-    else {
-        service_literal(r,message,&n,274);
-        unsigned rank=v->kind>=5 ? 3u : v->kind>=3 ? v->kind-2u : v->kind-1u;
-        service_literal(r,message,&n,282u+rank);service_literal(r,message,&n,275);
-        service_literal(r,message,&n,285u+v->item);
-    }
-    service_literal(r,message,&n,277);
     message[n++]=6;message[n++]=10;
     for (unsigned i=0;i<8;++i) if (v->amount&(1u<<i)) {
         const char *name=btp_content_party_name(r,s,i);size_t length=strlen(name);

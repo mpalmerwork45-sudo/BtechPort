@@ -1,16 +1,16 @@
 # Winter Quarters · Production plan
 
-**WQ01–04 complete · Antias and Leden are playable · 2 January 2027**<br>
-[Play or edit Two Worlds](WINTER_QUARTERS_PLAY.md) · [Current verification](WQ04_TWO_WORLDS.md#verification)<br>
+**WQ01–05 complete · Antias and Leden are playable · 2 January 2027**<br>
+[Play or edit Several Paydays](WINTER_QUARTERS_PLAY.md) · [Current verification](WQ05_PAYDAYS.md#verification)<br>
 [Read the campaign, including the ending](WINTER_QUARTERS.md) · [Estimated content budget](winter-quarters-budget.json)
 
-**Next is WQ05, Several paydays.** Antias and Leden now have playable two-way journeys, working destinations and separate discovery. The first shift, postal survey, title and field equipment are available from the launcher. [WQ04 results](WQ04_TWO_WORLDS.md)
+**Next is WQ06, The first salvo.** The new release opens Antias for three paydays, recruiting, mech ownership and the Saturday range. The Leden postal survey remains playable. [WQ05 results](WQ05_PAYDAYS.md)
 
 This plan starts from BtechPort commit `2861b24`, runtime 0.7.0 and the owner's *Winter Quarters* draft 02. The [M6 roadmap](M6_CAMPAIGN_ROADMAP.md) records the prior tool work. The Bell Run and The Cinder Line remain playable examples. Winter Quarters has a separate source project, package, launcher entry and save family. The archived first shift uses v5. The current two-world project uses v6.
 
 ## Who does what, and when
 
-Use the model settings below as recommendations for the owner. No change of model, remote service or autonomous author is required by the product. Rows 05–14 remain planned. Return a playable build or a reproducible test of the named risk at each handoff. Supply the current table and recommend the next row. Split a row into small commits whenever engine, editor, data and art can be tested independently.
+Use the model settings below as recommendations for the owner. Rows 06–14 remain planned. Return a playable build or a reproducible test of the named risk at each handoff. Supply the current table and recommend the next row. Split a row into small commits whenever engine, editor, data and art can be tested independently.
 
 | Batch | What to deliver | Lead | Effort | Depends on |
 | --- | --- | --- | --- | --- |
@@ -18,7 +18,7 @@ Use the model settings below as recommendations for the owner. No change of mode
 | WQ02 | **Delivered** · [Range Six](WQ02_TRIAL.md), seven experiments, four machines costed and Antias terrain | Astra 6.3 | Max | 01 |
 | WQ03 | **Delivered** · [Engine, ownership, range rules and the first Antias circuit](WQ03_ENGINE.md) | Sol 6.2 | XHigh | 02 |
 | WQ04 | **Delivered** · [Two worlds, two yards, title, music and first visual review](WQ04_TWO_WORLDS.md) | Astra 6.3 | Max | 01, 03 |
-| WQ05 | Several paydays, crew, ownership, range and open Antias | Sol 6.2 | XHigh | 03, 04 |
+| WQ05 | **Delivered** · [Several paydays, crew, ownership, range and open Antias](WQ05_PAYDAYS.md) | Sol 6.2 | XHigh | 03, 04 |
 | WQ06 | The north gate, aftermath, pursuit and simulator | Astra 6.3 | Max | 05 |
 | WQ07 | Leden, evidence, grave and confrontation | Astra 6.3 | Max | 04, 06 |
 | WQ08 | Three joint operations and the revealed reserve | Sol 6.2 | XHigh | 07 |
@@ -29,7 +29,7 @@ Use the model settings below as recommendations for the owner. No change of mode
 | WQ13 | Cold play, art, controls, audio, accessibility and route audit | Terra 6.1 | XHigh | 12 |
 | WQ14 | Resolve findings, compatibility, editable release and player guide | Astra 6.3 | Max | 13 |
 
-**Recommended sequence** — begin WQ05 with a second payday and the first recruit who changes what Renn can do. Group 04–05, 06–08, 09–11 and 12–14 for production. Review the familiarity of the town at 05, the first unaided arrival at 07 and the complete ending at 11. The postal survey is an optional college exercise. A player can keep the winter landscape unfamiliar until the main journey by walking past the trainer.
+Group 06–08, 09–11 and 12–14 for production. Review the first unaided arrival at 07 and the complete ending at 11. The postal survey is an optional college exercise. A player can keep the winter landscape unfamiliar until the main journey by walking past the trainer.
 
 During 05–08, prepare the four unit illustrations, rival crews, siege sounds and test saves from regular gameplay. During 09–11, finish optional contracts away from the mountain. Work on separate source modules. Rebuild from a shared revision before accepting any change. Keep one owner for the save codec and one for campaign continuity.
 
@@ -154,6 +154,8 @@ Create a winter town with `city.variant` and approved tile substitutions. Use th
 Finish the title, integrate the owned track through an optional package binding and test cold start, muted sound, early skip, entire playback, missing audio, resume and quit. Keep the music off during ordinary gameplay. Finish the 01 street to release quality. **Accept** on a blind approach in winter, a readable map and two sets of player captures at the same camera positions.
 
 ### WQ05 · Several paydays
+
+**Delivered.** The jobs, range rules, crew and test results are recorded in the [WQ05 handoff](WQ05_PAYDAYS.md).
 
 Complete 02–04, Teo's tractor, two pubs, the college, water works, broker, range, medical and repair visits, and the first group of optional jobs. Give the player at least two ways to qualify, one cheap hire and a machine worth wanting. A Saturday bout uses declared entry, stake, loan, return and repeat rules. Close every attempt exactly once. Keep a free shift available when broke. Show the stakes before accepting.
 

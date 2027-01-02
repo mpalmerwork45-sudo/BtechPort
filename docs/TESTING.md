@@ -1,5 +1,9 @@
 # Build, verification and original oracle — 2027-01-02
 
+## WQ05 · Several paydays
+
+The installed and portable builds each passed 18 new routes and 27 first-shift and postal regressions. The installed routes replayed through SDL and matched 672 frames in Windows under Wine. Both compatibility suites passed all 95 cases. The Construction Kit checked six save slots and rebuilt a changed source project. The two reference directories matched all 1,287 inventory entries. [Checks and reproduction commands](WQ05_PAYDAYS.md#verification)
+
 ## WQ04 · Two worlds
 
 The local release and portable recipe each passed 27 two-way route and story checks from 13 checkpoints. The installed edition also passed 27 SDL keyboard replays and matched 767 captured frames on Windows under Wine. The medical probe tested treatment at skills 2 and 3. The Mapper route measured discovery before and after issue. The private launcher test made a new save, populated all six slots, resumed from the title, walked another step and saved the new position. The protected reference inventory matched all 1,287 entries. [Evidence and reproduction commands](WQ04_TWO_WORLDS.md#verification)
