@@ -954,9 +954,11 @@ class AdventureEditor:
         form.field("id",old["id"]);form.field("map",old["map"],[m["id"] for m in self.adventure["maps"]]);form.field("party_x",old["party_at"][0]);form.field("party_y",old["party_at"][1])
         form.field("completion",old.get("completion","eliminate"),["eliminate","scripted"],label="Victory: eliminate enemies / mission hooks")
         if self.adventure["schema_version"]>=6:
-            form.field("practice_mech",old.get("practice_mech",""),[""]+[
-                m["id"] for m in self.document.content["mechs"] if m.get("kind")!="vehicle"
-            ],label="Practice loan (optional)")
+            models=[""]+[m["id"] for m in self.document.content["mechs"] if m.get("kind")!="vehicle"]
+            form.field("practice_mech",old.get("practice_mech",""),models,label="Practice loan (optional)")
+            arc=old.get("arm_arc",{})
+            form.field("arc_mech",arc.get("mech",""),models,label="Limit arm fire for this model")
+            form.field("arc_facing",arc.get("facing","north"),["north","east","south","west"],label="Fixed hull heading")
         listing=tk.Listbox(form.body,height=6,width=60,exportselection=False);listing.grid(row=form.row,column=0,columnspan=2,padx=10,sticky="ew");form.row+=1
         def refresh():
             listing.delete(0,"end")
@@ -994,6 +996,8 @@ class AdventureEditor:
             else:old.pop("completion",None)
             if v.get("practice_mech"):old["practice_mech"]=v["practice_mech"]
             else:old.pop("practice_mech",None)
+            if v.get("arc_mech"):old["arm_arc"]=dict(mech=v["arc_mech"],facing=v["arc_facing"])
+            else:old.pop("arm_arc",None)
             a=copy_adventure(self.document)
             if index is None:a["encounters"].append(old)
             else:a["encounters"][index]=old
@@ -1082,6 +1086,8 @@ class AdventureEditor:
                 ttk.Label(self.event_form,text="Captioned art up to 320 x 128. Four rows of 38 characters. Cancel sets the Esc destination.",wraplength=365).grid(row=row,column=1,sticky="w")
                 row+=1
             else:field("portrait",e.get("portrait","none"),["none","broker","training"] if self.document.manifest["requires"]=="none" else ["none","broker","training","lounge","prison","inventor","cinema","hospital","comstar","clothes","video-hut","mayor"])
+        if self.adventure["schema_version"]>=6 and e["op"] in ("picture","say"):
+            field("sound",e.get("sound","none"),["none",*[str(i) for i in range(1,19)]])
         if e["op"] in ("picture","say","choice","finish"):
             field("image",e.get("image","none"),(["none"] if e["op"]!="picture" else [])+[im["id"] for im in self.document.art["images"] if e["op"]=="picture" or (im["width"]<=88 and im["height"]<=88)])
         for key in ("next","failure","unchanged","then","else","cancel","win","loss","flee"):
@@ -1162,6 +1168,9 @@ class AdventureEditor:
         def integer(key):
             try:return int(values[key])
             except ValueError:raise FieldError(key.replace('_',' ').capitalize()+' must be a whole number.',key)
+        if "sound" in values:
+            if values["sound"]=="none":e.pop("sound",None)
+            else:e["sound"]=integer("sound")
         if e['op']=='recruit' and values.get('cost','').strip():e['cost']=values['cost']
         elif e['op']=='recruit':e.pop('cost',None)
         for key in ("value","minutes","credits","cost","pay","once","radius","story_index","program","film","amount","points","rounds"):

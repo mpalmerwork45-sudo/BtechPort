@@ -22,6 +22,7 @@ int btp_battle_hostile(const BtpState *s,unsigned actor,unsigned target);
 unsigned btp_battle_hostiles(const BtpState *s);
 int btp_battle_lane(const BtpState *state,const BtpAdventure *adventure,const BtpMap *map,unsigned actor,BtpShotLane *lane);
 unsigned btp_battle_intercept(const BtpState *state,const BtpShotLane *lane,unsigned gun,unsigned *x,unsigned *y);
+int btp_battle_bears(const BtpState *s,const BtpResources *r,const BtpCombatUnit *gun,const BtpCombatUnit *target,unsigned mount);
 int btp_battle_actor_plan(BtpState *s,const BtpResources *r,const BtpMap *map,unsigned index);
 int btp_battle_mission_valid(const BtpState *s,const BtpAdventure *a);
 void btp_battle_mission_encode(const BtpState *s,uint8_t b[BTP_BATTLE_MISSION_BYTES]);

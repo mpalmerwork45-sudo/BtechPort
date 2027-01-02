@@ -905,6 +905,16 @@ int btp_adventure_load(const char *path,const BtpDefinitions *d,BtpAdventure *ou
             b->practice_mech=v+1;
             a->combat_missions=1;
         }
+        unsigned arc=btp_json_optional(&j,n,"arm_arc");
+        if (arc) {
+            const char *const compass[]={"north","east","south","west"};
+            if (a->version<6 || !REF(&j,arc,"mech",d->mechs,d->mech_count,&v) || d->mechs[v].vehicle ||
+                !option(&j,arc,"facing",compass,4,&b->arc_facing) || !btp_json_done(&j,arc)) {
+                btp_json_error(&j,n,"arm_arc requires a v6 BattleMech and a cardinal facing");goto done;
+            }
+            b->arc_mech=v+1;
+            a->combat_missions=1;
+        }
         if (!REF(&j,n,"map",a->maps,a->map_count,&b->map) || !pair(&j,btp_json_field(&j,n,"party_at"),127,&b->x,&b->y)) goto done;
         BtpScene *m=&a->maps[b->map];
         if (!btp_scene_stand(m,(int)b->x,(int)b->y,0) || !btp_scene_stand(m,(int)b->x,(int)b->y-2,1)) { btp_json_error(&j,n,"party spawn is blocked");goto done; }
@@ -938,6 +948,10 @@ int btp_adventure_load(const char *path,const BtpDefinitions *d,BtpAdventure *ou
             "contract","pay_debt","tactical_unit","loan_strain","hangar","owned_service","load_game","supply","payment"};
         if (!option(&j,n,"op",ops,sizeof ops/sizeof *ops,&e->op)) goto done;
         if (a->version==1 && e->op==BTP_EVENT_PICTURE) { btp_json_error(&j,n,"picture requires adventure v2");goto done; }
+        if (btp_json_optional(&j,n,"sound") && (a->version<6 ||
+            (e->op!=BTP_EVENT_PICTURE && e->op!=BTP_EVENT_SAY) || !number(&j,n,"sound",1,18,&e->sound))) {
+            btp_json_error(&j,n,"sound requires a v6 say or picture and a program from 1 to 18");goto done;
+        }
         e->picture=65535;unsigned image=btp_json_optional(&j,n,"image");
         if (image && (a->version<2 || !btp_json_string(&j,image,e->image,sizeof e->image) ||
             (e->op!=BTP_EVENT_PICTURE && e->op!=BTP_EVENT_SAY && e->op!=BTP_EVENT_CHOICE && e->op!=BTP_EVENT_FINISH))) goto done;

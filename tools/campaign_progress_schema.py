@@ -120,4 +120,9 @@ def extend_fleet(schema):
         fields = dict(id=ID, op={"const": op}, next=ID, **extra)
         events.append(obj(fields, fields))
     p["encounters"]["items"]["properties"]["practice_mech"] = ID
+    p["encounters"]["items"]["properties"]["arm_arc"] = obj(
+        dict(mech=ID, facing=enum("north", "east", "south", "west")), ["mech", "facing"])
+    for event in events:
+        if event["properties"]["op"].get("const") in ("say", "picture"):
+            event["properties"]["sound"] = integer(1, 18)
     p["people"]["items"]["properties"]["health"] = integer(1,120)

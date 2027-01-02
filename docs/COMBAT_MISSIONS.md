@@ -91,6 +91,30 @@ can combine a round limit or reserve wave with a practice encounter. Keep
 its hooks to tactical state, dialogue and encounter rules. Owned-machine
 field service requires the party's real machine.
 
+## Fixed hull heading and arm fire
+
+In adventure v6 an encounter can specify a fixed hull heading for one
+BattleMech model. Use **Limit arm fire for this model** and **Fixed hull
+heading** in the encounter editor. Clear the model to restore free fire.
+For instance, the trainer on the Leden run uses this encounter field.
+
+```json
+"arm_arc": {"mech": "chi-expanded:marauder-mad-3r", "facing": "south"}
+```
+
+A heading can be north, east, south or west. It stays fixed even if the
+walking sprite turns. Both arms bear within 45 degrees of forward, including
+the boundary. Only the near arm can bear out to the next diagonal. Behind
+that neither arm bears. Torso weapons and kicks keep their ordinary rules.
+The restriction applies to that model on either side, during manual targeting,
+computer planning and the actual firing step. The target list marks an
+unavailable arm. Moving after issuing an order can still spoil the shot.
+
+The v6 event editor also supports a single optional `sound` on a `say`
+or `picture` node. Choose a locally installed speaker program from 1 to 18.
+It plays once on entry if sound effects are enabled. Advancing the page
+terminates the effect. Include a visual or written cue for silent play.
+
 ## Editor, automation and persistence
 
 **Regions / mission state → Combat groups / escorts** edits actors and their

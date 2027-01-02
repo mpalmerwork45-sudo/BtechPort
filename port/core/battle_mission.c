@@ -455,6 +455,24 @@ unsigned btp_battle_intercept(const BtpState *s,const BtpShotLane *lane,unsigned
     }
     return BTP_COMBAT_UNITS;
 }
+/* A scenario can fix the hull heading of one model. Resolve actual fitted
+   locations, even for predicted AI positions. At 45 degrees both arms bear.
+   A lateral target masks the far arm and the rear cone masks both. */
+int btp_battle_bears(const BtpState *s,const BtpResources *r,const BtpCombatUnit *gun,const BtpCombatUnit *target,unsigned mount)
+{
+    if (!s->battle_mission.active || gun->infantry || mount>=10) return 1;
+    const BtpAdventure *a=btp_adventure(r);
+    if (!a || s->battle_mission.encounter>=a->battle_count) return 1;
+    const BtpSceneBattle *b=&a->battles[s->battle_mission.encounter];
+    if (b->arc_mech!=1u+gun->record[123] || !r->combat.definitions) return 1;
+    unsigned part=r->combat.definitions->mount_location[gun->record[123]][mount];
+    if (part!=0 && part!=5) return 1;
+    static const int x[]={0,1,0,-1},y[]={-1,0,1,0};
+    int dx=(int)target->x-gun->x,dy=(int)target->y-gun->y;
+    int ahead=dx*x[b->arc_facing]+dy*y[b->arc_facing];
+    int right=dy*x[b->arc_facing]-dx*y[b->arc_facing];
+    return ahead>=(part==0 ? right : -right);
+}
 int btp_battle_actor_plan(BtpState *s,const BtpResources *r,const BtpMap *map,unsigned index)
 {
     const BtpAdventure *a=btp_adventure(r);BtpCombatState *c=&s->combat;
@@ -492,7 +510,9 @@ int btp_battle_actor_plan(BtpState *s,const BtpResources *r,const BtpMap *map,un
             target=fix[0] ? index : BTP_COMBAT_UNITS; /* The marked gun owns its ground order. */
         }
         if (target<c->count) {
-            for (unsigned i=0;i<btp_combat_weapon_count(&c->unit[index]);++i) c->enemy_orders[index-1][i]=(uint8_t)btp_combat_id(c,target);
+            for (unsigned i=0;i<btp_combat_weapon_count(&c->unit[index]);++i)
+                if (fix || btp_battle_bears(s,r,&c->unit[index],&c->unit[target],i))
+                    c->enemy_orders[index-1][i]=(uint8_t)btp_combat_id(c,target);
         }
     }
     return 1;

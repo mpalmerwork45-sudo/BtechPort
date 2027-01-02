@@ -79,6 +79,13 @@ int btp_audio_valid(const BtpState *s)
     return v->active<=1 && v->countdown<=4 && (!v->active || (v->countdown && s->mode==BTP_TITLE)) &&
         v->position<=4352 && v->irq_phase<4095 && v->fraction<BTP_AUDIO_RATE && (!v->divisor || v->phase<v->divisor);
 }
+/* Leave music playback intact when a caption is dismissed mid-effect. */
+void btp_audio_stop_effects(BtpState *s)
+{
+    BtpAudioState *a=&s->audio;
+    a->sound_count=0;memset(a->sounds,0,sizeof a->sounds);
+    a->event=a->sound_phase=0;a->remaining=a->sound_fraction=0;
+}
 void btp_audio_effect(BtpState *s,unsigned effect)
 {
     if (s->menu.sound && effect && effect<=18 && s->audio.sound_count<48)

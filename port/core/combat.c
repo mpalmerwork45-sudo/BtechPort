@@ -525,7 +525,8 @@ static void computer_plan(BtpState *s,const BtpResources *r,const BtpMap *terrai
     memset(orders,255,12);
     if (friendly || enemy_ai || c->friends) {
         for (unsigned w=0;w<btp_combat_weapon_count(&enemy) && w<10;++w)
-            if (btp_combat_weapon(&enemy,w)<33 && enemy.heat<30) orders[w]=(uint8_t)btp_combat_id(c,prey);
+            if (btp_combat_weapon(&enemy,w)<33 && enemy.heat<30 &&
+                btp_battle_bears(s,r,&enemy,&c->unit[prey],w)) orders[w]=(uint8_t)btp_combat_id(c,prey);
         if (!enemy.infantry && enemy.heat<30) orders[11]=(uint8_t)btp_combat_id(c,prey);
     }
     if (!index && !c->friends) {
@@ -733,6 +734,8 @@ static void round_tick(BtpState *s, const BtpResources *r, int enemy_ai)
             BtpCombatUnit ground={.x=(uint8_t)ix,.y=(uint8_t)iy};
             int empty=target>=c->count;
             BtpCombatUnit *attacker=&c->unit[actor],*enemy=empty ? &ground : &c->unit[target];
+            /* Either participant may have moved since assigning this shot. */
+            if (!btp_battle_bears(s,r,attacker,enemy,i)) continue;
             unsigned w=i==11 ? 32 : btp_combat_weapon(attacker,i);
             if (w>=33 || (i==11 && !btp_combat_can_kick(attacker))) { *order=255;continue; }
             if (attacker->heat>=30 || btp_combat_mount_range(&r->combat,btp_active_combat_profile(s,r),attacker,enemy,i,NULL)>=3) continue;
@@ -1055,6 +1058,8 @@ static void combat_tick(BtpState *s, const BtpResources *r, BtpAction a, int ene
             else { c->selected=2;c->weapon_ui=3;c->phase=BTP_COMBAT_WEAPONS; }
         } else if (a==BTP_ACCEPT && c->target_selected==0) {
             if (c->unit[c->target_unit].record[0]==255) return;
+            if (!kick && !foot && !btp_battle_bears(s,r,&c->unit[c->active_unit],
+                &c->unit[c->target_unit],c->weapon_selected)) return;
             *order=(uint8_t)btp_combat_id(c,c->target_unit);
             if (kick || foot) { menu(c);c->selected=(uint8_t)(kick ? 4 : 0); }
             else { c->selected=0;c->weapon_ui=3;c->phase=BTP_COMBAT_WEAPONS; }

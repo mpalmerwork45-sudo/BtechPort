@@ -54,7 +54,7 @@ enum { BTP_CONDITION_FLAG, BTP_CONDITION_VARIABLE, BTP_CONDITION_OBJECTIVE, BTP_
 typedef struct { unsigned kind,argument,compare,value; } BtpMissionCondition;
 typedef struct { uint8_t x,y,infantry;uint16_t definition; } BtpSceneEnemy;
 typedef struct {
-    char id[64];unsigned map,x,y,count,scripted,practice_mech;BtpSceneEnemy enemies[12];
+    char id[64];unsigned map,x,y,count,scripted,practice_mech,arc_mech,arc_facing;BtpSceneEnemy enemies[12];
 } BtpSceneBattle;
 enum { BTP_SIDE_HOSTILE, BTP_SIDE_FRIENDLY, BTP_SIDE_NEUTRAL };
 enum { BTP_HOOK_START, BTP_HOOK_ROUND_START, BTP_HOOK_ROUND_END, BTP_HOOK_DESTROYED, BTP_HOOK_ARRIVAL };
@@ -87,7 +87,7 @@ typedef struct {
     char id[64],text[1024],labels[BTP_EVENT_OPTIONS][25];
     char image[64],heading[39];uint16_t picture;
     uint16_t next[BTP_EVENT_OPTIONS];
-    unsigned op,argument,value,x,y,count,portrait;
+    unsigned op,argument,value,x,y,count,portrait,sound;
     BtpMissionCondition conditions[BTP_CONDITIONS];
 } BtpEventNode;
 typedef struct {

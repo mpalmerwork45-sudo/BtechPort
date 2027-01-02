@@ -57,7 +57,7 @@ static int volley(const BtpState *s,const BtpResources *r,const BtpCombatUnit *a
     unsigned total_heat=0;int total=-cooling_cost(a,mode,steps,terrain,0);
     memset(orders,255,12);
     for (unsigned w=0;w<12;++w) {
-        if (w==10) continue;
+        if (w==10 || !btp_battle_bears(s,r,a,target,w)) continue;
         BtpAttackQuery q=btp_combat_query(a,target,&r->combat,btp_active_combat_profile(s,r),w,
             mode==255 ? -1 : (int)mode,0,btp_combat_actor_skill(s,actor,w),btp_combat_id(&s->combat,actor),s->explored);
         value[w]=shot_value(q,a,w);heat[w]=q.heat;
@@ -147,6 +147,7 @@ static int score_plan(const BtpState *s,const BtpResources *r,const BtpMap *map,
             /* Current observable loadout only; never inspect future enemy
                orders or draw RNG to guess the next hit. */
             for (unsigned w=0;w<10;++w) {
+                if (!btp_battle_bears(s,r,&t,&a,w)) continue;
                 BtpAttackQuery q=btp_combat_query(&t,&a,&r->combat,btp_active_combat_profile(s,r),w,0,out->steps,
                     btp_combat_actor_skill(s,target,w),btp_combat_id(c,target),s->explored);
                 threat+=shot_value(q,&t,w);
@@ -240,6 +241,7 @@ int btp_combat_ai_fire(const BtpState *s,const BtpResources *r,const BtpMap *map
             w==11 ? c->plans[0].kick : c->plans[0].orders[w] : w==11 ? c->kick_target : c->orders[w];
         if (order==255 || (fired&(1u<<w))) continue;
         unsigned next=btp_combat_target(c,order);if (next>=c->count || c->unit[next].record[0]==255) continue;
+        if (!btp_battle_bears(s,r,a,&c->unit[next],w)) continue;
         BtpAttackQuery q=btp_combat_query(a,&c->unit[next],&r->combat,profile,w,movement,c->moved[next],
             btp_combat_actor_skill(s,actor,w),btp_combat_id(c,actor),s->explored);
         pending+=shot_value(q,a,w)>0;
@@ -251,6 +253,7 @@ int btp_combat_ai_fire(const BtpState *s,const BtpResources *r,const BtpMap *map
         if (mx==2 || my==2 || (!mx && !my)) break;
         future.x=(uint8_t)((int)future.x+mx);future.y=(uint8_t)((int)future.y+my);
         if (btp_combat_scene_los(r,s,map,future.x,future.y,t->x,t->y)<=0) continue;
+        if (!btp_battle_bears(s,r,&future,t,mount)) continue;
         BtpAttackQuery later=btp_combat_query(&future,t,&r->combat,profile,mount,movement,c->moved[target],
             btp_combat_actor_skill(s,actor,mount),btp_combat_id(c,actor),s->explored);
         /* Only forecast our committed path against the target's current

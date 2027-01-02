@@ -310,6 +310,8 @@ static void combat(Canvas *c,const BtpResources *r,const BtpState *s)
             text(c,60,86,"SPACE: return to scan",7);return;
         }
         const char *labels[3]={"Use this target","Next enemy","Cancel"};unsigned selected=b->target_selected,count=3;
+        if (b->phase==BTP_COMBAT_TARGET && !btp_battle_bears(s,r,&b->unit[b->active_unit],u,b->weapon_selected))
+            labels[0]="Arm out of arc";
         if (b->phase==BTP_COMBAT_OVERRIDE || b->phase==BTP_COMBAT_REPLACE) { text(c,60,56,"Replace the previous order?",15);labels[0]="Yes";labels[1]="No";count=2; }
         if (b->phase==BTP_COMBAT_SCAN_CHOICE) { labels[0]="Friendly units";labels[1]="Enemy units";labels[2]="Cancel";selected=b->selected; }
         if (b->phase==BTP_COMBAT_SCAN) { labels[0]="Next unit";labels[1]=btp_combat_scan_detail(b) ? "Inspect details" : "Done";count=btp_combat_scan_detail(b) ? 3u : 2u;labels[2]="Done";selected=b->selected; }

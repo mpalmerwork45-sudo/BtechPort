@@ -265,7 +265,10 @@ static void run(BtpState *s,const BtpResources *r)
             target=btp_mission_trigger(s,a);
             if (target<BTP_EVENT_NODES) break;
             v->phase=BTP_EVENT_INACTIVE;s->mode=(uint8_t)(s->party.people[0][0]==255 ? BTP_GAME_OVER : BTP_EXPLORE);btp_party_recover(s,r,1);return;
-        case BTP_EVENT_SAY:case BTP_EVENT_PICTURE:v->phase=BTP_EVENT_TEXT;return;
+        case BTP_EVENT_SAY:case BTP_EVENT_PICTURE:
+            /* One cue on entry. Rendering, paging and reloading never retrigger it. */
+            if (e->sound) btp_audio_effect(s,e->sound);
+            v->phase=BTP_EVENT_TEXT;return;
         case BTP_EVENT_CHOICE:v->phase=BTP_EVENT_SELECT;return;
         case BTP_EVENT_IF:target=e->next[v->flags[e->argument]==e->value ? 0 : 1];break;
         case BTP_EVENT_FLAG:v->flags[e->argument]=(uint8_t)e->value;break;
@@ -475,8 +478,10 @@ void btp_events_tick(BtpState *s,const BtpResources *r,BtpAction action)
     } else if (v->phase==BTP_EVENT_TEXT && e->op==BTP_EVENT_PICTURE &&
                action==BTP_CANCEL && e->next[5]!=BTP_EVENT_NODES) {
         /* The author chooses a safe landing, before any mission effects. */
+        if (e->sound) btp_audio_stop_effects(s);
         advance(s,e->next[5]);run(s,r);
     } else if (v->phase==BTP_EVENT_TEXT && action==BTP_ACCEPT) {
+        if (e->sound) btp_audio_stop_effects(s);
         if (e->op==BTP_EVENT_PICTURE) { advance(s,e->next[0]);run(s,r);return; }
         char lines[96][28];unsigned count=btp_event_lines(e->text,lines);
         if ((v->page+1u)*20u<count) ++v->page;
