@@ -45,13 +45,28 @@ def prepare(content):
 
 RECIPE = CampaignRecipe(
     DEFAULT, SCHEMA, (ROOT / "examples/authoring/units/shadow-hawk.json",),
-    (), ("winter_maps.py", "winter_country.py", "winter_span.py", "winter_story.py", "winter_routes.py", "winter_recipe.py"),
+    (), ("winter_maps.py", "winter_country.py", "winter_basins.py", "winter_span.py", "winter_story.py", "winter_routes.py", "winter_recipe.py"),
     CREDITS, key, plan, story, maps, NOTES, prepare,
     inputs=tuple(INPUTS / f for f in ("opening.png", "orbit.png", "flats.png",
                                      "licence.png", "form.png", "mara.png", "bryan.png",
                                      "pike.png", "teo.png", "art-prompts.json")),
-    launcher_folder="winter-quarters-salt", map_options=("terrain_seed",),
+    launcher_folder="winter-quarters-dunes", map_options=("terrain_seed",),
 )
+
+
+def local_recipe(data):
+    """Private launcher copy with CHI terrain. Portable recipes work without DOS reads."""
+    from dataclasses import replace
+    from winter_basins import local_joins
+
+    def private_maps(art, **options):
+        # Resolve only for a new build. Opening an existing campaign must
+        # never regenerate terrain under the player's edits or saves.
+        return maps(art, joins_source=local_joins(data), **options)
+
+    return replace(RECIPE, maps=private_maps, launcher_folder="winter-quarters-country",
+                   private_terrain=True,
+                   credits=RECIPE.credits + "\nPrivate project. Jigsaw layouts use local CHI data. Share the portable recipe only.\n")
 
 
 def describe():

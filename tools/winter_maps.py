@@ -40,7 +40,7 @@ TIMBER = [
 ]
 
 
-def maps(art, *, terrain_seed=3025):
+def maps(art, *, terrain_seed=3025, joins_source=None):
     for name, label in (("opening", "Winter Quarters"), ("orbit", "Antias from orbit"),
                         ("flats", "The repair yards"), ("licence", "First day at the gate"),
                         ("form", "Accident chit"), ("mara", "Mara signs the chit"),
@@ -211,7 +211,7 @@ def maps(art, *, terrain_seed=3025):
     yard = dict(id=key("dry-creek"), name="Dry Creek", origin=list(ORIGIN),
                 rows=grid, entrances=doors, overlays=[])
     # Match the local rock, water and forest edges to the regional terrain.
-    landscape, pieces = country(b, key, grid, ORIGIN, paint, terrain_seed)
+    landscape, pieces = country(b, key, grid, ORIGIN, paint, terrain_seed, joins_source)
     world = dict(id=key("antias"), name="Antias", pieces=landscape, patches=[], cities=[yard["id"]])
 
     def area(name, title, rect, event):

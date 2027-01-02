@@ -88,10 +88,28 @@ class FirstShift(unittest.TestCase):
                 self.assertEqual(planet.row(y + offset, x + 24, 1), [key("road-69")])
 
     def test_native_banks_match_across_the_composed_world(self):
-        surface = Surface(self.doc, key("antias"))
+        self.check_banks(self.doc)
+
+    @unittest.skipIf(dependencies(SETTINGS), "Needs local DOS evidence")
+    def test_local_country_preserves_authentic_joins_and_stays_private(self):
+        from winter_recipe import local_recipe
+        from release_guard import directory
+        recipe = local_recipe(SETTINGS["data"])
+        draft, evidence = recipe.build(read_json(DEFAULT), self.root/"private", TOOL)
+        self.assertTrue(evidence["dependencies"]["original_assets_included"])
+        with self.assertRaisesRegex(EditorError, "original-derived"):
+            directory(self.root/"private/game", inventory=False)
+        self.assertNotEqual(draft.adventure["worlds"], self.doc.adventure["worlds"])
+        self.assertEqual(draft.adventure["maps"], self.doc.adventure["maps"])
+        for name in ("CHI Wood", "CHI Sea", "CHI Ridge", "CHI Plain", "Sand", "Salt"):
+            self.assertTrue(any(p["name"].startswith(name) for p in draft.adventure["jigsaws"]))
+        self.check_banks(draft)
+
+    def check_banks(self, doc):
+        surface = Surface(doc, key("antias"))
         # Each native family has 16 N/E/S/W connection masks. Check
         # west and north once each, including both ends of each join.
-        bank = {t["id"]: t["graphic"] for t in self.doc.adventure["tiles"]
+        bank = {t["id"]: t["graphic"] for t in doc.adventure["tiles"]
                 if t["sheet"] == "chi:land" and t["graphic"] < 64}
         above = [-1] * 1024
         breaks = []

@@ -13,7 +13,7 @@ twelve project skills, browse original tile examples and check a map with
 **Project → Check CHI tiles** in the Construction Kit.
 
 **[Winter Quarters · The Long Walk](docs/WINTER_QUARTERS_PLAY.md) is playable.**
-Run the launcher, select **Winter Quarters (The Long Walk)** and choose
+Run the launcher, select **Winter Quarters (The Long Walk - Antias)** and choose
 **New game**. Press Space at the title to see Antias from orbit and meet
 the foreman. Walk a borrowed Shadow Hawk home on a bad foot, collect
 your first pay slip and find Teo in the mess. **Open editor** opens your

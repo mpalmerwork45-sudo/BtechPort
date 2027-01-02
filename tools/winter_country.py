@@ -1,6 +1,7 @@
 """Antias terrain. Build the regional outlines before selecting CHI edge tiles."""
 
 from random import Random
+from winter_basins import arid_regions, dry_piece, dry_tile, sand_tiles
 
 SIDES = ((0, -1), (1, 0), (0, 1), (-1, 0))
 
@@ -9,36 +10,8 @@ def salt_tiles(paint):
     """A sun-bleached crust with a ragged grass margin and shallow fissures."""
 
     def crust(mask, variant=0, road=False):
-        rowset = []
-        rng = Random(3025 + variant)
-        for y in range(16):
-            row = []
-            for x in range(16):
-                # Adjacent salt squares meet at the same heights on each side.
-                d = min(
-                    [16]
-                    + [
-                        v
-                        for bit, v in enumerate((y, 15 - x, 15 - y, x))
-                        if not mask & (1 << bit)
-                    ]
-                )
-                ink = "f"
-                if d < 2 + rng.randrange(3):
-                    ink = "2" if rng.randrange(5) else "a"
-                elif d < 6:
-                    ink = rng.choice("776ff")
-                elif rng.randrange(27) == 0:
-                    ink = "7"
-                row.append(ink)
-            if 6 <= y <= 9 and variant != 2:
-                start = (2, 6, 1, 4)[variant] + (0, 2, 1, 4)[y - 6]
-                if row[start] == "f":
-                    row[start : start + 2] = "77" if y % 2 else "7f"
-            if road:
-                row[8:] = "07888807"
-            rowset.append("".join(row))
-        return rowset
+        rows = dry_tile(mask, salt=True, variant=variant)
+        return [line[:8] + "07888807" for line in rows] if road else rows
 
     bank = [
         paint(f"salt-{i}", f"Salt pan edge {i}", crust(i), color=7) for i in range(16)
@@ -116,10 +89,11 @@ def regions(seed):
                 if neighbours.count(other) >= 3:
                     surface[y][x] = other
                     break
+    arid_regions(height, surface)
     return height, surface
 
 
-def district(grid, b, salt, origin):
+def district(grid, b, salt, sand, playa, origin):
     """Draw both sides of the yard boundary in a single local coordinate space."""
     crust, inside, road = salt
     ox, oy = origin
@@ -166,6 +140,10 @@ def district(grid, b, salt, origin):
     for y in range(9, 14):
         for x in range(26, 31):
             ground.pop((x, y), None)
+    # Wind scours a pass from the pan to the dunefield north of camp.
+    run(sand[0], [(6, -24, 3), (16, -23, 5), (24, -21, 4), (36, -24, 3)])
+    run(sand[0], [(24, -21, 3), (25, -17, 2), (24, -14, 1)])
+    run(playa, [(20, -23, 1), (27, -23, 2), (30, -22, 0)])
     # Cut the approach through the ridge. Leave the last miles unpaved.
     for y in range(-20, -6):
         if ground.get((24, y)) is b.stone:
@@ -207,8 +185,22 @@ def district(grid, b, salt, origin):
             if ground.get((x + dx, y + dy)) is bank
         )
         tile = bank[mask]
-        if bank is crust and mask == 15:
-            tile = inside[(x * 13 + y * 7 + x * y) % 4]
+        # The smaller pan meets ochre sand directly, without a green rim.
+        if bank is sand[0] and y <= -19:
+            mask |= sum(
+                1 << bit
+                for bit, (dx, dy) in enumerate(SIDES)
+                if ground.get((x + dx, y + dy)) is playa
+            )
+            tile = bank[mask]
+        if bank in (crust, playa) and mask == 15:
+            tile = (
+                inside[(x * 13 + y * 7 + x * y) % 4]
+                if (x + 3 * y) % 5 == 1
+                else inside[0]
+            )
+        if bank is sand[0] and mask == 15 and (x + 2 * y) % 4 == 1:
+            tile = sand[1][1 + (x * y + y) % 3]
         if 0 <= x < 48 and 0 <= y < 64:
             if 23 <= x <= 25 and 22 <= y <= 28:
                 continue
@@ -233,8 +225,13 @@ def district(grid, b, salt, origin):
     return cells
 
 
-def country(b, key, grid, origin, paint, seed):
+def country(b, key, grid, origin, paint, seed, joins_source=None):
     salt = salt_tiles(paint)
+    sand = sand_tiles(paint)
+    playa = [
+        paint(f"playa-{i}", f"Dry lake {i}", dry_tile(i, salt=True, playa=True))
+        for i in range(15)
+    ] + [salt[0][15]]
     scrub = [key(f"scrub-{i}") for i in range(16)]
     for i, name in enumerate(scrub):
         b.tiles.append(
@@ -247,10 +244,12 @@ def country(b, key, grid, origin, paint, seed):
             )
         )
     fields = {"sea": b.water, "wood": b.trees, "ridge": b.stone, "scrub": scrub}
+    fields.update(salt=salt[0], sand=sand[0])
+    details = {"salt": salt[1], "sand": sand[1]}
     _, biome = regions(seed)
     # The editable city is aligned to the piece lattice. Its underlying
     # pieces stay clear so moving the town never strands its old buildings.
-    local = district(grid, b, salt, origin)
+    local = district(grid, b, salt, sand, playa, origin)
     ox, oy = (v // 8 for v in origin)
     # Only clear the actual footprint and occupied fringe. A rectangular
     # grass buffer would reveal the shape of the overlay on the overview.
@@ -260,11 +259,34 @@ def country(b, key, grid, origin, paint, seed):
     blocks = {}
     for (x, y), cell in local.items():
         biome[y // 8][x // 8] = "plain"
+        # A native join can reach the very last square on a closed side.
+        # Leave turf opposite a hand-painted bank so two caps never abut.
+        for dx, dy in SIDES:
+            if (x + dx, y + dy) not in local and (x // 8, y // 8) != (
+                (x + dx) // 8,
+                (y + dy) // 8,
+            ):
+                biome[(y + dy) // 8][(x + dx) // 8] = "plain"
         blocks.setdefault((x // 8, y // 8), []).append((x % 8, y % 8, cell))
 
     pieces, known, templates = [], {}, {}
 
     def template(kind, joins, corners, variant):
+        if joins_source and kind not in details:
+            offsets = joins_source(16 if kind == "plain" else joins, variant)
+            return [
+                [b.grass[n - 64] if n >= 64 else fields[kind][n] for n in row]
+                for row in offsets
+            ]
+        if kind in details:
+            return dry_piece(
+                fields[kind],
+                details[kind],
+                b.field(8, 8, variant),
+                joins,
+                variant,
+                kind == "salt",
+            )
         # Opposite sides share a four-tile mouth. At each end widen it only
         # when all four pieces around that corner contain the same terrain.
         cells = b.field(8, 8, variant)
@@ -330,8 +352,19 @@ def country(b, key, grid, origin, paint, seed):
                 and biome[y + dy][x + dx] == kind
             )
             variant = (x * 7 + y * 11 + x * y) % 3
-            if kind == "plain":
+            if joins_source and kind not in details:
+                corners = 0
+                variant = (x + y) & 3
+                if kind == "plain":
+                    joins = variant = 0
+            elif kind == "plain":
                 joins = corners = 0
+            elif kind in details:
+                corners = 0
+                # Vary the direction of the prevailing scarp on a long rim.
+                variant = (x + 3 * y + x // 5 + y // 7) % (
+                    4 if joins in (15, 7, 11, 13, 14) else 2
+                )
             elif joins == 15:
                 variant = int((x * 7 + y * 11 + x * y) % 13 == 0)
             elif corners:
@@ -347,6 +380,8 @@ def country(b, key, grid, origin, paint, seed):
                 name = "Dry Creek"
             else:
                 name = kind.title()
+                if joins_source and kind not in details:
+                    name = "CHI " + name
             token = tuple(map(tuple, cells))
             if token not in known:
                 identity = key(f"block-{len(pieces)}")

@@ -170,13 +170,27 @@ the four native terrain families found only the five covered river edges
 on each side of the hand-drawn bridge. These checks establish local
 joins and tested routes. Distant land can be disconnected.
 
+### WQ02 · Antias surface
+
+Use `python3 tools/winter_verify.py --local-joins --sdl --output work/antias-local`
+for the launcher's private build. Omit `--local-joins` and change the output
+for the portable recipe. Both tested seed 3025 through 16 routes and seven
+checkpoints including the trip to the second pan. The local run matched
+1,188 compared steps, 2,498 Linux SDL inputs and 367 frames in the Wine
+comparison. Terrain review covered 13,312 cells and 28 structural edges
+in the 104 × 128 crop at (456,424), with no warnings. The bank test checks
+both native and portable worlds. The SDL desktop smoke covered a private
+first launch, earlier projects, save and resume, all six slots, editing,
+Undo, rebuild and Play. An unconfigured install can still build a
+portable project. Only a new private build reads the owner's join shapes.
+
 ### Capacity after WQ01
 
 The first shift occupies one world, 256 sectors, 16,384 discovery cells,
-one placed map, eight entrances, 172 tiles, 283 jigsaws, one scheduled
-actor, six regions and 239,872 authored pixels. There are three people,
+one placed map, eight entrances, 206 tiles, 375 local jigsaws (367 portable), one scheduled
+actor, six regions and 248,576 authored pixels. There are three people,
 one chassis, 130 events, ten variables, six objectives and four contracts.
-The compiled adventure with its prologue is 1,061,118 bytes. The 23 rows of
+The compiled adventure with its prologue is 1,232,073 bytes locally (1,216,943 portable). The 23 rows of
 `projected-budget.json` compare measured chapter use with the
 [whole-game estimate](winter-quarters-budget.json). The projection reports
 `failed` because the full plan exceeds v5 by 340 events, 35 combat groups,

@@ -70,13 +70,23 @@ def main():
     parser.add_argument("--output", type=Path, required=True, help="New private directory")
     parser.add_argument("--sdl", action="store_true", help="Replay recorded keys through SDL")
     parser.add_argument("--windows", action="store_true", help="Compare both route modes in Wine")
+    parser.add_argument("--local-joins", action="store_true", help="Test the private launcher landscape")
     args = parser.parse_args()
     validator = binary("btp-project")
     runner = binary("btp-author-playtest")
     settings = default_settings()
     settings.pop("player")
-    result = run(read_json(DEFAULT), args.output, validator, runner,
-                 binary("btp-author-analyze"), settings, checks=True)
+    analyzer = binary("btp-author-analyze")
+    if args.local_joins:
+        from winter_recipe import local_recipe
+        recipe = local_recipe(settings["data"])
+        source, _ = recipe.build(read_json(DEFAULT), args.output, validator)
+        checked = recipe.verify(source, args.output, runner, analyzer, settings)
+        result = dict(status=checked["status"], checks=checked, source=str(source.root))
+        (args.output / "demo-report.json").write_bytes(encoded(result))
+    else:
+        result = run(read_json(DEFAULT), args.output, validator, runner,
+                     analyzer, settings, checks=True)
     if result["status"] != "passed":
         raise SystemExit(f"Check failed. See {args.output}/demo-report.json")
     output = Path(result["source"]).parent

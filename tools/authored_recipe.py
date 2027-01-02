@@ -1,4 +1,4 @@
-"""Produce editable and playable campaigns from a recipe with no DOS reads."""
+"""Produce editable and playable campaigns from a recipe."""
 
 from dataclasses import dataclass
 from typing import Callable, Optional
@@ -44,6 +44,7 @@ class CampaignRecipe:
     launcher_folder: str = ""
     # Only forward recipe fields explicitly supported by this map builder.
     map_options: tuple = ()
+    private_terrain: bool = False
 
     def write_notes(self, doc):
         ledger = json.loads(doc.metadata["LIBRARY-SOURCES.json"])
@@ -94,9 +95,12 @@ class CampaignRecipe:
                 dict(id=self.key("portrait-" + slot), slot=slot, file=path)
             )
             metadata[path] = (PORTRAITS / path).read_bytes()
-        metadata["EDITOR.json"] = encoded(
-            dict(event_descriptions={self.key(k): v for k, v in self.notes.items()})
-        )
+        editor = dict(event_descriptions={self.key(k): v for k, v in self.notes.items()})
+        if self.private_terrain:
+            # Carry the dependency through modular sources and local rebuilds.
+            # Both distribution guards reject original-derived payloads.
+            editor["terrain_source"] = dict(origin="original-derived", source="CHI DOS 1.03")
+        metadata["EDITOR.json"] = encoded(editor)
         # Start modules in the same key order the compiler hands back to the
         # editor. Otherwise saving an edit then undoing it changes source bytes
         # even when the rebuilt game itself is identical.
@@ -160,7 +164,7 @@ class CampaignRecipe:
             maps=len(source.adventure["maps"]),
             events=len(source.adventure["events"]),
             dependencies=dict(
-                requires=source.manifest["requires"], original_assets_included=False
+                requires=source.manifest["requires"], original_assets_included=self.private_terrain
             ),
         )
         (output / "build-report.json").write_bytes(encoded(evidence))
@@ -226,7 +230,18 @@ class CampaignRecipe:
                 "recipe.reproduction",
                 "Second clean build differs in gameplay, metadata or inputs.",
             )
-        audit = directory(output / "game", inventory=False)
+        if self.private_terrain:
+            # A private jigsaw build must be refused by the distribution guard.
+            try:
+                directory(output / "game", inventory=False)
+            except EditorError as error:
+                if "original-derived/unknown payload in distribution: EDITOR.json" not in str(error):
+                    raise
+                audit = dict(status="private", distribution="blocked", reason=str(error))
+            else:
+                raise AuthoringError("recipe.provenance", "Private terrain was not marked.")
+        else:
+            audit = directory(output / "game", inventory=False)
         if cancelled():
             return dict(status="cancelled")
         lint = analyze(doc, analyzer, settings, output=output / "analysis.json")

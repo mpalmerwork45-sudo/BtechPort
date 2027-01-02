@@ -19,7 +19,8 @@ from roster_editor import RosterEditor,configure_editor_style
 
 BELL_RUN='The Bell Run (campaign)'
 CINDER_LINE='The Cinder Line (chapter 1)'
-WINTER_QUARTERS='Winter Quarters (The Long Walk)'
+WINTER_QUARTERS='Winter Quarters (The Long Walk - Antias)'
+PREVIOUS_SALT='Winter Quarters (The Long Walk)'
 PREVIOUS_ANTIAS='Winter Quarters (Antias, 3025)'
 PREVIOUS_YARD='Winter Quarters (Dry Creek, working yard)'
 PREVIOUS_DRY_CREEK='Winter Quarters (Dry Creek, revised)'
@@ -110,7 +111,8 @@ class Launcher:
         self.user_projects={};self.registry_error=None
         # Keep the previous edition available only where it already exists.
         # Choosing it must open the owner's exact project, including their edits.
-        for label,folder in ((PREVIOUS_ANTIAS,'winter-quarters-antias'),
+        for label,folder in ((PREVIOUS_SALT,'winter-quarters-salt'),
+                             (PREVIOUS_ANTIAS,'winter-quarters-antias'),
                              (PREVIOUS_YARD,'winter-quarters-yard'),
                              (PREVIOUS_DRY_CREEK,'winter-quarters-dry-creek'),
                              (PREVIOUS_WINTER,'winter-quarters')):
@@ -125,8 +127,8 @@ class Launcher:
         self.game.configure(values=(*GAMES,*self.user_projects))
 
     def describe(self):
-        if self.choice.get() in (PREVIOUS_WINTER,PREVIOUS_DRY_CREEK,PREVIOUS_YARD,PREVIOUS_ANTIAS):
-            self.description.set('Your earlier first shift, with its own edits and saves. Choose The Long Walk for the latest version.')
+        if self.choice.get() in (PREVIOUS_WINTER,PREVIOUS_DRY_CREEK,PREVIOUS_YARD,PREVIOUS_ANTIAS,PREVIOUS_SALT):
+            self.description.set('Your earlier first shift, with its own edits and saves. Choose The Long Walk - Antias for the latest version.')
         else:
             self.description.set(GAMES.get(self.choice.get(),'Imported CHI project with its own resources and save slots.'))
 
@@ -136,8 +138,9 @@ class Launcher:
 
     def selected_project(self):
         if self.choice.get()==WINTER_QUARTERS:
-            from winter_recipe import RECIPE
-            return RECIPE.launcher_project(self.state_dir,binary('btp-project'))
+            from winter_recipe import local_recipe
+            recipe=local_recipe(settings(self.state_dir)["data"])
+            return recipe.launcher_project(self.state_dir,binary('btp-project'))
         if self.choice.get()==CINDER_LINE:
             from cinder_recipe import RECIPE
             return RECIPE.launcher_project(self.state_dir,binary('btp-project'))

@@ -17,7 +17,7 @@ money and revisit the people you met. The shift has no combat or timer.
 
 1. From this checkout run `./BtechPort` on Linux or `BtechPort.cmd` on
    Windows. Restart the launcher if it was open during the update.
-2. Under **Game or project** select **Winter Quarters (The Long Walk)**.
+2. Under **Game or project** select **Winter Quarters (The Long Walk - Antias)**.
    Choose **New game**. If necessary use **Player setup** to select your
    own DOS 1.03 folder containing `BTECH.EXE`. First launch prepares the
    local resources and makes a personal editable copy.
@@ -29,9 +29,9 @@ money and revisit the people you met. The shift has no combat or timer.
 4. To stop, press **F5** and then **Ctrl+Shift+Esc**. Select the same game
    and choose **Continue quicksave** next time.
 
-Already played the first shift? **The Long Walk** opens a separate editable
+Already played the first shift? **The Long Walk - Antias** opens a separate editable
 project with fresh slots. To resume a previous version, choose its old entry
-in the launcher. **Antias, 3025**, **Dry Creek, working yard**, **Dry Creek, revised** and
+in the launcher. **The Long Walk**, **Antias, 3025**, **Dry Creek, working yard**, **Dry Creek, revised** and
 **first shift, WIP** appear only if you have those copies. All cover the
 same first job.
 
@@ -98,9 +98,9 @@ make sense to a person who has never seen the map.
 ## What you can edit
 
 Choose the same game and **Open editor**. On first use the launcher
-creates `work/roster-editor/campaigns/winter-quarters-salt/source/`.
+creates `work/roster-editor/campaigns/winter-quarters-country/source/`.
 Later launches reopen that copy and preserve your changes. Older projects
-stay in the neighbouring `winter-quarters-antias`, `winter-quarters-yard`, `winter-quarters-dry-creek`
+stay in the neighbouring `winter-quarters-salt`, `winter-quarters-antias`, `winter-quarters-yard`, `winter-quarters-dry-creek`
 and `winter-quarters` directories. Keep the compiled versions and saves under
 `work/roster-editor/games/winter-quarters/`. The launcher groups slots
 by the exact game content. Earlier revisions remain in **Saved games…**.
@@ -146,6 +146,22 @@ are scheduled for WQ05. The second planet is still in development.
 
 [Full production plan and model recommendations](WINTER_QUARTERS_PRODUCTION.md)
 and [story design](WINTER_QUARTERS.md) contain spoilers.
+
+## See the new terrain
+
+Walk north from the camp across the white salt. Look for the break in
+the rocky ridge. Beyond the pass, a small dry lake lies in yellow dunes.
+The grass gives way to sand, then a thin ochre rim around the basin.
+
+The launcher reads the original joining shapes from your verified CHI
+files on first creation. It mirrors the edges using the same rule as CHI.
+In **Worlds / planets** look for CHI Wood, CHI Sea, CHI Ridge and CHI
+Scrub in the jigsaws. Salt and Sand are new drawings and pieces.
+The layout stays editable. Keep these private copies local. The
+distribution guard rejects their original-derived layout metadata.
+Share the portable recipe instead. The command-line and atlas recipes
+use independent joins so you can generate them before setting up CHI.
+Both versions have the same roads, landmarks and first job.
 
 ## Generate an atlas
 
