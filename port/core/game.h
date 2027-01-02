@@ -133,16 +133,17 @@ typedef struct {
     uint8_t flags[64],done[BTP_EVENT_DONE_BYTES],people[8];
     /* AI6 state has its own versioned save tail; legacy authored saves keep
        their exact layout when these optional mission features are absent. */
-    uint8_t mission_state,objectives[BTP_OBJECTIVES],capacity,large_world;
+    uint8_t mission_state,objectives[BTP_OBJECTIVES],capacity,large_world,extended;
     uint32_t variables[BTP_VARIABLES],regions,enter_pending,leave_pending,entered,left;
 } BtpEventState;
 /* Mission units use stable combat IDs 12..23. Pilot ejection inserts array
    slots, so never save a group member as a mutable combat array index. */
 typedef struct {
     uint8_t enabled,active,in_hook,encounter,stage,outcome;
-    uint16_t node,round,deployed;
-    uint32_t fired,seen_dead;
-    uint8_t pending[32],units[12],waypoint[12],sides[12];
+    uint16_t node,round;
+    uint64_t deployed;
+    uint32_t fired[BTP_COMBAT_HOOKS/32],seen_dead;
+    uint8_t pending[BTP_COMBAT_HOOKS],units[12],waypoint[12],sides[12];
 } BtpBattleMissionState;
 /* Indices are bound to the immutable adventure by the BTG1 content digest.
    A due but undispatched world event has minute <= minutes and fired == 0. */
@@ -257,9 +258,17 @@ enum { BTP_STATE_BYTES=20480, BTP_LARGE_WORLD_SAVE_VERSION=54,
     BTP_LIVING_SAVE_VERSION=55, BTP_LIVING_BYTES=296,
     BTP_LIVING_STATE_BYTES=BTP_LARGE_STATE_BYTES+BTP_LIVING_BYTES,
     BTP_PROGRESS_SAVE_VERSION=56, BTP_PROGRESS_BYTES=4+6*BTP_CONTRACTS+
-        (11+BTP_TACTICAL_HULL_BYTES+BTP_TACTICAL_TUNING_BYTES+BTP_TACTICAL_BINS)*BTP_TACTICAL_UNITS,
+        (11+BTP_TACTICAL_HULL_BYTES+BTP_TACTICAL_TUNING_BYTES+BTP_TACTICAL_BINS)*BTP_V5_TACTICAL_UNITS,
     BTP_PROGRESS_STATE_BYTES=BTP_LIVING_STATE_BYTES+BTP_PROGRESS_BYTES,
-    BTP_MAX_STATE_BYTES=BTP_STATE_BYTES+BTP_BRIDGE_BYTES };
+    /* The v57 tail extends the released v56 fields in little-endian order. */
+    BTP_EXTENDED_SAVE_VERSION=57,
+    BTP_EXTENDED_CAPACITY_BYTES=(BTP_EVENT_NODES-BTP_V5_EVENT_NODES)/8+
+        2*(BTP_COMBAT_GROUPS-BTP_V5_COMBAT_GROUPS)+
+        (BTP_TACTICAL_UNITS-BTP_V5_TACTICAL_UNITS)*(2+sizeof(BtpTacticalCondition))+
+        (BTP_COMBAT_GROUPS-BTP_V5_COMBAT_GROUPS)/8+
+        (BTP_COMBAT_HOOKS-BTP_V5_COMBAT_HOOKS)/8+BTP_COMBAT_HOOKS-BTP_V5_COMBAT_HOOKS,
+    BTP_EXTENDED_STATE_BYTES=BTP_PROGRESS_STATE_BYTES+BTP_EXTENDED_CAPACITY_BYTES,
+    BTP_MAX_STATE_BYTES=BTP_EXTENDED_STATE_BYTES };
 
 void btp_start(BtpState *state);
 void btp_apply_gameplay_defaults(BtpState *state,const BtpResources *resources);

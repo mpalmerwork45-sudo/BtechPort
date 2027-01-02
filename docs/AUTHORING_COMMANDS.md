@@ -586,13 +586,13 @@ Write scope: `adventure.start`.
 
 ## campaign.upgrade
 
-Opt into v3 campaign budgets, v4 large worlds or v5 expanded people and shops. The upgrade changes save identity. Retain the earlier package for its saves.
+Opt into v3 campaign budgets, v4 large worlds, v5 expanded people and shops or v6 campaign and tactical capacity. The upgrade changes save identity. Retain the earlier package for its saves.
 
 Write scope: `adventure`.
 
 | Field | Structural constraint |
 | --- | --- |
-| `version` | `{"type":"integer","minimum":3,"maximum":5}` |
+| `version` | `{"type":"integer","minimum":3,"maximum":6}` |
 
 ```json
 {

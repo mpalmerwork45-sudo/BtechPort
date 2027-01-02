@@ -163,6 +163,17 @@ def projection(doc, totals):
     for team in extra:
         if not team["units"]:
             team["units"].append(target(50, 38))
+    if a["schema_version"] >= 6:
+        # Several detachments can share an encounter in the full projection.
+        # Give every member a free deployment cell, including the saved high IDs.
+        placed = {}
+        for team in extra:
+            encounter = team["encounter"]
+            n = placed.get(encounter, 0)
+            for member in team["units"]:
+                member["at"] = [50 + 3 * (n % 4), 16 + 3 * (n // 4)]
+                n += 1
+            placed[encounter] = n
     last = extra[-1]["encounter"]
     fill(
         a,

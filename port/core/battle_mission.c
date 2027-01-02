@@ -152,7 +152,7 @@ int btp_battle_reinforce(BtpState *s,const BtpResources *r,unsigned group,unsign
     if (!a || !m->active || group>=a->group_count || radius>8 || a->groups[group].battle!=m->encounter) return 0;
     const BtpCombatGroup *g=&a->groups[group];
     unsigned first=first_id(a,group);
-    int reuse=(m->deployed&(1u<<group))!=0;
+    int reuse=(m->deployed&(UINT64_C(1)<<group))!=0;
     if (reuse && !recycled_wave_ready(s,g,first)) return 0;
     if (g->finite && s->living.stock[group]<g->count) return 0;
     /* A blocked final spawn cannot publish a partial wave or spend stock. */
@@ -176,7 +176,7 @@ int btp_battle_reinforce(BtpState *s,const BtpResources *r,unsigned group,unsign
     }
     if (ok) {
         if (g->finite) candidate->living.stock[group]=(uint16_t)(s->living.stock[group]-g->count);
-        candidate->battle_mission.deployed|=(uint16_t)(1u<<group);
+        candidate->battle_mission.deployed|=UINT64_C(1)<<group;
         *s=*candidate;
     }
     free(candidate);
@@ -230,7 +230,7 @@ void btp_battle_signal(BtpState *s,const BtpAdventure *a,unsigned when,unsigned 
     for (unsigned i=0;i<a->hook_count;++i) {
         const BtpCombatHook *h=&a->hooks[i];
         if (h->battle!=m->encounter || h->when!=when ||
-            (h->group<BTP_COMBAT_GROUPS && h->group!=group) || (!h->repeat && (m->fired&(UINT32_C(1)<<i)))) continue;
+            (h->group<BTP_COMBAT_GROUPS && h->group!=group) || (!h->repeat && (m->fired[i/32]&(UINT32_C(1)<<(i%32))))) continue;
         if ((when==BTP_HOOK_ROUND_START || when==BTP_HOOK_ROUND_END) &&
             (m->round<h->first || (h->every ? (m->round-h->first)%h->every!=0 : m->round!=h->first))) continue;
         /* A microstep can destroy up to 24 units. Dispatch drains completely
@@ -348,8 +348,8 @@ unsigned btp_battle_hook(BtpState *s,const BtpAdventure *a)
     BtpBattleMissionState *m=&s->battle_mission;
     for (unsigned i=0;i<a->hook_count;++i) if (m->pending[i]) {
         --m->pending[i];
-        if (!a->hooks[i].repeat && (m->fired&(UINT32_C(1)<<i))) continue;
-        m->fired|=UINT32_C(1)<<i;return a->hooks[i].event;
+        if (!a->hooks[i].repeat && (m->fired[i/32]&(UINT32_C(1)<<(i%32)))) continue;
+        m->fired[i/32]|=UINT32_C(1)<<(i%32);return a->hooks[i].event;
     }
     return BTP_EVENT_NODES;
 }
@@ -396,13 +396,17 @@ int btp_battle_mission_valid(const BtpState *s,const BtpAdventure *a)
         a->nodes[m->node].op!=BTP_EVENT_BATTLE || a->nodes[m->node].argument!=m->encounter ||
         (m->in_hook && !m->active) || (!m->active && m->stage)) return 0;
     unsigned total=a->battles[m->encounter].count;
-    uint16_t groups=0;uint32_t hooks=0;
-    for (unsigned i=0;i<a->group_count;++i) if (a->groups[i].battle==m->encounter) { total+=a->groups[i].count;groups|=(uint16_t)(1u<<i); }
-    for (unsigned i=0;i<32;++i) {
-        if (i<a->hook_count && a->hooks[i].battle==m->encounter) hooks|=UINT32_C(1)<<i;
-        if (m->pending[i]>24 || (!(hooks&(UINT32_C(1)<<i)) && m->pending[i])) return 0;
+    uint64_t groups=0;
+    for (unsigned i=0;i<a->group_count;++i) if (a->groups[i].battle==m->encounter) {
+        total+=a->groups[i].count;
+        groups|=UINT64_C(1)<<i;
     }
-    if (m->deployed&~groups || m->fired&~hooks || m->seen_dead&UINT32_C(0xff000000)) return 0;
+    for (unsigned i=0;i<BTP_COMBAT_HOOKS;++i) {
+        int belongs=i<a->hook_count && a->hooks[i].battle==m->encounter;
+        int fired=(m->fired[i/32]&(UINT32_C(1)<<(i%32)))!=0;
+        if (m->pending[i]>24 || (!belongs && (fired || m->pending[i]))) return 0;
+    }
+    if (m->deployed&~groups || m->seen_dead&UINT32_C(0xff000000)) return 0;
     for (unsigned i=0;i<12;++i) {
         unsigned group=group_for(a,m->encounter,12+i);
         if (m->units[i]>BTP_MEMBER_DISABLED || m->sides[i]!=(group<BTP_COMBAT_GROUPS ? a->groups[group].side : 0u) ||
@@ -411,7 +415,7 @@ int btp_battle_mission_valid(const BtpState *s,const BtpAdventure *a)
             unsigned member=i+12-first_id(a,group);
             const BtpMissionActor *actor=&a->groups[group].actors[member];
             if (m->waypoint[i]>actor->waypoint_count ||
-                (!actor->named && (!!m->units[i]!=!!(m->deployed&(1u<<group)))) ||
+                (!actor->named && (!!m->units[i]!=!!(m->deployed&(UINT64_C(1)<<group)))) ||
                 (!actor->named && m->units[i]==BTP_MEMBER_DISABLED)) return 0;
             if (actor->named && m->active) {
                 unsigned state=s->progress.units[actor->named-1];
@@ -434,7 +438,7 @@ void btp_battle_mission_encode(const BtpState *s,uint8_t b[BTP_BATTLE_MISSION_BY
     const BtpBattleMissionState *m=&s->battle_mission;memset(b,0,BTP_BATTLE_MISSION_BYTES);
     b[0]=1;b[1]=m->active;b[2]=m->in_hook;b[3]=m->encounter;b[4]=m->stage;b[5]=m->outcome;
     b[6]=(uint8_t)m->node;b[7]=(uint8_t)(m->node>>8);b[8]=(uint8_t)m->round;b[9]=(uint8_t)(m->round>>8);
-    b[10]=(uint8_t)m->deployed;b[11]=(uint8_t)(m->deployed>>8);put32(b+12,m->fired);put32(b+16,m->seen_dead);
+    b[10]=(uint8_t)m->deployed;b[11]=(uint8_t)(m->deployed>>8);put32(b+12,m->fired[0]);put32(b+16,m->seen_dead);
     memcpy(b+20,m->pending,32);memcpy(b+52,m->units,12);memcpy(b+64,m->waypoint,12);memcpy(b+76,m->sides,12);
 }
 int btp_battle_mission_decode(BtpState *s,const uint8_t b[BTP_BATTLE_MISSION_BYTES])
@@ -444,7 +448,7 @@ int btp_battle_mission_decode(BtpState *s,const uint8_t b[BTP_BATTLE_MISSION_BYT
     BtpBattleMissionState *m=&s->battle_mission;
     *m=(BtpBattleMissionState){.enabled=1,.active=b[1],.in_hook=b[2],.encounter=b[3],.stage=b[4],.outcome=b[5],
         .node=(uint16_t)(b[6]|(unsigned)b[7]<<8),.round=(uint16_t)(b[8]|(unsigned)b[9]<<8),.deployed=(uint16_t)(b[10]|(unsigned)b[11]<<8),
-        .fired=get32(b+12),.seen_dead=get32(b+16)};
+        .fired={get32(b+12)},.seen_dead=get32(b+16)};
     memcpy(m->pending,b+20,32);memcpy(m->units,b+52,12);memcpy(m->waypoint,b+64,12);memcpy(m->sides,b+76,12);
     return 1;
 }

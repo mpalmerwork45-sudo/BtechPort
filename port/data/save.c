@@ -139,10 +139,14 @@ int btp_save_write(const char *path, const BtpState *s, const BtpResources *r, B
        Refuse crossing editions even there, retaining the existing save. */
     FILE *existing=btp_fopen(path,"rb");
     if (existing) {
-        char tag[PROJECT_HEADER_BYTES];size_t got=fread(tag,1,sizeof tag,existing);fclose(existing);
+        char tag[PROJECT_HEADER_BYTES+5];size_t got=fread(tag,1,sizeof tag,existing);fclose(existing);
         if ((project && (got<PROJECT_HEADER_BYTES || memcmp(tag,"BTG1",4) || memcmp(tag+16,bytes+16,96))) ||
             (!project && got>=4 && !memcmp(tag,"BTG1",4)))
             return fail(e,"Cannot overwrite another project/content version's save; choose a separate filename");
+        /* A newer player can write the same package identity. Preserve that slot
+           until this runtime understands its payload version. */
+        if (project && (got<sizeof tag || (uint8_t)tag[PROJECT_HEADER_BYTES+4]>BTP_EXTENDED_SAVE_VERSION))
+            return fail(e,"Existing slot uses an unsupported project save version");
         if (got>=4 && ((!updated && (!memcmp(tag,"BTU1",4) || !memcmp(tag,"BTU2",4))) ||
             (updated && (!memcmp(tag,"BTS1",4) || (unsigned char)tag[0]==12))))
             return fail(e,"Cannot overwrite another edition's save; choose a separate filename");
@@ -218,7 +222,7 @@ int btp_save_load(const char *path, BtpState *s, const BtpResources *r, BtpError
         return fail(e,"Save contains an invalid or unsupported game state");
     unsigned rule_offset=project ? 112u : 84u;
     if (!!loaded.project!=project || (!v2 && (loaded.combat_profile || bytes[header+4]>=45)) ||
-        (v2 && ((project ? bytes[header+4]<47 || bytes[header+4]>BTP_PROGRESS_SAVE_VERSION : bytes[header+4]!=45 && bytes[header+4]!=46) || get32(bytes+rule_offset)!=loaded.combat_profile || get32(bytes+rule_offset+4)!=loaded.combat_fingerprint)) ||
+        (v2 && ((project ? bytes[header+4]<47 || bytes[header+4]>BTP_EXTENDED_SAVE_VERSION : bytes[header+4]!=45 && bytes[header+4]!=46) || get32(bytes+rule_offset)!=loaded.combat_profile || get32(bytes+rule_offset+4)!=loaded.combat_fingerprint)) ||
         !btp_combat_permitted(r,loaded.combat_profile) || (loaded.combat_profile && !btp_active_combat_profile(&loaded,r)) ||
         (loaded.campaign.ui>=BTP_MENU_UPDATED_SETTINGS && loaded.campaign.ui<=BTP_MENU_COMBAT_RULES &&
             (!updated || !btp_combat_switchable(r))))

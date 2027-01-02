@@ -20,6 +20,7 @@ class Sources:
         self.buttons={}
         for label,action in [('Create source copy...',self.convert),('Upgrade campaign limits',self.upgrade),
                 ('Enable large worlds',lambda:self.upgrade(4)),('Expand people and shops',lambda:self.upgrade(5)),
+                ('Expand campaign and combat',lambda:self.upgrade(6)),
                 ('Build playable package...',self.build),('Open selected object',self.open_object),('Refresh',self.refresh)]:
             button=ttk.Button(bar,text=label,command=lambda f=action:guard(self,f,publish=False));button.pack(side='left',padx=4)
             self.buttons[label]=button
@@ -43,6 +44,7 @@ class Sources:
         version=adventure.get('schema_version',1)
         authored=bool(adventure) and not adventure.get('chi_native')
         self.buttons['Upgrade campaign limits'].configure(state='normal' if authored and version<3 else 'disabled')
+        self.buttons['Expand campaign and combat'].configure(state='normal' if authored and version<6 else 'disabled')
         self.buttons['Enable large worlds'].configure(state='normal' if authored and version<4 else 'disabled')
         self.buttons['Expand people and shops'].configure(state='normal' if authored and version<5 else 'disabled')
         if source:
@@ -70,7 +72,9 @@ class Sources:
             self.status.set('Conversion canonicalizes game data. Keep this package for its old saves; the source copy starts a new campaign unless you explicitly migrate a save.')
         if authored:
             message='Campaign v3 supports 64 maps, 64 encounters, 1,024 events, 128 objectives and 128 variables.'
-            if version>=5:
+            if version>=6:
+                message='Campaign v6 supports 2,048 events, 64 combat groups, 128 combat hooks and 64 persistent tactical units.'
+            elif version>=5:
                 message='Campaign v5 supports 32 unique actors and 32 shop inventories across all planets.'
             elif version>=4:
                 message='Campaign v4 supports 768 world sectors and independent exploration on up to three full-size planets.'

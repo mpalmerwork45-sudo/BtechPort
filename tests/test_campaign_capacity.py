@@ -242,7 +242,8 @@ class CampaignCapacity(unittest.TestCase):
         a=copy.deepcopy(self.doc.adventure);create_world(a,'capacity',8,8,'Additional planet')
         self.assertEqual(a['schema_version'],3);self.doc.replace_adventure(a);self.doc.validate()
         caps=capabilities(TOOL)['runtime'];self.assertEqual(caps['format_requirements']['btp-adventure-v3']['save_version'],52)
-        for key,maximum in EXPANDED.items():self.assertEqual(caps['limits'][key],maximum)
+        v3_limits=dict(caps['limits'],**caps['format_limits']['btp-adventure-v3'])
+        for key,maximum in EXPANDED.items():self.assertEqual(v3_limits[key],maximum)
         request.update(request_id='expand-people',expected_revision=revision(self.doc),
                        operations=[dict(op='campaign.upgrade',version=5)])
         apply_batch(self.doc,request)

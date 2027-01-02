@@ -155,7 +155,7 @@ int btp_living_valid(const BtpState *s,const BtpAdventure *a)
     for (unsigned i=0;i<BTP_COMBAT_GROUPS;++i) {
         const BtpCombatGroup *g=&a->groups[i];
         if (v->stock[i]>g->stock || (g->finite && (g->stock-v->stock[i])%g->count)) return 0;
-        if (g->finite && (s->battle_mission.deployed&(1u<<i)) && v->stock[i]==g->stock) return 0;
+        if (g->finite && (s->battle_mission.deployed&(UINT64_C(1)<<i)) && v->stock[i]==g->stock) return 0;
     }
     return 1;
 }

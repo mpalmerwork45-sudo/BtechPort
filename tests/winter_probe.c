@@ -583,12 +583,12 @@ static void capacity(BtpContent *content, const BtpOriginalContentPaths *paths)
     CHECK(s->battle_mission.active && s->battle_mission.pending[31]);
     save("pending-high");
     btp_game_tick(s, r, BTP_IDLE);
-    CHECK(s->battle_mission.in_hook && (s->battle_mission.fired & UINT32_C(0x80000000)));
+    CHECK(s->battle_mission.in_hook && (s->battle_mission.fired[0] & UINT32_C(0x80000000)));
     CHECK((s->battle_mission.deployed & 32768u) && s->progress.units[31] == BTP_UNIT_ACTIVE);
     CHECK(btp_living_advance(s, r, 1));
     save("high-hook");
     CHECK(s->credits == 5007 && (s->event.done[127] & 128u));
-    CHECK((s->battle_mission.fired & UINT32_C(0x80000000)) && (s->battle_mission.deployed & 32768u));
+    CHECK((s->battle_mission.fired[0] & UINT32_C(0x80000000)) && (s->battle_mission.deployed & 32768u));
     CHECK(s->progress.units[31] == BTP_UNIT_ACTIVE && s->living.minutes == 1 && !s->living.fired[0]);
     printf("compiled scenes=%u discovery=%u art=%u high event=1023 group=15 hook=31 actor=31\n", a->map_count,
            a->explore_cells, r->project->graphics.used);
@@ -610,14 +610,41 @@ static void capacity(BtpContent *content, const BtpOriginalContentPaths *paths)
     save("after-refusals");
 }
 
+/* Run each boundary with real deployed IDs. Write while the hook is pending,
+   then while it is suspended with a due but undispatched planet event. */
+static void extended_capacity(void)
+{
+    CHECK(a->version == 6 && a->map_count == 544 && a->explore_cells == 33280);
+    unsigned event = a->node_count - 1, hook = a->hook_count - 1;
+    unsigned team = a->group_count - 1, actor = a->tactical_count - 1;
+    start();
+    CHECK(s->event.extended && s->credits == 5007 && (s->event.done[event / 8] & (1u << (event % 8))));
+    CHECK(s->battle_mission.active && s->battle_mission.pending[hook] == 1);
+    CHECK(s->battle_mission.deployed & (UINT64_C(1) << team));
+    CHECK(s->progress.units[actor] == BTP_UNIT_ACTIVE);
+    save("pending");
+    btp_game_tick(s, r, BTP_IDLE);
+    CHECK(s->battle_mission.in_hook && (s->battle_mission.fired[hook / 32] & (UINT32_C(1) << (hook % 32))));
+    CHECK(!s->battle_mission.pending[hook] && btp_living_advance(s, r, 1));
+    save("held");
+    CHECK(s->credits == 5007 && s->living.minutes == 1 && !s->living.fired[0]);
+    CHECK(s->progress.units[actor] == BTP_UNIT_ACTIVE);
+    printf("event %u group %u hook %u actor %u reloaded\n", event, team, hook, actor);
+}
+
 int main(int argc, char **argv)
 {
-    CHECK(argc == 6);
+    CHECK(argc == 6 || (argc == 7 && !strcmp(argv[6], "--v6-capacity")));
     BtpOriginalContentPaths paths = {argv[1], argv[2], argv[3], argv[4]};
     BtpContent content = {0};
     CHECK(btp_content_load_project(&content, argv[5], &paths, &error));
     r = content.resources;
     a = &r->project->adventure;
+    if (argc == 7) {
+        extended_capacity();
+        btp_content_close(&content);
+        return 0;
+    }
     CHECK(a->party_count == 4 && a->person_count == 8 && a->tactical_count == 6);
     printf("state=%zu adventure=%zu condition=%zu payload=%u max=%u\n", sizeof *s, sizeof *a,
            sizeof(BtpTacticalCondition), BTP_PROGRESS_STATE_BYTES, BTP_MAX_STATE_BYTES);

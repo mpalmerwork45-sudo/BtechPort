@@ -5,7 +5,7 @@ from editor_model import EditorError
 EXPANDED = dict(maps=64, encounters=64, events=1024, objectives=128, variables=128)
 LEGACY = dict(maps=16, encounters=16, events=256, objectives=32, variables=32)
 LARGE_WORLD_VERSION = 4
-RUNTIME = {3:'0.2.0', 4:'0.4.0', 5:'0.7.0'}
+RUNTIME = {3:'0.2.0', 4:'0.4.0', 5:'0.7.0', 6:'0.8.0'}
 CHI_NAMES = ('jason','rex','edward','russ','rick','zeke','possum','marco','rusty','hunter')
 
 
@@ -38,6 +38,8 @@ def actor_choices(adventure, current):
 
 
 def limits(adventure):
+    if adventure.get('schema_version', 1) >= 6:
+        return dict(EXPANDED, events=2048)
     return EXPANDED if adventure.get('schema_version', 1) >= 3 else LEGACY
 
 
@@ -51,7 +53,7 @@ def upgrade_adventure(adventure, validator, version):
     if adventure is None or adventure.get('chi_native'):
         raise EditorError('Campaign upgrades are available for authored games.')
     if version not in RUNTIME:
-        raise EditorError('Choose campaign format 3, 4 or 5.')
+        raise EditorError('Choose campaign format 3, 4, 5 or 6.')
     if adventure['schema_version'] >= version:
         return
     format_name = f'btp-adventure-v{version}'
@@ -107,4 +109,7 @@ def schema(version=3):
         person['if'] = dict(properties=dict(identity=dict(enum=high)))
         person['then'] = dict(required=['name'])
         value['$comment'] += ' V5 requires unique actor numbers including CHI aliases and a name for actors 10 through 31.'
+    if version >= 6:
+        for key, limit in dict(events=2048, combat_groups=64, combat_hooks=128, tactical_units=64).items():
+            value['properties'][key]['maxItems'] = limit
     return value

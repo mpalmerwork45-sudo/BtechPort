@@ -246,7 +246,7 @@ static int progression_definitions(BtpJson *j,BtpAdventure *a,const BtpDefinitio
     }
     if (btp_json_optional(j,1,"tactical_units")) {
         if (a->version<4) return btp_json_error(j,1,"named tactical units require adventure v4");
-        if (!ids(j,"tactical_units",a->tactical,sizeof *a->tactical,BTP_TACTICAL_UNITS,&a->tactical_count,records)) return 0;
+        if (!ids(j,"tactical_units",a->tactical,sizeof *a->tactical,a->version>=6 ? BTP_TACTICAL_UNITS : BTP_V5_TACTICAL_UNITS,&a->tactical_count,records)) return 0;
         const char *const states[]={"ready","disabled"};
         for (unsigned i=0;i<a->tactical_count;++i) {
             BtpTacticalUnit *u=&a->tactical[i];
@@ -544,7 +544,7 @@ static int combat_definitions(BtpJson *j,BtpAdventure *a,const BtpDefinitions *d
 {
     unsigned records[BTP_COMBAT_HOOKS];
     if (btp_json_optional(j,1,"combat_groups")) {
-        if (!ids(j,"combat_groups",a->groups,sizeof *a->groups,BTP_COMBAT_GROUPS,&a->group_count,records)) return 0;
+        if (!ids(j,"combat_groups",a->groups,sizeof *a->groups,a->version>=6 ? BTP_COMBAT_GROUPS : BTP_V5_COMBAT_GROUPS,&a->group_count,records)) return 0;
         for (unsigned i=0;i<a->group_count;++i) {
             unsigned n=records[i];BtpCombatGroup *g=&a->groups[i];
             const char *const sides[]={"hostile","friendly","neutral"};
@@ -607,7 +607,7 @@ static int combat_definitions(BtpJson *j,BtpAdventure *a,const BtpDefinitions *d
         }
     }
     if (btp_json_optional(j,1,"combat_hooks")) {
-        if (!ids(j,"combat_hooks",a->hooks,sizeof *a->hooks,BTP_COMBAT_HOOKS,&a->hook_count,records)) return 0;
+        if (!ids(j,"combat_hooks",a->hooks,sizeof *a->hooks,a->version>=6 ? BTP_COMBAT_HOOKS : BTP_V5_COMBAT_HOOKS,&a->hook_count,records)) return 0;
         for (unsigned i=0;i<a->hook_count;++i) {
             unsigned n=records[i];BtpCombatHook *h=&a->hooks[i];
             const char *const kinds[]={"start","round_start","round_end","destroyed","arrival"},*const repeats[]={"once","always"};
@@ -667,14 +667,17 @@ int btp_adventure_load(const char *path,const BtpDefinitions *d,BtpAdventure *ou
     unsigned tiles[BTP_SCENE_TILES],maps[BTP_LOCAL_SCENES],people[BTP_SCENE_PEOPLE],shops[BTP_SCENE_SHOPS],battles[BTP_SCENE_BATTLES],nodes[BTP_EVENT_NODES];
     if (!a) return 0;
     if (!btp_json_load_large(&j,path,error)) goto done;
-    const char *const formats[]={"btp-adventure-v1","btp-adventure-v2","btp-adventure-v3","btp-adventure-v4","btp-adventure-v5"};
-    if (!string(&j,1,"format",text,sizeof text) || !number(&j,1,"schema_version",1,5,&a->version) ||
+    const char *const formats[]={"btp-adventure-v1","btp-adventure-v2","btp-adventure-v3","btp-adventure-v4","btp-adventure-v5","btp-adventure-v6"};
+    if (!string(&j,1,"format",text,sizeof text) || !number(&j,1,"schema_version",1,6,&a->version) ||
         strcmp(text,formats[a->version-1])) {
-        btp_json_error(&j,1,"expected btp-adventure-v1/v2/v3/v4/v5 with matching schema version");goto done;
+        btp_json_error(&j,1,"expected btp-adventure-v1/v2/v3/v4/v5/v6 with matching schema version");goto done;
     }
     /* v3 and later use versioned mission persistence, even before the first
        variable or objective is added. Old packages keep byte-identical saves. */
     a->mission_state=a->version>=3;
+    a->progress=a->version>=6; /* Even a small v6 project writes the same versioned save layout. */
+    unsigned event_limit=a->version>=6 ? BTP_EVENT_NODES :
+        a->version>=3 ? BTP_V5_EVENT_NODES : BTP_LEGACY_EVENT_NODES;
     unsigned local_limit=a->version>=3 ? BTP_LOCAL_SCENES : BTP_LEGACY_LOCAL_SCENES;
     unsigned local=btp_json_field(&j,1,"maps"),local_count=0;
     if (!btp_json_type(&j,local,'[')) goto done;
@@ -687,7 +690,7 @@ int btp_adventure_load(const char *path,const BtpDefinitions *d,BtpAdventure *ou
         !ids(&j,"people",a->people,sizeof *a->people,a->version>=5 ? BTP_SCENE_PEOPLE : 16u,&a->person_count,people) ||
         !ids(&j,"shops",a->shops,sizeof *a->shops,a->version>=5 ? BTP_SCENE_SHOPS : 16u,&a->shop_count,shops) ||
         !ids(&j,"encounters",a->battles,sizeof *a->battles,a->version>=3 ? BTP_SCENE_BATTLES : BTP_LEGACY_SCENE_BATTLES,&a->battle_count,battles) ||
-        !ids(&j,"events",a->nodes,sizeof *a->nodes,a->version>=3 ? BTP_EVENT_NODES : BTP_LEGACY_EVENT_NODES,&a->node_count,nodes)) goto done;
+        !ids(&j,"events",a->nodes,sizeof *a->nodes,event_limit,&a->node_count,nodes)) goto done;
     if (!a->tile_count || !a->map_count || !a->person_count || !a->node_count) { btp_json_error(&j,1,"tiles, maps, people and events cannot be empty");goto done; }
     unsigned flags=btp_json_field(&j,1,"flags");if (!btp_json_type(&j,flags,'[')) goto done;
     for (unsigned n=j.nodes[flags].first;n;n=j.nodes[n].next) {
