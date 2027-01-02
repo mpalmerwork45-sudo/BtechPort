@@ -1,0 +1,546 @@
+{
+  "credit": "MegaMek mm-data contributors. Adapted numeric records for CHI. See docs/WQ02_TRIAL.md.",
+  "license": "CC BY-NC-SA 4.0",
+  "terms": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "sources": [
+    {
+      "url": "https://github.com/MegaMek/mm-data/blob/41c091a1318d70b3d7cdb56eaa191f84ddf25115/data/mekfiles/meks/3050U/Black%20Knight%20BL-6-KNT.mtf",
+      "sha256": "c01cdc036b86bc4cfeb42a1defeb7a9c779c138a8f5df17cfe7ebf9d4e2ea307"
+    },
+    {
+      "url": "https://github.com/MegaMek/mm-data/blob/41c091a1318d70b3d7cdb56eaa191f84ddf25115/data/mekfiles/meks/3050U/Highlander%20HGN-732.mtf",
+      "sha256": "20b880fe4f3fafa8b3d3f09560d92d936e9d38b75ff6ff220f82a15c92726539"
+    },
+    {
+      "url": "https://github.com/MegaMek/mm-data/blob/41c091a1318d70b3d7cdb56eaa191f84ddf25115/data/mekfiles/meks/3050U/King%20Crab%20KGC-000.mtf",
+      "sha256": "23c1e46195ce70af4007750d7636ae875578e048bf9ddb4f7674957a925db0e5"
+    },
+    {
+      "url": "https://github.com/MegaMek/mm-data/blob/41c091a1318d70b3d7cdb56eaa191f84ddf25115/data/mekfiles/meks/3058Uu/Nightstar%20NSR-9J.mtf",
+      "sha256": "8fc5330d9d3af6236c97b386a716fbfa4e4b422add3d9630af4778a2599fce1b"
+    }
+  ],
+  "package_id": "trial",
+  "weapons": [
+    {
+      "id": "trial:weapon-1",
+      "name": "Medium Laser",
+      "label": "Med Laser",
+      "behavior": "medium_laser",
+      "ammunition": "none",
+      "damage": 5,
+      "projectiles": 1,
+      "heat": 3,
+      "ranges": {
+        "short": 9,
+        "medium": 18,
+        "long": 27
+      }
+    },
+    {
+      "id": "trial:weapon-2",
+      "name": "PPC",
+      "label": "PPC",
+      "behavior": "ppc",
+      "ammunition": "none",
+      "damage": 10,
+      "projectiles": 1,
+      "heat": 10,
+      "ranges": {
+        "short": 18,
+        "medium": 36,
+        "long": 54
+      }
+    },
+    {
+      "id": "trial:weapon-3",
+      "name": "Large Laser",
+      "label": "Large Laser",
+      "behavior": "large_laser",
+      "ammunition": "none",
+      "damage": 8,
+      "projectiles": 1,
+      "heat": 8,
+      "ranges": {
+        "short": 15,
+        "medium": 30,
+        "long": 45
+      }
+    },
+    {
+      "id": "trial:weapon-4",
+      "name": "Small Laser",
+      "label": "Small Laser",
+      "behavior": "small_laser",
+      "ammunition": "none",
+      "damage": 3,
+      "projectiles": 1,
+      "heat": 1,
+      "ranges": {
+        "short": 3,
+        "medium": 6,
+        "long": 9
+      }
+    },
+    {
+      "id": "trial:weapon-5",
+      "name": "SRM 6",
+      "label": "SRM 6",
+      "behavior": "srm6",
+      "ammunition": "trial:ammo-1",
+      "damage": 2,
+      "projectiles": 6,
+      "heat": 4,
+      "ranges": {
+        "short": 9,
+        "medium": 18,
+        "long": 27
+      }
+    },
+    {
+      "id": "trial:weapon-6",
+      "name": "Gauss Rifle",
+      "label": "Gauss Rifle",
+      "behavior": "ac10",
+      "ammunition": "trial:ammo-2",
+      "damage": 15,
+      "projectiles": 1,
+      "heat": 1,
+      "ranges": {
+        "short": 21,
+        "medium": 45,
+        "long": 66
+      }
+    },
+    {
+      "id": "trial:weapon-7",
+      "name": "LRM 20",
+      "label": "LRM 20",
+      "behavior": "lrm20",
+      "ammunition": "trial:ammo-3",
+      "damage": 1,
+      "projectiles": 20,
+      "heat": 6,
+      "ranges": {
+        "short": 21,
+        "medium": 42,
+        "long": 63
+      }
+    },
+    {
+      "id": "trial:weapon-8",
+      "name": "AC/20",
+      "label": "AC/20",
+      "behavior": "ac20",
+      "ammunition": "trial:ammo-4",
+      "damage": 20,
+      "projectiles": 1,
+      "heat": 7,
+      "ranges": {
+        "short": 9,
+        "medium": 18,
+        "long": 27
+      }
+    },
+    {
+      "id": "trial:weapon-9",
+      "name": "LRM 15",
+      "label": "LRM 15",
+      "behavior": "lrm15",
+      "ammunition": "trial:ammo-5",
+      "damage": 1,
+      "projectiles": 15,
+      "heat": 5,
+      "ranges": {
+        "short": 21,
+        "medium": 42,
+        "long": 63
+      }
+    },
+    {
+      "id": "trial:weapon-10",
+      "name": "Med Pulse",
+      "label": "Med Pulse",
+      "behavior": "medium_laser",
+      "ammunition": "none",
+      "damage": 6,
+      "projectiles": 1,
+      "heat": 4,
+      "ranges": {
+        "short": 6,
+        "medium": 12,
+        "long": 18
+      }
+    },
+    {
+      "id": "trial:weapon-11",
+      "name": "ER PPC",
+      "label": "ER PPC",
+      "behavior": "ppc",
+      "ammunition": "none",
+      "damage": 10,
+      "projectiles": 1,
+      "heat": 15,
+      "ranges": {
+        "short": 21,
+        "medium": 42,
+        "long": 69
+      }
+    }
+  ],
+  "ammunition": [
+    {
+      "id": "trial:ammo-1",
+      "price_per_shot": 3
+    },
+    {
+      "id": "trial:ammo-2",
+      "price_per_shot": 3
+    },
+    {
+      "id": "trial:ammo-3",
+      "price_per_shot": 3
+    },
+    {
+      "id": "trial:ammo-4",
+      "price_per_shot": 3
+    },
+    {
+      "id": "trial:ammo-5",
+      "price_per_shot": 3
+    }
+  ],
+  "mechs": [
+    {
+      "id": "trial:bl-6-knt",
+      "name": "Black Knight BL-6-KNT",
+      "label": "Black Knight",
+      "mass_tons": 75,
+      "price": 30250,
+      "presentation": "chi:red-stinger",
+      "movement": {
+        "walk": 4,
+        "jump": 0
+      },
+      "engine_heat_sinks": 12,
+      "armor": {
+        "left_arm": 24,
+        "left_torso": 24,
+        "left_leg": 24,
+        "head": 9,
+        "center_torso": 29,
+        "right_arm": 24,
+        "right_torso": 24,
+        "right_leg": 24,
+        "left_rear": 8,
+        "center_rear": 10,
+        "right_rear": 8
+      },
+      "structure": {
+        "left_arm": 12,
+        "left_torso": 16,
+        "left_leg": 16,
+        "head": 3,
+        "center_torso": 23,
+        "right_arm": 12,
+        "right_torso": 16,
+        "right_leg": 16
+      },
+      "actuators": {
+        "left_arm": 15,
+        "right_arm": 15,
+        "left_leg": 15,
+        "right_leg": 15
+      },
+      "external_heat_sinks": {
+        "left_arm": 0,
+        "left_torso": 2,
+        "left_leg": 2,
+        "head": 0,
+        "center_torso": 0,
+        "right_arm": 0,
+        "right_torso": 2,
+        "right_leg": 2
+      },
+      "loadout": [
+        {
+          "weapon": "trial:weapon-1",
+          "location": "left_arm",
+          "ammunition": 0
+        },
+        {
+          "weapon": "trial:weapon-2",
+          "location": "right_arm",
+          "ammunition": 0
+        },
+        {
+          "weapon": "trial:weapon-1",
+          "location": "right_arm",
+          "ammunition": 0
+        },
+        {
+          "weapon": "trial:weapon-3",
+          "location": "left_torso",
+          "ammunition": 0
+        },
+        {
+          "weapon": "trial:weapon-1",
+          "location": "left_torso",
+          "ammunition": 0
+        },
+        {
+          "weapon": "trial:weapon-3",
+          "location": "right_torso",
+          "ammunition": 0
+        },
+        {
+          "weapon": "trial:weapon-1",
+          "location": "right_torso",
+          "ammunition": 0
+        },
+        {
+          "weapon": "trial:weapon-4",
+          "location": "head",
+          "ammunition": 0
+        }
+      ]
+    },
+    {
+      "id": "trial:hgn-732",
+      "name": "Highlander HGN-732",
+      "label": "Highlander",
+      "mass_tons": 90,
+      "price": 34000,
+      "presentation": "chi:red-stinger",
+      "movement": {
+        "walk": 3,
+        "jump": 3
+      },
+      "engine_heat_sinks": 10,
+      "armor": {
+        "left_arm": 30,
+        "left_torso": 28,
+        "left_leg": 38,
+        "head": 9,
+        "center_torso": 40,
+        "right_arm": 30,
+        "right_torso": 28,
+        "right_leg": 38,
+        "left_rear": 10,
+        "center_rear": 16,
+        "right_rear": 10
+      },
+      "structure": {
+        "left_arm": 15,
+        "left_torso": 19,
+        "left_leg": 19,
+        "head": 3,
+        "center_torso": 29,
+        "right_arm": 15,
+        "right_torso": 19,
+        "right_leg": 19
+      },
+      "actuators": {
+        "left_arm": 15,
+        "right_arm": 14,
+        "left_leg": 15,
+        "right_leg": 15
+      },
+      "external_heat_sinks": {
+        "left_arm": 0,
+        "left_torso": 0,
+        "left_leg": 1,
+        "head": 0,
+        "center_torso": 0,
+        "right_arm": 0,
+        "right_torso": 0,
+        "right_leg": 1
+      },
+      "loadout": [
+        {
+          "weapon": "trial:weapon-5",
+          "location": "left_arm",
+          "ammunition": 30
+        },
+        {
+          "weapon": "trial:weapon-6",
+          "location": "right_arm",
+          "ammunition": 16
+        },
+        {
+          "weapon": "trial:weapon-7",
+          "location": "left_torso",
+          "ammunition": 12
+        },
+        {
+          "weapon": "trial:weapon-1",
+          "location": "right_torso",
+          "ammunition": 0
+        },
+        {
+          "weapon": "trial:weapon-1",
+          "location": "right_torso",
+          "ammunition": 0
+        }
+      ]
+    },
+    {
+      "id": "trial:kgc-000",
+      "name": "King Crab KGC-000",
+      "label": "King Crab",
+      "mass_tons": 100,
+      "price": 37000,
+      "presentation": "chi:locust",
+      "movement": {
+        "walk": 3,
+        "jump": 0
+      },
+      "engine_heat_sinks": 12,
+      "armor": {
+        "left_arm": 34,
+        "left_torso": 30,
+        "left_leg": 35,
+        "head": 9,
+        "center_torso": 39,
+        "right_arm": 34,
+        "right_torso": 30,
+        "right_leg": 35,
+        "left_rear": 12,
+        "center_rear": 16,
+        "right_rear": 12
+      },
+      "structure": {
+        "left_arm": 17,
+        "left_torso": 21,
+        "left_leg": 21,
+        "head": 3,
+        "center_torso": 31,
+        "right_arm": 17,
+        "right_torso": 21,
+        "right_leg": 21
+      },
+      "actuators": {
+        "left_arm": 15,
+        "right_arm": 15,
+        "left_leg": 15,
+        "right_leg": 15
+      },
+      "external_heat_sinks": {
+        "left_arm": 0,
+        "left_torso": 0,
+        "left_leg": 1,
+        "head": 0,
+        "center_torso": 1,
+        "right_arm": 0,
+        "right_torso": 0,
+        "right_leg": 1
+      },
+      "loadout": [
+        {
+          "weapon": "trial:weapon-8",
+          "location": "left_arm",
+          "ammunition": 5
+        },
+        {
+          "weapon": "trial:weapon-8",
+          "location": "right_arm",
+          "ammunition": 5
+        },
+        {
+          "weapon": "trial:weapon-9",
+          "location": "left_torso",
+          "ammunition": 8
+        },
+        {
+          "weapon": "trial:weapon-3",
+          "location": "right_torso",
+          "ammunition": 0
+        }
+      ]
+    },
+    {
+      "id": "trial:nsr-9j",
+      "name": "Nightstar NSR-9J",
+      "label": "Nightstar",
+      "mass_tons": 95,
+      "price": 36250,
+      "presentation": "chi:red-stinger",
+      "movement": {
+        "walk": 3,
+        "jump": 0
+      },
+      "engine_heat_sinks": 22,
+      "armor": {
+        "left_arm": 32,
+        "left_torso": 32,
+        "left_leg": 40,
+        "head": 9,
+        "center_torso": 50,
+        "right_arm": 32,
+        "right_torso": 32,
+        "right_leg": 40,
+        "left_rear": 8,
+        "center_rear": 10,
+        "right_rear": 8
+      },
+      "structure": {
+        "left_arm": 16,
+        "left_torso": 20,
+        "left_leg": 20,
+        "head": 3,
+        "center_torso": 30,
+        "right_arm": 16,
+        "right_torso": 20,
+        "right_leg": 20
+      },
+      "actuators": {
+        "left_arm": 15,
+        "right_arm": 15,
+        "left_leg": 15,
+        "right_leg": 15
+      },
+      "external_heat_sinks": {
+        "left_arm": 0,
+        "left_torso": 4,
+        "left_leg": 0,
+        "head": 0,
+        "center_torso": 0,
+        "right_arm": 0,
+        "right_torso": 2,
+        "right_leg": 0
+      },
+      "loadout": [
+        {
+          "weapon": "trial:weapon-6",
+          "location": "left_arm",
+          "ammunition": 28
+        },
+        {
+          "weapon": "trial:weapon-10",
+          "location": "left_arm",
+          "ammunition": 0
+        },
+        {
+          "weapon": "trial:weapon-6",
+          "location": "right_arm",
+          "ammunition": 28
+        },
+        {
+          "weapon": "trial:weapon-10",
+          "location": "right_arm",
+          "ammunition": 0
+        },
+        {
+          "weapon": "trial:weapon-11",
+          "location": "right_torso",
+          "ammunition": 0
+        },
+        {
+          "weapon": "trial:weapon-4",
+          "location": "head",
+          "ammunition": 0
+        }
+      ]
+    }
+  ]
+}
