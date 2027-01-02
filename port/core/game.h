@@ -167,6 +167,14 @@ typedef struct {
     uint8_t units[BTP_TACTICAL_UNITS],repair[BTP_TACTICAL_UNITS];
     BtpTacticalCondition condition[BTP_TACTICAL_UNITS];
 } BtpProgressState;
+/* A rack keeps the full mutable instance and its last crew identities.
+   The one-based map binds it to an authored depot. Zero denotes a free rack. */
+enum { BTP_STORAGE_RACKS=8, BTP_STORED_BYTES=131 };
+typedef struct { uint16_t map,x,y;uint8_t record[125]; } BtpStoredMech;
+typedef struct {
+    uint8_t issue[4][BTP_TACTICAL_HULL_BYTES];
+    BtpStoredMech storage[BTP_STORAGE_RACKS];
+} BtpFleetState;
 enum { BTP_BRIDGE_DEPTH=4, BTP_BRIDGE_BYTES=8192 };
 typedef struct {
     uint16_t x,y,world_x,world_y,map;
@@ -247,6 +255,7 @@ typedef struct {
     BtpBattleMissionState battle_mission;
     BtpLivingState living;
     BtpProgressState progress;
+    BtpFleetState fleet;
     BtpBridgeState bridge;
     /* Content-derived CHI coordinate frame, reconstructed after loading.
        Plus one permits an origin at zero. These are not save payload fields;
@@ -267,7 +276,8 @@ enum { BTP_STATE_BYTES=20480, BTP_LARGE_WORLD_SAVE_VERSION=54,
         (BTP_TACTICAL_UNITS-BTP_V5_TACTICAL_UNITS)*(2+sizeof(BtpTacticalCondition))+
         (BTP_COMBAT_GROUPS-BTP_V5_COMBAT_GROUPS)/8+
         (BTP_COMBAT_HOOKS-BTP_V5_COMBAT_HOOKS)/8+BTP_COMBAT_HOOKS-BTP_V5_COMBAT_HOOKS,
-    BTP_EXTENDED_STATE_BYTES=BTP_PROGRESS_STATE_BYTES+BTP_EXTENDED_CAPACITY_BYTES,
+    BTP_FLEET_BYTES=4*BTP_TACTICAL_HULL_BYTES+BTP_STORAGE_RACKS*BTP_STORED_BYTES,
+    BTP_EXTENDED_STATE_BYTES=BTP_PROGRESS_STATE_BYTES+BTP_EXTENDED_CAPACITY_BYTES+BTP_FLEET_BYTES,
     BTP_MAX_STATE_BYTES=BTP_EXTENDED_STATE_BYTES };
 
 void btp_start(BtpState *state);

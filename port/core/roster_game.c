@@ -39,7 +39,7 @@ unsigned btp_broker_owned(const BtpState *s,unsigned bay)
     const uint8_t *m=bay ? s->party.mechs[bay-1] : s->campaign.mech;
     /* Both parked receipts and live records occupy a bay. Never overwrite
        a live mech merely because an imported receipt is missing. */
-    return s->party.mech_types[bay]!=255 || m[0]!=255;
+    return s->party.mech_types[bay]!=255 || m[0]!=255 || (s->event.extended && btp_loaned_bay(s,bay));
 }
 unsigned btp_broker_count(const BtpState *s)
 {

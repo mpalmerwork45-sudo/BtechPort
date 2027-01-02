@@ -1,4 +1,4 @@
-"""The first shift at Dry Creek. Emit editable v5 events and journal entries."""
+"""The first shift at Dry Creek. Emit editable v6 events and journal entries."""
 
 from winter_maps import key, at, START, TRUCK, APRON
 
@@ -177,7 +177,8 @@ def story(p):
     ride("back-up", (24, 17), "end")
     mark("safe", "crossed", "creak")
     say("creak", "The sleepers creak and hold. Straight south through the gate, then east to the striped sill at Recovery.")
-    mark("damage", "split", "cross")
+    act("damage", "loan_strain", "split-plate", contract=key("loan"), points=1)
+    mark("split-plate", "split", "cross")
     mark("cross", "crossed", "bill")
     ask("bill", "A piece of the sole falls into the creek. That's 35 C-bills gone, even if the tractor takes you home. Recovery is south through the gate, then east.",
         ("Walk it home", "end"), ("Signal for a tow", "tow"))
@@ -198,25 +199,18 @@ def story(p):
     ask("hand-in", 'Bryan crouches beside the heel. "It came in higher than it went out. I suppose that counts for something."',
         ("Check the invoice", "estimate"), ("Hand over the keys", "return-loan"),
         ("Keep the keys for now", "end"))
-    test("estimate", "split", "costly", "clean")
+    test("estimate", "loan", "clean", "costly", 0, "loan_charge")
     say("clean", "Nothing fresh on the heel. You will clear 480 C-bills after repatriation.", "hand-in")
     say("costly", "The split has run right through. Repatriation takes 20 and a new plate takes 35. You will clear 445 C-bills.", "hand-in")
     task("return-loan", "delivery", "unload")
     deal("unload", "loan", "settle", "invoice")
-    # The v5 loan cannot price an existing cracked foot. A zero-fee loan
-    # ends first. The split is immutable after that point. Only one payroll
-    # contract can run, even after a failed transaction or a repeat visit.
-    test("invoice", "split", "charge-open", "sound-open")
-    for wage in ("sound", "charge"):
-        deal(wage+"-open", wage, "accept", wage+"-complete")
-        task(wage+"-complete", wage+"-work", wage+"-pay")
-        deal(wage+"-pay", wage, "settle", "paid")
-    mark("paid", "paid", "welcome-back")
+    # Closing the loan records the actual bill. A reprinted slip reads that receipt.
+    mark("invoice", "paid", "welcome-back")
     test("welcome-back", "towed", "towed-home", "walked-home")
     say("towed-home", '"I sent you to walk it," says Bryan. The driver looks away. "You did get it home." He slips a copy of the film into your hand.', "audit")
     say("walked-home", 'Bryan lays the film beside your ticket. "Keep a copy. One day somebody will tell you it never happened."', "audit")
     say("audit", 'Major Pike pulls the pencil out from behind his ear. "Hold on. They charged you for the old crack." He strikes out a line. "The yard can pay for its own mistakes."', "print", "pike")
-    test("print", "split", "print-charge", "print-sound")
+    test("print", "loan", "print-sound", "print-charge", 0, "loan_charge")
     for wage, plate in (("sound", 0), ("charge", 35)):
         # Pad to a whole 25-character row at a time. Authored strings are
         # printable ASCII, and the player handles the actual wrapping.
@@ -254,7 +248,9 @@ def story(p):
     say("holder", 'Teo taps your ticket. "One heavy, Saturday. Keep it dry." He puts the napkin in his pocket and calls for the clock to be put back.', art="teo")
     say("short", '"Come back with a hundred. You can keep the napkin."', art="teo")
     say("clock", "There is a clock over the bench in Shed Three. It strikes two. A moment later it strikes two again. The apprentices keep working.")
-    say("stores", 'Half the bins are empty. A clerk is scraping old colours from a shoulder plate. "Cash job," he says, and turns it over.')
+    ask("stores", 'A clerk scrapes old colours from a shoulder plate. "Need a rack? I keep the yard book here."',
+        ("Read the yard book", "racks"), ("Leave him to it", "end"))
+    node("racks", "hangar", next=key("stores"))
     say("fuel", '"Mara? West of here, round the end of Three. Red cross. Don\'t give her your good pen."')
     say("gate-post", '"North over the bridge for the salt camp. Follow the road south into town for Recovery. Single tank, striped door."')
 
@@ -267,7 +263,7 @@ def story(p):
 
     names = (("pilot", "Renn"), ("gill", "Gill"), ("kit", "Pat"))
     return dict(
-        format="btp-adventure-v5", schema_version=5, flags=[], shops=[], encounters=[],
+        format="btp-adventure-v6", schema_version=6, flags=[], shops=[], encounters=[],
         people=[dict(id=key(person), name=label, identity=f"actor:{i}",
                      attributes=[9, 9, 10], skills=[1, 2, 2, 2, 3, 3, 1], weapon=4, armor=1)
                 for i, (person, label) in enumerate(names)],
@@ -285,12 +281,9 @@ def story(p):
             job("errand", "Mara's accident chit", "Infirmary, west of Shed 03. West past both tanks, north up the lane, then west to the red cross. Take the stamped chit to Bryan at Recovery in Shed 01.", "active"),
             job("sign-on", "Report to Bryan", "Bring the stamped chit to Recovery, Shed 01 by the lone tank. Follow the main road east, then north to the striped entrance. Take the truck to the salt camp."),
             job("delivery", "The Long Walk", "Go south. Brace the left foot or take the east loop. Return through the north gate to Recovery, striped sill by the lone tank."),
-            job("sound-work", "Sole intact", "500 less 20 repatriation. Net 480 C-bills. Ask Teo in the mess south of Recovery about a test ticket."),
-            job("charge-work", "New plate", "500 less 20 repatriation and 35 damage. Net 445 C-bills. Ask Teo in the mess south of Recovery about a test ticket."),
             job("saturday", "Saturday ticket", "One test in a heavy at Limekiln. Keep this stub. The range is closed for the day.")],
         contracts=[
-            contract("loan", "Shadow Hawk issue", "delivery", mech=HAWK, damage_fee=0),
-            contract("sound", "Recovery wage", "sound-work", pay=500, deduction=20),
-            contract("charge", "Recovery wage", "charge-work", pay=500, deduction=55),
+            contract("loan", "Recovery wage", "delivery", mech=HAWK, pay=500, deduction=20,
+                     damage_fee=35, price_per_point=35, issue_damage=dict(panel="left_leg", points=1)),
             contract("ticket", "Test reservation", "saturday", fee=100)],
     )

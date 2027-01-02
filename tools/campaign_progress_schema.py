@@ -89,3 +89,21 @@ def extend(schema):
             fields["id"] = ID
         checks.append(obj(fields, fields))
     schema["$comment"] += " Contracts and tactical progression require runtime 0.6.0 and use save version 56."
+
+
+PANELS = ("left_arm", "left_torso", "left_leg", "head", "center_torso", "right_arm", "right_torso",
+          "right_leg", "left_rear", "center_rear", "right_rear")
+
+
+def extend_fleet(schema):
+    p = schema["properties"]
+    contract = p["contracts"]["items"]
+    contract["properties"].update(
+        issue_damage=obj(dict(panel=enum(*PANELS), points=integer(1, 255)), ["panel", "points"]),
+        price_per_point=integer(1, AMOUNT))
+    for field in ("issue_damage", "price_per_point"):
+        contract["allOf"].append({"if": {"required": [field]}, "then": {"required": ["mech"]}})
+    events = p["events"]["items"]["oneOf"]
+    for op, extra in (("hangar", {}), ("loan_strain", dict(contract=ID, points=integer(1, 255), failure=ID))):
+        fields = dict(id=ID, op={"const": op}, next=ID, **extra)
+        events.append(obj(fields, fields))

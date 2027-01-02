@@ -367,7 +367,8 @@
                   "shop",
                   "battle",
                   "fault",
-                  "complete"
+                  "complete",
+                  "hangar"
                 ]
               },
               "world": {

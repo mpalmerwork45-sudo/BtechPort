@@ -258,6 +258,27 @@ static void decode_capacity_tail(BtpState *s,const uint8_t *p)
     memcpy(m->pending+BTP_V5_COMBAT_HOOKS,p+HIGH_PENDING,BTP_COMBAT_HOOKS-BTP_V5_COMBAT_HOOKS);
 }
 
+static void encode_fleet(const BtpFleetState *fleet,uint8_t *p)
+{
+    memcpy(p,fleet->issue,sizeof fleet->issue);
+    p+=sizeof fleet->issue;
+    for (unsigned i=0;i<BTP_STORAGE_RACKS;++i,p+=BTP_STORED_BYTES) {
+        const BtpStoredMech *item=&fleet->storage[i];
+        put16(p,item->map);put16(p+2,item->x);put16(p+4,item->y);
+        memcpy(p+6,item->record,sizeof item->record);
+    }
+}
+static void decode_fleet(BtpFleetState *fleet,const uint8_t *p)
+{
+    memcpy(fleet->issue,p,sizeof fleet->issue);
+    p+=sizeof fleet->issue;
+    for (unsigned i=0;i<BTP_STORAGE_RACKS;++i,p+=BTP_STORED_BYTES) {
+        BtpStoredMech *item=&fleet->storage[i];
+        item->map=get16(p);item->x=get16(p+2);item->y=get16(p+4);
+        memcpy(item->record,p+6,sizeof item->record);
+    }
+}
+
 size_t btp_state_encode_payload(const BtpState *s,uint8_t b[BTP_MAX_STATE_BYTES])
 {
     _Static_assert(BTP_PROGRESS_STATE_BYTES<=BTP_MAX_STATE_BYTES,"large world save buffer");
@@ -293,6 +314,7 @@ size_t btp_state_encode_payload(const BtpState *s,uint8_t b[BTP_MAX_STATE_BYTES]
                 memcpy(p,q->condition,BTP_V5_TACTICAL_UNITS*sizeof *q->condition);
                 if (s->event.extended) {
                     encode_capacity_tail(s,b+BTP_PROGRESS_STATE_BYTES);
+                    encode_fleet(&s->fleet,b+BTP_PROGRESS_STATE_BYTES+BTP_EXTENDED_CAPACITY_BYTES);
                     return BTP_EXTENDED_STATE_BYTES;
                 }
                 return BTP_PROGRESS_STATE_BYTES;
@@ -427,7 +449,10 @@ int btp_state_decode_resources(const uint8_t *b, size_t n, const BtpMap *m, cons
     if (version>=52 && (version!=53 || b[BTP_CAPACITY_OFFSET]) && !btp_capacity_decode(&result,b+BTP_CAPACITY_OFFSET)) return 0;
     if ((version==51 || (version>=52 && b[BTP_CAPACITY_OFFSET+1])) &&
         !btp_battle_mission_decode(&result,b+BTP_BATTLE_MISSION_OFFSET)) return 0;
-    if (version==BTP_EXTENDED_SAVE_VERSION) decode_capacity_tail(&result,b+BTP_PROGRESS_STATE_BYTES);
+    if (version==BTP_EXTENDED_SAVE_VERSION) {
+        decode_capacity_tail(&result,b+BTP_PROGRESS_STATE_BYTES);
+        decode_fleet(&result.fleet,b+BTP_PROGRESS_STATE_BYTES+BTP_EXTENDED_CAPACITY_BYTES);
+    }
     if (version<BTP_EXTENDED_SAVE_VERSION && (result.event.node>=BTP_V5_EVENT_NODES ||
         result.battle_mission.node>=BTP_V5_EVENT_NODES)) return 0;
     /* Widened handles are legal only in the explicit authored v52 envelope.

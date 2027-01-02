@@ -24,6 +24,7 @@ def generate(out):
     make(legacy)
     doc = ProjectDocument(legacy / "game", binary("btp-project"))
     upgrade_campaign(doc, 6)
+    doc.stage(out / "range-v6")
     scope = read_json(SCOPE)
     rows = budget(doc, scope)
     assert rows["status"] == "passed"
@@ -90,6 +91,12 @@ def check_native(out, windows=False):
         if windows:
             for save in dest.glob("*.btp"):
                 assert save.read_bytes() == (out / "linux" / name / save.name).read_bytes()
+    fleet = out / platform / "fleet"
+    fleet.mkdir()
+    execute("btp-winter-probe", [*paths, out / "range-v6", "--v6-fleet"], fleet)
+    if windows:
+        for save in fleet.glob("*.btp"):
+            assert save.read_bytes() == (out / "linux/fleet" / save.name).read_bytes()
     # Recompute the checksum to reach structural validation of each defect.
     held = dest / "held.btp"
     original = held.read_bytes()

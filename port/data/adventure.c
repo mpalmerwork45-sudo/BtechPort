@@ -240,6 +240,18 @@ static int progression_definitions(BtpJson *j,BtpAdventure *a,const BtpDefinitio
             if (btp_json_optional(j,n,"mech")) {
                 if (!REF(j,n,"mech",d->mechs,d->mech_count,&c->mech) ||
                     !number(j,n,"damage_fee",0,BTP_CONTRACT_AMOUNT,&c->damage_fee)) return 0;
+                if (a->version>=6 && btp_json_optional(j,n,"price_per_point") &&
+                    !number(j,n,"price_per_point",1,BTP_CONTRACT_AMOUNT,&c->point_fee)) return 0;
+                if (a->version>=6 && btp_json_optional(j,n,"issue_damage")) {
+                    unsigned damage=btp_json_field(j,n,"issue_damage");
+                    char panel[32];
+                    if (!string(j,damage,"panel",panel,sizeof panel)) return 0;
+                    while (c->issue_panel<11 && strcmp(panel,btp_body_name(c->issue_panel))) ++c->issue_panel;
+                    if (c->issue_panel==11 || d->mechs[c->mech].vehicle ||
+                        !number(j,damage,"points",1,d->mechs[c->mech].armor[c->issue_panel],&c->issue_loss) ||
+                        !btp_json_done(j,damage))
+                        return btp_json_error(j,damage,"choose a mech armour panel and damage within its capacity");
+                }
             }
             if (!btp_json_done(j,n)) return 0;
         }
@@ -886,7 +898,7 @@ int btp_adventure_load(const char *path,const BtpDefinitions *d,BtpAdventure *ou
         unsigned n=nodes[i];BtpEventNode *e=&a->nodes[i];
         const char *const ops[]={"end","say","choice","if","flag","reward","recruit","transfer","shop","battle","lua","finish","picture","repair","rearm","heal","salvage","variable","objective","check","reinforce","battle_end",
             "call","return","chi_native","chi_if","chi_sound","chi_film","terrain","actor","travel","wait",
-            "contract","pay_debt","tactical_unit"};
+            "contract","pay_debt","tactical_unit","loan_strain","hangar"};
         if (!option(&j,n,"op",ops,sizeof ops/sizeof *ops,&e->op)) goto done;
         if (a->version==1 && e->op==BTP_EVENT_PICTURE) { btp_json_error(&j,n,"picture requires adventure v2");goto done; }
         e->picture=65535;unsigned image=btp_json_optional(&j,n,"image");
@@ -931,6 +943,16 @@ int btp_adventure_load(const char *path,const BtpDefinitions *d,BtpAdventure *ou
             if (!next(&j,n,"next",a,&e->next[0])) goto done;
         }
         switch (e->op) {
+        case BTP_EVENT_HANGAR:
+            if (a->version<6) { btp_json_error(&j,n,"hangar requires adventure v6");goto done; }
+            break;
+        case BTP_EVENT_LOAN_STRAIN:
+            if (a->version<6 || !REF(&j,n,"contract",a->contracts,a->contract_count,&e->argument) ||
+                !a->contracts[e->argument].issue_loss || !next(&j,n,"failure",a,&e->next[1]) ||
+                !number(&j,n,"points",1,255,&e->value)) {
+                btp_json_error(&j,n,"loan_strain requires v6 and a contract with a damaged issue panel");goto done;
+            }
+            break;
         case BTP_EVENT_CONTRACT:case BTP_EVENT_PAY_DEBT:case BTP_EVENT_TACTICAL_UNIT: {
             const char *const contract_actions[]={"accept","settle","abandon"},*const unit_actions[]={"disable","repair"};
             a->progress=1;

@@ -6,6 +6,7 @@
 #include "core/contracts.h"
 #include "core/living_world.h"
 #include "core/party.h"
+#include "core/roster_game.h"
 #include "data/content.h"
 #include "data/json.h"
 #include "data/project.h"
@@ -612,6 +613,57 @@ static void capacity(BtpContent *content, const BtpOriginalContentPaths *paths)
 
 /* Run each boundary with real deployed IDs. Write while the hook is pending,
    then while it is suspended with a due but undispatched planet event. */
+static void fleet_exchange(void)
+{
+    a->party_count=8;
+    for (unsigned i=4;i<8;++i) { a->party[i]=(uint8_t)i;a->mechs[i]=256; }
+    a->contracts[0].issue_panel=1;
+    a->contracts[0].issue_loss=1;
+    a->contracts[0].point_fee=7;
+    start();
+    CHECK(btp_party_count(&s->party)==8);
+    uint8_t *fourth=btp_party_mech(s,3),original[125];
+    --fourth[17];
+    for (unsigned i=39;i<49;++i) if (fourth[i] && fourth[i]<255) { --fourth[i];break; }
+    for (unsigned i=51;i<86;++i) if (fourth[i]) { fourth[i]|=128;break; }
+    memcpy(original,fourth,sizeof original);
+    const BtpEventNode *issue=node("trial:sign"),*settle=node("trial:settle");
+    before=*s;
+    CHECK(btp_contract_command(s,r,issue)==BTP_TRANSACTION_FAILED && !memcmp(s,&before,sizeof before));
+    CHECK(btp_hangar_exchange(s,r,3,7));
+    save("stored");
+    CHECK(s->fleet.storage[7].record[121]==3 && fourth[0]==255 && s->party.people[3][12]==8);
+    CHECK(btp_contract_command(s,r,issue)==BTP_TRANSACTION_OK);
+    save("borrowed");
+    before=*s;
+    CHECK(!btp_hangar_exchange(s,r,3,7) && !memcmp(s,&before,sizeof before));
+    CHECK(!btp_progress_value(s,r,BTP_CONDITION_LOAN_CHARGE,0));
+    /* Repair the issue flaw and damage a different panel. Credit stays
+       attached to the correct panel and a recovered machine stays damaged. */
+    ++fourth[18]; --fourth[17];
+    CHECK(btp_progress_value(s,r,BTP_CONDITION_LOAN_CHARGE,0)==7);
+    save("separate-panels");
+    s->event.objectives[0]=BTP_OBJECTIVE_COMPLETE;
+    CHECK(btp_contract_command(s,r,settle)==BTP_TRANSACTION_OK && s->credits==5064);
+    ++s->x_half;
+    before=*s;
+    CHECK(!btp_hangar_exchange(s,r,3,7) && !memcmp(s,&before,sizeof before));
+    --s->x_half;
+    CHECK(btp_hangar_exchange(s,r,3,7) && !memcmp(fourth,original,sizeof original));
+    CHECK(btp_party_count(&s->party)==8 && s->party.people[3][12]==3);
+    save("restored");
+    for (unsigned i=0;i<BTP_STORAGE_RACKS;++i) {
+        if (!btp_broker_owned(s,3)) {
+            memcpy(fourth,original,125);fourth[121]=fourth[122]=255;s->party.mech_types[3]=fourth[0];
+        }
+        CHECK(btp_hangar_exchange(s,r,3,i));
+    }
+    save("racks-full");
+    CHECK(btp_hangar_exchange(s,r,0,0) && s->fleet.storage[0].map && btp_broker_owned(s,0));
+    save("exchange-full");
+    printf("Eight crew, four bays, eight racks; loan custody, damage and assignment restored.\n");
+}
+
 static void extended_capacity(void)
 {
     CHECK(a->version == 6 && a->map_count == 544 && a->explore_cells == 33280);
@@ -634,14 +686,15 @@ static void extended_capacity(void)
 
 int main(int argc, char **argv)
 {
-    CHECK(argc == 6 || (argc == 7 && !strcmp(argv[6], "--v6-capacity")));
+    CHECK(argc == 6 || (argc == 7 && (!strcmp(argv[6], "--v6-capacity") || !strcmp(argv[6], "--v6-fleet"))));
     BtpOriginalContentPaths paths = {argv[1], argv[2], argv[3], argv[4]};
     BtpContent content = {0};
     CHECK(btp_content_load_project(&content, argv[5], &paths, &error));
     r = content.resources;
     a = &r->project->adventure;
     if (argc == 7) {
-        extended_capacity();
+        if (!strcmp(argv[6], "--v6-capacity")) extended_capacity();
+        else fleet_exchange();
         btp_content_close(&content);
         return 0;
     }

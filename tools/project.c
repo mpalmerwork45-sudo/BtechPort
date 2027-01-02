@@ -55,7 +55,7 @@ static int capabilities(void)
         "\"stops\":%u,\"travel_links\":%u,\"world_events\":%u,\"max_minute\":%u,\"payload_bytes\":%u},"
         "\"campaign_progress\":{\"minimum_runtime\":\"0.6.0\",\"save_version\":%u,\"contracts\":%u,"
         "\"tactical_units\":%u,\"max_repair_rounds\":%u,\"max_contract_amount\":%u,\"payload_bytes\":%u},"
-        "\"event_ops\":[\"end\",\"say\",\"choice\",\"if\",\"flag\",\"reward\",\"recruit\",\"transfer\",\"shop\",\"battle\",\"lua\",\"finish\",\"picture\",\"repair\",\"rearm\",\"heal\",\"salvage\",\"variable\",\"objective\",\"check\",\"reinforce\",\"battle_end\",\"terrain\",\"actor\",\"travel\",\"wait\",\"contract\",\"pay_debt\",\"tactical_unit\"],"
+        "\"event_ops\":[\"end\",\"say\",\"choice\",\"if\",\"flag\",\"reward\",\"recruit\",\"transfer\",\"shop\",\"battle\",\"lua\",\"finish\",\"picture\",\"repair\",\"rearm\",\"heal\",\"salvage\",\"variable\",\"objective\",\"check\",\"reinforce\",\"battle_end\",\"terrain\",\"actor\",\"travel\",\"wait\",\"contract\",\"pay_debt\",\"tactical_unit\",\"loan_strain\",\"hangar\"],"
         "\"lua_api\":[\"game.flag\",\"game.credits\",\"game.command\",\"game.variable\",\"game.objective\",\"game.in_region\",\"game.combat_round\",\"game.group_count\",\"game.party_skill\",\"game.has_kit\",\"game.minutes\",\"game.changed\",\"game.actor\",\"game.stock\",\"game.contract\",\"game.account\",\"game.tactical_unit\"],"
         "\"gameplay\":{\"format\":\"" BTP_GAMEPLAY_FORMAT "\",\"minimum_runtime\":\"0.3.0\","
         "\"profiles\":[\"chi:legacy-v1\",\"chi:updated-lrm-v1\"],\"movement_steps\":[1,2,4],"

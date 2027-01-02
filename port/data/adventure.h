@@ -37,6 +37,7 @@ enum { BTP_CONTRACT_ACCEPT, BTP_CONTRACT_SETTLE, BTP_CONTRACT_ABANDON };
 typedef struct {
     char id[64],name[64];
     unsigned objective,license,evidence,fee,pay,deduction,mech,damage_fee;
+    unsigned issue_panel,issue_loss,point_fee;
 } BtpContract;
 typedef struct {
     char id[64],name[64];BtpArea area;unsigned repeat,kind,change,active;
@@ -81,7 +82,7 @@ typedef enum { BTP_EVENT_END, BTP_EVENT_SAY, BTP_EVENT_CHOICE, BTP_EVENT_IF,
     BTP_EVENT_CALL, BTP_EVENT_RETURN, BTP_EVENT_CHI_NATIVE, BTP_EVENT_CHI_IF,
     BTP_EVENT_CHI_SOUND, BTP_EVENT_CHI_FILM,
     BTP_EVENT_TERRAIN, BTP_EVENT_ACTOR, BTP_EVENT_TRAVEL, BTP_EVENT_WAIT,
-    BTP_EVENT_CONTRACT, BTP_EVENT_PAY_DEBT, BTP_EVENT_TACTICAL_UNIT } BtpEventOp;
+    BTP_EVENT_CONTRACT, BTP_EVENT_PAY_DEBT, BTP_EVENT_TACTICAL_UNIT, BTP_EVENT_LOAN_STRAIN, BTP_EVENT_HANGAR } BtpEventOp;
 typedef struct {
     char id[64],text[1024],labels[BTP_EVENT_OPTIONS][25];
     char image[64],heading[39];uint16_t picture;

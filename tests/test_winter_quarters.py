@@ -44,7 +44,7 @@ class FirstShift(unittest.TestCase):
 
     def test_source_and_public_street(self):
         a = self.doc.adventure
-        check(a, schema(5))
+        check(a, schema(6))
         self.assertEqual(self.doc.files(), ProjectDocument(self.output / "game", TOOL).files())
         self.assertEqual(self.doc.manifest["package_id"], "winter-quarters")
         self.assertEqual(self.doc.manifest["requires"], "chi-original-dos-1.03")
@@ -305,7 +305,7 @@ class FirstShift(unittest.TestCase):
             self.assertEqual(state["progress"]["earnings"], 500)
             self.assertTrue(state["party"][0]["on_foot"])
             self.assertEqual(state["owned_mechs"], 0)
-            for job, paid in (("sound", not damage), ("charge", damage), ("loan", True),
+            for job, paid in (("loan", True),
                               ("ticket", name == "ticket")):
                 status = state["progress"]["contracts"][key(job)]["status"]
                 self.assertEqual(status, "paid" if paid else "offered", (name, job))

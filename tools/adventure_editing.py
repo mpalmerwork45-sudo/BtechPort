@@ -7,7 +7,7 @@ from editor_model import EditorError
 
 from campaign_progress_schema import OPS as PROGRESS_OPS
 
-OPS = ("end", "say", "choice", "if", "flag", "reward", "recruit", "transfer", "shop", "battle", "lua", "finish", "picture", "repair", "rearm", "heal", "salvage", "variable", "objective", "check", "reinforce", "battle_end", "terrain", "actor", "travel", "wait", *PROGRESS_OPS)
+OPS = ("end", "say", "choice", "if", "flag", "reward", "recruit", "transfer", "shop", "battle", "lua", "finish", "picture", "repair", "rearm", "heal", "salvage", "variable", "objective", "check", "reinforce", "battle_end", "terrain", "actor", "travel", "wait", *PROGRESS_OPS, "hangar", "loan_strain")
 
 
 def new_id(document, collection, stem):
@@ -86,6 +86,8 @@ def event_template(document, op, identity=None):
     if op=='wait':event.update(minutes=60)
     if op in PROGRESS_OPS:
         event.update(failure=end,unchanged=end)
+    if op=='loan_strain':
+        event.update(contract=next((v['id'] for v in a.get('contracts',[]) if v.get('issue_damage')),''),points=1,failure=end)
     if op=='contract':event.update(contract=next((v['id'] for v in a.get('contracts',[])),''),action='accept')
     if op=='pay_debt':event.update(amount=1000)
     if op=='tactical_unit':event.update(unit=next((v['id'] for v in a.get('tactical_units',[])),''),action='repair')

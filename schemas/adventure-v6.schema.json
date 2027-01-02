@@ -3148,6 +3148,72 @@
               "action"
             ],
             "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
+              "op": {
+                "const": "hangar"
+              },
+              "next": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              }
+            },
+            "required": [
+              "id",
+              "op",
+              "next"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
+              "op": {
+                "const": "loan_strain"
+              },
+              "next": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
+              "contract": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
+              "points": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 255
+              },
+              "failure": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              }
+            },
+            "required": [
+              "id",
+              "op",
+              "next",
+              "contract",
+              "points",
+              "failure"
+            ],
+            "additionalProperties": false
           }
         ]
       },
@@ -4420,6 +4486,41 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 999999
+          },
+          "issue_damage": {
+            "type": "object",
+            "properties": {
+              "panel": {
+                "enum": [
+                  "left_arm",
+                  "left_torso",
+                  "left_leg",
+                  "head",
+                  "center_torso",
+                  "right_arm",
+                  "right_torso",
+                  "right_leg",
+                  "left_rear",
+                  "center_rear",
+                  "right_rear"
+                ]
+              },
+              "points": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 255
+              }
+            },
+            "required": [
+              "panel",
+              "points"
+            ],
+            "additionalProperties": false
+          },
+          "price_per_point": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999999
           }
         },
         "required": [
@@ -4448,6 +4549,30 @@
             "if": {
               "required": [
                 "damage_fee"
+              ]
+            },
+            "then": {
+              "required": [
+                "mech"
+              ]
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "issue_damage"
+              ]
+            },
+            "then": {
+              "required": [
+                "mech"
+              ]
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "price_per_point"
               ]
             },
             "then": {

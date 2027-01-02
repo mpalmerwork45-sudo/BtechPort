@@ -69,6 +69,12 @@ def edit(editor, collection, new, identity):
             label="Loaned unit (optional)",
         )
         f.field("damage_fee", record.get("damage_fee", 0), label="Maximum damage charge")
+        if a["schema_version"]>=6:
+            from campaign_progress_schema import PANELS
+            issue=record.get("issue_damage", {})
+            f.field("issue_panel", issue.get("panel",""), ["",*PANELS], label="Damaged armour panel at issue")
+            f.field("issue_points", issue.get("points",""), label="Points already missing")
+            f.field("price_per_point", record.get("price_per_point",""), label="Charge per new point (optional)")
     else:
         f.field("initial", record.get("initial", "ready"), ["ready", "disabled"])
         f.field("repair_rounds", record.get("repair_rounds", ""), label="Rounds to restore a disabled unit")
@@ -86,6 +92,10 @@ def edit(editor, collection, new, identity):
                     result[key] = values[key]
             if values["mech"]:
                 result["damage_fee"] = int(values["damage_fee"])
+                if values.get("issue_panel"):
+                    result["issue_damage"] = dict(panel=values["issue_panel"], points=int(values["issue_points"]))
+                if values.get("price_per_point","").strip():
+                    result["price_per_point"] = int(values["price_per_point"])
         else:
             result["initial"] = values["initial"]
             if values["repair_rounds"].strip():

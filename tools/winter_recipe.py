@@ -50,7 +50,7 @@ RECIPE = CampaignRecipe(
     inputs=tuple(INPUTS / f for f in ("opening.png", "orbit.png", "flats.png",
                                      "licence.png", "form.png", "mara.png", "bryan.png",
                                      "pike.png", "teo.png", "art-prompts.json")),
-    launcher_folder="winter-quarters-dunes", map_options=("terrain_seed",),
+    launcher_folder="winter-quarters-v6-portable", map_options=("terrain_seed",),
 )
 
 
@@ -64,7 +64,7 @@ def local_recipe(data):
         # never regenerate terrain under the player's edits or saves.
         return maps(art, joins_source=local_joins(data), **options)
 
-    return replace(RECIPE, maps=private_maps, launcher_folder="winter-quarters-country",
+    return replace(RECIPE, maps=private_maps, launcher_folder="winter-quarters-v6-antias",
                    private_terrain=True,
                    credits=RECIPE.credits + "\nPrivate project. Jigsaw layouts use local CHI data. Share the portable recipe only.\n")
 

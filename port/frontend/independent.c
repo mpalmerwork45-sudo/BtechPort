@@ -4,6 +4,7 @@
 #include "data/project.h"
 #include "data/unit_data.h"
 #include "core/events.h"
+#include "core/contracts.h"
 #include "core/menu.h"
 #include "core/party.h"
 #include "core/combat.h"
@@ -76,6 +77,15 @@ static void event(Canvas *c,const BtpResources *r,const BtpState *s)
         selection(c,0,s->event.selected,72,"Yes");selection(c,1,s->event.selected,84,"No");return;
     }
     if (s->event.phase==BTP_EVENT_FAULT) { text(c,100,24,"Event stopped",12);text(c,100,40,e->id,7);text(c,100,64,"ESC returns to the map.",15);return; }
+    if (s->event.phase==BTP_EVENT_STORING) {
+        text(c,100,24,s->event.page ? "Choose storage rack" : "Choose active bay",15);
+        for (unsigned i=0;i<(s->event.page ? BTP_STORAGE_RACKS : 4u);++i) {
+            char row[26];btp_hangar_row(s,r,i,row);
+            selection(c,i,s->event.selected,48+(int)i*12,row);
+        }
+        text(c,100,164,btp_hangar_hint(s,r),7);
+        text(c,100,180,"Esc: back",7);return;
+    }
     if (s->event.phase==BTP_EVENT_COMPLETE) { text(c,100,32,"The End",14);text(c,100,56,"Thanks for playing.",15);text(c,100,80,"Press any key to exit.",7);return; }
     unsigned first=s->event.page*20u,y=18;
     for (unsigned i=first;i<count && i<first+20;++i,y+=8) text(c,100,(int)y,lines[i],15);

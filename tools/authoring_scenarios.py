@@ -15,7 +15,7 @@ DEFAULT_SEED=11223583  # Little-endian bytes 31, 66, 171 used by normal games.
 MOVEMENT=array(integer(0,2047),2,2)
 CHECKPOINT_NAME=dict(type='string',minLength=1,maxLength=48,pattern=r'^[a-zA-Z0-9][a-zA-Z0-9_-]*$')
 CHECKPOINT=obj(dict(file=dict(type='string',minLength=1,maxLength=1024),sha256=dict(type='string',pattern='^[0-9a-f]{64}$')),['file','sha256'])
-MAX_SAVE_BYTES=160+20480+8192  # Project header, base payload and largest optional tail (CHI bridge).
+MAX_SAVE_BYTES=65536  # Match the slot catalogue. The native reader checks the exact version length.
 
 STEP_SCHEMAS = [
     obj(dict(op={'const':'input'},action=TEXT,repeat=integer(1,120000)),['op','action']),
@@ -30,7 +30,7 @@ STEP_SCHEMAS = [
         battle_outcome=enum('none','pending','win','loss','retreat'),round_min=integer(0,65535),round_max=integer(0,65535),
         person=ID,health_min=integer(0,255),mech=ID,armor_min=integer(0,2805),armor_max=integer(0,2805),
         structure_min=integer(0,2040),structure_max=integer(0,2040),ammo_min=integer(0,2550),ammo_max=integer(0,2550),
-        phase=enum('exploration','entry','text','choice','shop','battle','fault','complete'),
+        phase=enum('exploration','entry','text','choice','shop','battle','fault','complete','hangar'),
         world=ID,world_at=MOVEMENT,formation=enum('compact'),
         discovered=dict(oneOf=[obj(dict(**{area:ID},at=array(integer(0,1023 if area=='world' else 63),2,2),seen=integer(0,1)),[area,'at','seen'])
                                for area in ('world','map')]),

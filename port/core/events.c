@@ -57,6 +57,16 @@ void btp_journal_text(const BtpState *s,const BtpResources *r,unsigned page,char
         if (status==BTP_CONTRACT_OFFERED || at++!=page) continue;
         const BtpContract *c=&a->contracts[i];
         unsigned damage=btp_progress_value(s,r,BTP_CONDITION_LOAN_CHARGE,i);
+        if (s->event.extended) {
+            unsigned settled=status==BTP_CONTRACT_PAID;
+            unsigned gross=status==BTP_CONTRACT_ABANDONED ? 0 : c->pay;
+            unsigned levy=gross ? c->deduction : 0;
+            snprintf(out,1024,"%u/%u %s (%s)\nGross %u   Levy %u\nEntry %u   Damage %u\n%s %lld C-bills\nAccount debt %u\nBalance %u C-bills",
+                page+1,count,c->name,btp_contract_status(status),gross,levy,c->fee,damage,
+                settled ? "Net pay" : status==BTP_CONTRACT_ABANDONED ? "On return" : "Due on completion",
+                (long long)gross-levy-damage,s->progress.debt,s->credits);
+            return;
+        }
         snprintf(out,1024,"%u/%u %s (%s)\nPay %u C-bills\nEntry fee %u\nSettlement deduction %u\n%s %u",
             page+1,count,c->name,btp_contract_status(status),c->pay,c->fee,c->deduction,
             s->progress.loan[i] ? "Current damage charge" : "Final damage charge",damage);
@@ -174,6 +184,10 @@ static void run(BtpState *s,const BtpResources *r)
             else s->battle_mission.outcome=(uint8_t)(e->value+1);
             break;
         case BTP_EVENT_CHECK:target=e->next[btp_mission_check(s,r,e) ? 0 : 1];break;
+        case BTP_EVENT_HANGAR:v->phase=BTP_EVENT_STORING;return;
+        case BTP_EVENT_LOAN_STRAIN:
+            if (!btp_loan_strain(s,a,e->argument,e->value)) target=e->next[1];
+            break;
         case BTP_EVENT_CONTRACT:target=e->next[btp_contract_command(s,r,e)];break;
         case BTP_EVENT_PAY_DEBT:target=e->next[btp_pay_debt(s,e->value)];break;
         case BTP_EVENT_TACTICAL_UNIT:target=e->next[btp_battle_unit_command(s,r,e)];break;
@@ -416,6 +430,17 @@ void btp_events_tick(BtpState *s,const BtpResources *r,BtpAction action)
         if ((v->page+1u)*20u<count) ++v->page;
         else if (e->op==BTP_EVENT_FINISH) { v->page=0;v->phase=BTP_EVENT_COMPLETE;s->mode=BTP_ENDING; }
         else { advance(s,e->next[0]);run(s,r); }
+    } else if (v->phase==BTP_EVENT_STORING) {
+        unsigned rows=v->page ? BTP_STORAGE_RACKS : 4u;
+        if (action==BTP_UP) v->selected=(uint8_t)((v->selected+rows-1)%rows);
+        if (action==BTP_DOWN) v->selected=(uint8_t)((v->selected+1)%rows);
+        if (action==BTP_CANCEL) {
+            if (v->page) { v->selected=v->page-1;v->page=0; }
+            else { advance(s,e->next[0]);run(s,r); }
+        } else if (action==BTP_ACCEPT) {
+            if (!v->page) { if (!btp_loaned_bay(s,v->selected)) { v->page=v->selected+1;v->selected=0; } }
+            else if (btp_hangar_exchange(s,r,v->page-1,v->selected)) { v->selected=v->page-1;v->page=0; }
+        }
     } else if (v->phase==BTP_EVENT_SELECT) {
         if (action==BTP_UP) v->selected=(uint8_t)((v->selected+e->count-1u)%e->count);
         if (action==BTP_DOWN) v->selected=(uint8_t)((v->selected+1u)%e->count);
@@ -479,7 +504,7 @@ int btp_events_decode(BtpState *s,const uint8_t b[128])
     }
     for (unsigned i=b[127]>=2 ? 122u : b[127] ? 117u : 112u;i<127;++i) if (b[i]) return 0;
     for (unsigned i=0;i<64;++i) if (v->flags[i]>1) return 0;
-    return (v->enabled==1 || (s->bridge.enabled && !v->enabled)) && v->phase<=(s->bridge.enabled ? BTP_EVENT_PRESENTATION : BTP_EVENT_COMPLETE) && v->node<BTP_EVENT_NODES && v->selected<6 && v->page<5 &&
+    return (v->enabled==1 || (s->bridge.enabled && !v->enabled)) && (v->phase<=(s->bridge.enabled ? BTP_EVENT_PRESENTATION : BTP_EVENT_COMPLETE) || v->phase==BTP_EVENT_STORING) && v->node<BTP_EVENT_NODES && v->selected<(v->phase==BTP_EVENT_STORING ? BTP_STORAGE_RACKS : 6u) && v->page<5 &&
         v->origin_map<scene_limit && v->map<scene_limit && v->return_map<scene_limit;
 }
 int btp_events_valid(const BtpState *s,const BtpResources *r)
@@ -532,10 +557,12 @@ int btp_events_valid(const BtpState *s,const BtpResources *r)
     if (v->phase==BTP_EVENT_TEXT) {
         char lines[96][28];if (e->op==BTP_EVENT_PICTURE) { if (v->page || v->selected) return 0; }
         else if ((e->op!=BTP_EVENT_SAY && e->op!=BTP_EVENT_FINISH) || v->page*20u>=btp_event_lines(e->text,lines) || v->selected) return 0;
+    } else if (v->phase==BTP_EVENT_STORING) {
+        if (!v->extended || e->op!=BTP_EVENT_HANGAR || v->page>4 || v->selected>=(v->page ? BTP_STORAGE_RACKS : 4u)) return 0;
     } else if (v->page) return 0;
     if (v->phase==BTP_EVENT_SELECT && (e->op!=BTP_EVENT_CHOICE || v->selected>=e->count)) return 0;
     if (v->phase==BTP_EVENT_ENTRY && (v->selected>1 || v->origin_entry==255 || a->maps[v->origin_map].entrances[v->origin_entry].event!=v->node)) return 0;
     if ((v->phase==BTP_EVENT_COMPLETE)!=(s->mode==BTP_ENDING) || (v->phase==BTP_EVENT_COMPLETE && e->op!=BTP_EVENT_FINISH)) return 0;
-    if ((v->phase==BTP_EVENT_ENTRY || v->phase==BTP_EVENT_TEXT || v->phase==BTP_EVENT_SELECT || v->phase==BTP_EVENT_FAULT)!=(s->mode==BTP_EVENT)) return 0;
+    if ((v->phase==BTP_EVENT_ENTRY || v->phase==BTP_EVENT_TEXT || v->phase==BTP_EVENT_SELECT || v->phase==BTP_EVENT_STORING || v->phase==BTP_EVENT_FAULT)!=(s->mode==BTP_EVENT)) return 0;
     return 1;
 }

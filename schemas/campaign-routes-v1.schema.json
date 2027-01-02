@@ -354,7 +354,8 @@
                         "shop",
                         "battle",
                         "fault",
-                        "complete"
+                        "complete",
+                        "hangar"
                       ]
                     },
                     "world": {
@@ -1501,7 +1502,8 @@
                         "shop",
                         "battle",
                         "fault",
-                        "complete"
+                        "complete",
+                        "hangar"
                       ]
                     },
                     "world": {

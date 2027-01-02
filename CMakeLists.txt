@@ -26,7 +26,7 @@ target_sources(btp_core PRIVATE port/data/chi_bridge.c port/core/chi_bridge.c)
 target_sources(btp_core PRIVATE port/core/authored_services.c)
 target_sources(btp_core PRIVATE port/core/mission_state.c port/core/living_world.c)
 target_sources(btp_core PRIVATE port/core/battle_mission.c)
-target_sources(btp_core PRIVATE port/core/contracts.c)
+target_sources(btp_core PRIVATE port/core/contracts.c port/core/hangar.c)
 target_sources(btp_core PRIVATE port/data/independent.c port/core/lua_events.c)
 target_sources(btp_core PRIVATE port/data/art.c)
 # Vendored Lua core only: libraries exposing files, OS or dynamic modules are

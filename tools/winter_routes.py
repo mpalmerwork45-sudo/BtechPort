@@ -147,7 +147,8 @@ def plan(p):
           press("down", 10), here(24, 67), PIC, press("down", 8), here(24, 71), PIC,
           press("left", 10), here(19, 71), PIC, press("right", 10), press("up", 50),
           here(24, 46), PIC, *visit("three"), see(event=key("clock")), READ,
-          *visit("two"), see(event=key("stores")), READ,
+          *visit("two"), see(event=key("stores")), pick("Read the yard book"), see(phase="hangar"), PIC,
+          press("cancel"), pick("Leave him to it"),
           *visit("pump"), see(event=key("fuel")), READ,
           *visit("gate"), see(event=key("gate-post")), READ])
     case("town", "Early visits and an unsigned chit", "street", "clinic",

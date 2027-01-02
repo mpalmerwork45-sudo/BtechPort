@@ -21,6 +21,7 @@
 #include "core/menu.h"
 #include "core/cache.h"
 #include "core/events.h"
+#include "core/contracts.h"
 #include "core/yard.h"
 #include "core/spy.h"
 #include "core/roster_game.h"
@@ -1564,7 +1565,17 @@ static void event_panel(const BtpResources *r,const BtpState *s,uint32_t f[BTP_P
             f[(8+i/88u)*320+8+i%88u]=btp_palette[sprite_palette[color]];
         }
     }
-    if (v->phase==BTP_EVENT_COMPLETE) {
+    if (v->phase==BTP_EVENT_STORING) {
+        text(r,f,112,16,v->page ? "Choose storage rack" : "Choose active bay",15);
+        unsigned rows=v->page ? BTP_STORAGE_RACKS : 4;
+        for (unsigned i=0;i<rows;++i) {
+            char row[26];btp_hangar_row(s,r,i,row);
+            if (i==v->selected) rectangle(f,112,40+(int)i*12,200,8,14);
+            text(r,f,112,40+(int)i*12,row,i==v->selected ? 0u : 15u);
+        }
+        text(r,f,112,160,btp_hangar_hint(s,r),7);
+        text(r,f,112,184,"Esc: back",7);
+    } else if (v->phase==BTP_EVENT_COMPLETE) {
         text(r,f,112,32,"The End",14);text(r,f,112,56,"Press any key to exit.",15);
     } else if (v->phase==BTP_EVENT_FAULT) {
         const char *message="Event stopped: command limit or party placement failure. Escape returns to the map.";

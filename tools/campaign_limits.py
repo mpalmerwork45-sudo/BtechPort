@@ -110,6 +110,8 @@ def schema(version=3):
         person['then'] = dict(required=['name'])
         value['$comment'] += ' V5 requires unique actor numbers including CHI aliases and a name for actors 10 through 31.'
     if version >= 6:
+        from campaign_progress_schema import extend_fleet
+        extend_fleet(value)
         for key, limit in dict(events=2048, combat_groups=64, combat_hooks=128, tactical_units=64).items():
             value['properties'][key]['maxItems'] = limit
     return value

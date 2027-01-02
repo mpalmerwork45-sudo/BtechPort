@@ -3,7 +3,7 @@
 #include "core/game.h"
 #include "data/adventure.h"
 enum { BTP_EVENT_INACTIVE, BTP_EVENT_ENTRY, BTP_EVENT_TEXT, BTP_EVENT_SELECT,
-    BTP_EVENT_TRADING, BTP_EVENT_FIGHTING, BTP_EVENT_FAULT, BTP_EVENT_COMPLETE, BTP_EVENT_PRESENTATION };
+    BTP_EVENT_TRADING, BTP_EVENT_FIGHTING, BTP_EVENT_FAULT, BTP_EVENT_COMPLETE, BTP_EVENT_PRESENTATION, BTP_EVENT_STORING };
 typedef void (*BtpEventObserver)(void *context,const BtpState *state,const BtpResources *resources,const BtpEventNode *node);
 typedef void (*BtpBattleObserver)(void *context,const BtpState *state,const BtpResources *resources,const BtpSceneBattle *encounter);
 /* Optional diagnostics receive command-entry snapshots; never change rules,

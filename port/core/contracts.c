@@ -85,7 +85,12 @@ static unsigned damage_charge(const BtpState *s,unsigned index,const BtpContract
     unsigned total=0,lost=0;
     for (unsigned i=17;i<36;++i) {
         total+=m[i+69];
-        if (m[i]<m[i+69]) lost+=m[i+69]-m[i];
+        unsigned issued=s->event.extended ? s->fleet.issue[bay-1][i-17] : m[i+69];
+        if (m[i]<issued) lost+=issued-m[i];
+    }
+    if (c->point_fee) {
+        uint64_t charge=(uint64_t)lost*c->point_fee;
+        return charge<c->damage_fee ? (unsigned)charge : c->damage_fee;
     }
     return total ? (unsigned)(((uint64_t)lost*c->damage_fee+total-1)/total) : 0;
 }
@@ -106,6 +111,10 @@ static unsigned accept(BtpState *s,const BtpResources *r,unsigned index,const Bt
         if (bay==4 || pilot==8) return BTP_TRANSACTION_FAILED;
         uint8_t *m=btp_party_mech(s,bay);
         memcpy(m,r->roster.mechs[c->mech].record,125);
+        if (s->event.extended) {
+            m[17+c->issue_panel]-=(uint8_t)c->issue_loss;
+            memcpy(s->fleet.issue[bay],m+17,BTP_TACTICAL_HULL_BYTES);
+        }
         s->party.mech_types[bay]=m[0];
         s->campaign.owned=s->story_flags[24]=1;
         s->progress.loan[index]=(uint8_t)(bay+1);
@@ -115,6 +124,20 @@ static unsigned accept(BtpState *s,const BtpResources *r,unsigned index,const Bt
     s->event.objectives[c->objective]=BTP_OBJECTIVE_ACTIVE;
     s->progress.contracts[index]=BTP_CONTRACT_ACTIVE;
     return BTP_TRANSACTION_OK;
+}
+
+/* An authored hazard strains the same panel relative to its recorded issue
+   condition. Revisiting it cannot compound a single scripted impact. */
+int btp_loan_strain(BtpState *s,const BtpAdventure *a,unsigned index,unsigned points)
+{
+    if (!s->event.extended || s->battle_mission.active || index>=a->contract_count ||
+        !s->progress.loan[index] || !a->contracts[index].issue_loss) return 0;
+    unsigned bay=s->progress.loan[index]-1,panel=a->contracts[index].issue_panel;
+    uint8_t *m=btp_party_mech(s,bay);
+    if (m[0]==255) return 0;
+    unsigned issued=s->fleet.issue[bay][panel],limit=points<issued ? issued-points : 0;
+    if (m[17+panel]>limit) m[17+panel]=(uint8_t)limit;
+    return 1;
 }
 
 static unsigned close_contract(BtpState *s,const BtpAdventure *a,unsigned index,const BtpContract *c,int settle)
@@ -135,7 +158,12 @@ static unsigned close_contract(BtpState *s,const BtpAdventure *a,unsigned index,
     if (credits>UINT32_MAX || debt>UINT32_MAX) return BTP_TRANSACTION_FAILED;
     s->credits=(uint32_t)credits;
     s->progress.debt=(uint32_t)debt;
-    if (s->progress.loan[index]) btp_party_release_mech(s,s->progress.loan[index]-1);
+    if (s->progress.loan[index]) {
+        unsigned bay=s->progress.loan[index]-1;
+        s->progress.loan[index]=0; /* Close custody before recounting occupied bays. */
+        btp_party_release_mech(s,bay);
+        memset(s->fleet.issue[bay],0,BTP_TACTICAL_HULL_BYTES);
+    }
     s->progress.loan[index]=0;
     s->progress.damage[index]=damage;
     s->progress.contracts[index]=(uint8_t)terminal;
@@ -193,6 +221,10 @@ unsigned btp_progress_value(const BtpState *s,const BtpResources *r,unsigned kin
             if (!btp_broker_owned(s,bay) || btp_loaned_bay(s,bay)) continue;
             if (btp_roster_definition(&r->roster,mech(s,bay))==&r->roster.mechs[index]) return 1;
         }
+        for (unsigned i=0;i<BTP_STORAGE_RACKS;++i) {
+            const BtpStoredMech *rack=&s->fleet.storage[i];
+            if (rack->map && btp_roster_definition(&r->roster,rack->record)==&r->roster.mechs[index]) return 1;
+        }
         return 0;
     case BTP_CONDITION_RECRUITED:
         for (unsigned i=0;i<8;++i)
@@ -240,11 +272,22 @@ int btp_progress_valid(const BtpState *s,const BtpResources *r)
             (!!bay!=(state==BTP_CONTRACT_ACTIVE && c->mech<BTP_DEFINITION_LIMIT))) return 0;
         if (bay) {
             unsigned bit=1u<<(bay-1);
+            const uint8_t *record=mech(s,bay-1);
+            /* A v6 ticket retains custody of a wreck until the return invoice. */
             if (occupied&bit || !btp_broker_owned(s,bay-1) ||
-                btp_roster_definition(&r->roster,mech(s,bay-1))!=&r->roster.mechs[c->mech]) return 0;
+                (!(s->event.extended && record[0]==255) &&
+                 btp_roster_definition(&r->roster,record)!=&r->roster.mechs[c->mech])) return 0;
+            if (s->event.extended) {
+                const uint8_t *original=r->roster.mechs[c->mech].record+17;
+                for (unsigned k=0;k<BTP_TACTICAL_HULL_BYTES;++k)
+                    if (s->fleet.issue[bay-1][k]!=original[k]-(k==c->issue_panel ? c->issue_loss : 0)) return 0;
+            }
             occupied|=bit;
         }
     }
+    for (unsigned bay=0;bay<4;++bay) if (!(occupied&(1u<<bay)))
+        for (unsigned i=0;i<BTP_TACTICAL_HULL_BYTES;++i) if (s->fleet.issue[bay][i]) return 0;
+    if (!btp_hangar_valid(s,r)) return 0;
     if (p->debt>btp_progress_value(s,r,BTP_CONDITION_DEDUCTIONS,0)) return 0;
     for (unsigned i=0;i<BTP_TACTICAL_UNITS;++i) {
         if (!condition_valid(s,r,i)) return 0;
