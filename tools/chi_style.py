@@ -1,5 +1,5 @@
 """Private, offline CHI visual references. All original decoding uses the player."""
-from collections import Counter, defaultdict
+from collections import Counter
 import html
 import json
 from pathlib import Path
@@ -7,6 +7,7 @@ import subprocess
 
 from PIL import Image
 
+from chi_tile_review import context, role
 from chi_resources import decode_world_editor_preview
 from chi_spatial import projection_terrain
 from editor_model import EditorError
@@ -62,25 +63,6 @@ def sheet(frames, path, columns):
     return crops
 
 
-def context(locations):
-    """Count only actual adjacent cells in the stored map or piece, never wrap."""
-    neighbours = defaultdict(lambda: defaultdict(Counter))
-    uses = defaultdict(Counter)
-    samples = defaultdict(dict)
-    for place in locations:
-        rows, key = place['rows'], place['id']
-        for y, row in enumerate(rows):
-            for x, tile in enumerate(row):
-                uses[tile][key] += 1
-                samples[tile].setdefault(key, [x, y])
-                for side, dx, dy in [('N',0,-1), ('E',1,0), ('S',0,1), ('W',-1,0)]:
-                    if 0 <= y+dy < len(rows) and 0 <= x+dx < len(row):
-                        neighbours[tile][side][rows[y+dy][x+dx]] += 1
-    return {t: dict(uses=counts, example_xy=samples[t],
-                    neighbours={k: v.most_common(5) for k, v in neighbours[t].items()})
-            for t, counts in uses.items()}
-
-
 def terrain(tool, project, folder, spatial, entries):
     places = spatial['maps'] + spatial['world']['jigsaws']
     neighbours = context(places)
@@ -101,7 +83,7 @@ def terrain(tool, project, folder, spatial, entries):
             # Runtime movement also depends on position, vehicles and state.
             rule = t['rule']
             hint = projection_terrain(rule, t.get('water', 2))
-            tags = [bank, 'terrain', hint] + [names[p] for p in usage.get('uses', {})]
+            tags = [bank, 'terrain', hint, role(t)] + [names[p] for p in usage.get('uses', {})]
             record = dict(id=key, kind='tile', tags=tags, source=source, sheet=bank, graphic=i,
                           file=file, crop=crops[i], palette=palette(frame), rule=rule,
                           mini_color=spatial['world']['mini_colors'][rule], **usage)

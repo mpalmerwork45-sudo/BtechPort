@@ -1,0 +1,4 @@
+interface:
+  display_name: "CHI Tile knowledge"
+  short_description: "Look up real tile uses, neighbours and entrances"
+  default_prompt: "Use $chi-tile-knowledge to find evidence for this tile's role and joins."

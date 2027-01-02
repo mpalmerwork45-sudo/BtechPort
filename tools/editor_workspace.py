@@ -369,6 +369,8 @@ class Workspace:
         from editor_sources import open_sources
         self.action('Campaign sources and build',lambda:open_sources(self.app),groups['Project'])
         self.action('Check mission',lambda:check_mission(self),groups['Project'])
+        from chi_tile_review import check_tiles
+        self.action('Check CHI tiles',lambda:check_tiles(self),groups['Project'])
         def visual_inspection():
             # Image-processing dependencies are needed only when this tool opens.
             from editor_visual_inspection import open_visual
@@ -446,7 +448,7 @@ class Workspace:
             return bool(document and ((document.undo_stack if name=='Undo' else document.redo_stack) or any(d.pending() for d in scope.live())))
         if name in ('Export game','Assets and dependencies','Migrate an old save','Apply authoring command file','Export authoring summary','Campaign sources and build','Campaign rules'):return bool(self.app.document)
         if name in ('Content catalogue','Changes and protection','Local authoring session'):return bool(document)
-        if name in ('Check mission','Test suites and coverage','Checkpoints and trace','Narrative'):return bool(document and document.adventure and not document.adventure.get('chi_native'))
+        if name in ('Check mission','Check CHI tiles','Test suites and coverage','Checkpoints and trace','Narrative'):return bool(document and document.adventure and not document.adventure.get('chi_native'))
         if name in ('New definition','Duplicate definition','Delete definition','Ammunition','Find usages'):
             return bool(document) and not hasattr(getattr(scope.owner,'library_context',None),'export_document')
         if name in ('Building designer','Wall designer','Road designer','Pattern Library','Construction Library'):return bool(self.app.document and self.app.document.adventure)

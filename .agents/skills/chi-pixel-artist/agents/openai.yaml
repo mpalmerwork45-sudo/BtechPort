@@ -1,0 +1,4 @@
+interface:
+  display_name: "CHI Pixel artist"
+  short_description: "Draw original terrain, icons and movement frames"
+  default_prompt: "Use $chi-pixel-artist to draw and verify these new pixels in their gameplay context."

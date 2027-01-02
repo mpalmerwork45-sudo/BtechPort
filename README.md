@@ -8,6 +8,9 @@ artwork and shared Unit and Construction Libraries.
 Read the [gameplay study](docs/CHI_GAMEPLAY_STUDY.md) for the original's
 story and screen design, follow the [map and drawing guide](docs/CAMPAIGN_ART.md)
 and listen to [two original music studies](docs/music/README.md).
+The [campaign skills guide](docs/CHI_SKILLS.md) explains how to use the
+ten project skills, browse original tile examples and check a map with
+**Project → Check CHI tiles** in the Construction Kit.
 
 **[Winter Quarters · The Long Walk](docs/WINTER_QUARTERS_PLAY.md) is playable.**
 Run the launcher, select **Winter Quarters (first shift, WIP)** and choose

@@ -1,0 +1,4 @@
+interface:
+  display_name: "CHI Continuity reviewer"
+  short_description: "Audit campaign state, clues and persistent consequences"
+  default_prompt: "Use $chi-continuity-reviewer to audit continuity and report contradictory or unreachable states."

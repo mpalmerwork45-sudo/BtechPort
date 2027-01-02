@@ -1,0 +1,4 @@
+interface:
+  display_name: "CHI Campaign writer"
+  short_description: "Write era-style briefings, dialogue and choices"
+  default_prompt: "Use $chi-writer to write this scene for the actual game panel."

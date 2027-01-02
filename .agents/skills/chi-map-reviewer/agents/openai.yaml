@@ -1,0 +1,4 @@
+interface:
+  display_name: "CHI Map reviewer"
+  short_description: "Audit player views and flag mismatched tile assemblies"
+  default_prompt: "Use $chi-map-reviewer to review the rendered map and report misplaced art with evidence."

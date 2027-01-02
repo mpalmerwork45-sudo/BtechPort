@@ -1,0 +1,4 @@
+interface:
+  display_name: "CHI Playtester"
+  short_description: "Rehearse player routes, saves and visual checkpoints"
+  default_prompt: "Use $chi-playtester to test this route from a clean start and a resumed save."

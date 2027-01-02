@@ -193,6 +193,28 @@ def run(env, work, source=None, *, cinder=False, winter=False):
             workspace.play_session.stop()
             pump(lambda: workspace.play_session.process is None)
             assert not workspace.problems, workspace.problems
+            if winter:
+                # Deliberately introduce a broken join in the disposable draft.
+                # Keep this independent of what the shipped street looks like.
+                from copy import deepcopy
+                draft = deepcopy(doc.adventure)
+                scene = next(m for m in draft["maps"] if m["id"] == first)
+                for number in (97, 64):
+                    draft["tiles"].append(dict(id=f"wq:probe-{number}", sheet="chi:land",
+                                               graphic=number, terrain="clear", mini_color=2))
+                scene["overlays"].append(dict(at=[2,2], rows=[["wq:probe-97"],["wq:probe-64"]]))
+                doc.replace_adventure(draft)
+                workspace.invoke("Check CHI tiles")
+                pump(lambda: not workspace.tasks.jobs)
+                index = next((i for i,p in enumerate(workspace.problems)
+                              if p.get("tile") == "wq:probe-97" and p.get("side") == "S"), None)
+                assert index is not None, workspace.status.get()
+                workspace.open_problem(index=index)
+                pump()
+                assert view.scene()["id"] == first and view.cursor == (4,4)
+                doc.undo()
+                assert revision(doc) == initial
+                print("PASS CHI tile review of unsaved draft and jump to affected cell", flush=True)
             (work / f"{package}-gui-report.json").write_bytes(
                 encoded(
                     dict(

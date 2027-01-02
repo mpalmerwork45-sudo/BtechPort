@@ -1,0 +1,4 @@
+interface:
+  display_name: "CHI Mission designer"
+  short_description: "Build branching missions and verify their outcomes"
+  default_prompt: "Use $chi-mission-designer to build this mission and demonstrate its alternate outcomes."

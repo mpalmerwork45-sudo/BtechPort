@@ -1,0 +1,4 @@
+interface:
+  display_name: "CHI Scene artist"
+  short_description: "Compose title screens and narrative scene artwork"
+  default_prompt: "Use $chi-scene-artist to compose this story illustration and check its final frame."

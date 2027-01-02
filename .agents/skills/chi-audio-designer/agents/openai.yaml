@@ -1,0 +1,4 @@
+interface:
+  display_name: "CHI Audio designer"
+  short_description: "Plan original music, sound cues and playback timing"
+  default_prompt: "Use $chi-audio-designer to design and verify sound for these campaign beats."

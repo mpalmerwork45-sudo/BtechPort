@@ -1,0 +1,4 @@
+interface:
+  display_name: "CHI Map designer"
+  short_description: "Lay out playable streets, buildings and world joins"
+  default_prompt: "Use $chi-map-designer to design this area and prove that its routes work."
