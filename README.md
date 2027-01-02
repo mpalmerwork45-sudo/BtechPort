@@ -16,7 +16,9 @@ twelve project skills, browse original tile examples and check a map with
 Run the launcher, select **Winter Quarters (The Long Walk - Antias)** and choose
 **New game**. Press Space at the title to see Antias from orbit and meet
 the foreman. Walk a borrowed Shadow Hawk home on a bad foot, collect
-your first pay slip and find Teo in the mess. **Open editor** opens your
+your first pay slip or follow the south lane to the pipe road. Pipe End and
+the Chain Nine intake are reachable on foot across the same surface.
+**Open editor** opens your
 personal copy. First use needs Pillow and your CHI DOS 1.03 files.
 [Compare planet layouts](docs/WINTER_QUARTERS_PLAY.md#generate-an-atlas)
 from four seeds or generate fresh ones offline.

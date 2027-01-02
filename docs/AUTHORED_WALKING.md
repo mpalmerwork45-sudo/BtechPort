@@ -4,6 +4,16 @@ The BattleTech demo and other authored projects now use the original game's
 compact exploration formation and doorway contact rules. The original campaign
 keeps its existing movement adapter and primary comparison corpus.
 
+## Shore depth on authored worlds
+
+Adventure v6 supports a wading distance in **Worlds / planets → Planet settings**.
+A value from 1 to 8 measures terrain cells north, south, east or west from dry,
+passable ground. A bridge or island on a city overlay supplies its own shore.
+Zero or an omitted field keeps the earlier authored water behaviour. Dry Creek
+uses two cells. Foot parties, both ground cells of a BattleMech, walking routes
+and combat movement use the same composed terrain. Tracked and wheeled vehicles
+require land. Hovercraft can cross deep water. [Antias player guide](WINTER_QUARTERS_PLAY.md#take-the-pipe-road)
+
 ## What was wrong
 
 - Follower movement checked a legal authored tile, then consulted the CHI

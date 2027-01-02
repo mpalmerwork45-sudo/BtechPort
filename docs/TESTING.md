@@ -1,5 +1,28 @@
 # Build, verification and original oracle — 2027-01-02
 
+## WQ03 · Antias and the field trials
+
+The playable first shift used terrain seed 3025 and the local CHI joins. Its compiled fingerprint was `14a29df1b4d381ec760bcaf17ec91327c9db5ddb656c4da995ade95fe368628f`. Evidence for this checkout is under `work/wq03/`. Use fresh directories for a repeat. [Reproduction commands and measured limits](WQ03_ENGINE.md#reproduce)
+
+| Revision | Delivered |
+| --- | --- |
+| `1dea420` | Versioned campaign and save capacity |
+| `b520f1d` | Storage and issue-condition accounting |
+| `88bbfdc` | Terrain depth, persistent combat and advanced equipment |
+| `310fcd2` | Playable pipe-road district and route checks |
+| `259a890` | Separate current and previous launcher projects |
+
+| Check | Result and evidence |
+| --- | --- |
+| Travel and payroll | `release-antias/verification/report.json` covers 17 routes from fresh starts and nine checkpoints. The pipe circuit took 804 ordinary inputs, crossing sectors on the outward and return trips. The SDL player reproduced every route. Windows executables under Wine matched 386 captured frames and the route state checks. |
+| Shoreline | `release-antias/shore-linux/water-warning.btp` and its Windows counterpart matched byte for byte. The probe took a four-step input up to the deep-water edge, reloaded the warning, retreated, crossed a bridge, applied a dry terrain change and tested both cells of a BattleMech across a sector boundary. Tracked, wheeled and hover drives were exercised separately. |
+| Construction Kit | A private Linux display exercised the launcher, keypad, all six slots, opening pages, map editing, event-branch Save/reopen, Undo, Build and Play. `editor-installed.log` records the results, including selection of the earlier personal projects. The range recipe separately edited, saved, reopened and undid an advanced weapon and equipment definition. |
+| Firing and field service | `range-six/range-routes/report.json` has eight routes and eight checkpoints. Windows under Wine matched the 67 captures. The two `fleet/trace.txt` files record 23 mounts, eight empty bins, the Gauss critical and three repairable double sinks. Separate saves cover an in-flight ground shot, one surviving reserve, a blocked repair exit, re-entry, the completed repair and a paid ammunition refill. |
+| Worst-case project | `range-six/capacity.json` records 544 compiled scenes, 3,545 source files and the two identical builds. High IDs cross the old boundaries and both 32-bit mask boundaries. The 30,921-byte held save loads and resaves identically. Short, extended, corrupt-queue and future-version inputs are refused. |
+| Compatibility | Linux and Windows x64 under Wine each passed 95 CTests. Original, Updated, both editable imports and projects v1–v5 retained their saved bytes and rendered frames. All 48 scene comparisons passed. Seven Bell Run routes and nine Cinder Line routes passed through SDL and both checkpoint modes under Wine. The two reference inventories match all 1,287 entries. |
+
+The GUI run used Linux. A physical Windows install and a blind first-time player's navigation review remain open.
+
 ## WQ01 · The Long Walk
 
 [Play and edit](WINTER_QUARTERS_PLAY.md) · [Plan](WINTER_QUARTERS_PRODUCTION.md)

@@ -2,6 +2,8 @@
 
 **Campaign spoilers below.** Players can go straight to [The Long Walk](WINTER_QUARTERS_PLAY.md). The extra Antias terrain is playable there. The exercise has its own package, saves and editor source. It deliberately exposes failures that WQ03 must address.
 
+For the v6 resolution of these findings, see [the WQ03 field trials](WQ03_ENGINE.md). This report records the v5 baseline.
+
 ## Decision
 
 Proceed to WQ03a. Keep the two planet dimensions and the current tactical window. Give the new campaign an opt-in format with room for 2,048 event nodes, 64 groups, 128 hooks and 64 persistent actors. Keep the v5 reader, its limits and the 27,532-byte payload intact. Then tackle storage and contracts, persistent combat and the four variants. Repeat this exercise in WQ03 and again against the connected battles in WQ09.

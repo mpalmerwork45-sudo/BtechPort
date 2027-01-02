@@ -11,7 +11,8 @@ you to walk it back. There's some doubt whether it can.
 You start on foot as Renn with an accident chit and an empty pocket.
 This first shift is a complete job. You can turn it down, come back,
 explore on either side of the north gate, get paid, spend some of the
-money and revisit the people you met. The shift has no combat or timer.
+money and revisit the people you met. You can take the pipe road to another
+settlement even before signing for the job. The shift has no combat or timer.
 
 ## Play it
 
@@ -98,10 +99,10 @@ make sense to a person who has never seen the map.
 ## What you can edit
 
 Choose the same game and **Open editor**. On first use the launcher
-creates `work/roster-editor/campaigns/winter-quarters-country/source/`.
-Later launches reopen that copy and preserve your changes. Older projects
-stay in the neighbouring `winter-quarters-salt`, `winter-quarters-antias`, `winter-quarters-yard`, `winter-quarters-dry-creek`
-and `winter-quarters` directories. Keep the compiled versions and saves under
+creates `work/roster-editor/campaigns/winter-quarters-pipe-road/source/`.
+Later launches reopen that copy and preserve your changes. You can select
+an earlier personal copy by its previous launcher entry, including **Antias
+before the pipe road** and **Antias before the yard book**. The compiled versions and saves are under
 `work/roster-editor/games/winter-quarters/`. The launcher groups slots
 by the exact game content. Earlier revisions remain in **Saved games…**.
 If you edit the game, use the matching revision to resume an old save.
@@ -110,9 +111,10 @@ If you edit the game, use the matching revision to resume an old save.
   the heading, caption, picture, next page or Esc destination. See
   [picture events](M5_WORLD_ART_EDITOR.md#illustrated-pages) for the limits.
   The title is `wq:opening`. Bryan gives directions in `wq:first-steps`.
-* **Worlds / planets** opens Antias. **Maps** opens Dry Creek. The
-  yard occupies 48 × 64 tiles on the open 1,024 × 1,024 surface.
-  Only the first job's district and approaches have been authored.
+* **Worlds / planets** opens the 1,024 × 1,024 Antias surface. **Maps**
+  contains Dry Creek, Pipe End and Chain Nine. Their entrances, events and
+  local streets can be edited individually. In **Worlds / planets** choose
+  **Planet settings** to edit the wading distance.
 * In **Project → Narrative → Route checks → Open plan…**, choose the
   `routes.json` beside `source/`. Select `wq:risk` in **Story and links**,
   then **Test routes**. **Compare from start** checks the three outcomes
@@ -136,16 +138,25 @@ include the [image generation prompts and conversion settings](../examples/autho
 
 ## Scope of this build
 
-This is an original fan campaign under development. The job uses the
-v5 loan system and records the old crack and the fresh split as story
-facts. The ordinary inspection screen shows the nominal SHD-2H.
-WQ03 will address persistent mechanical condition. The painting is
-silent. The maker's card and [Steel at Dawn](music/README.md) playback
-are scheduled for WQ04. Saturday at the range and the next paying jobs
-are scheduled for WQ05. The second planet is still in development.
+The shift records the Shadow Hawk's condition when you take the keys.
+Fresh damage lives on the machine and affects the invoice. The clerk in
+Shed 02 keeps the yard book for storing and exchanging owned machines.
+The maker's card, music playback and second planetary surface come in WQ04.
+Saturday at the range and the next main jobs follow in WQ05.
 
 [Full production plan and model recommendations](WINTER_QUARTERS_PRODUCTION.md)
 and [story design](WINTER_QUARTERS.md) contain spoilers.
+
+## Take the pipe road
+
+Follow Dry Creek's south lane past the sheds. Turn east at the pair of
+tanks. Repeated pairs of pressure tanks lead to the Water Office at Pipe
+End. The clerk knows the low road. You can take it back or explore
+it first. The overhead map records the country you have visited.
+
+At the river, infantry and BattleMechs can wade two terrain tiles from
+dry ground. At the next deep step the party stops and a message appears.
+Turn back to shore or take the road bridge. Hovercraft can cross open water.
 
 ## See the new terrain
 

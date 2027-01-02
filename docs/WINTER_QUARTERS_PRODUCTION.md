@@ -1,22 +1,22 @@
 # Winter Quarters · Production plan
 
-**WQ01 playable · WQ02 trial complete · 2 January 2027**<br>
-[Play or edit The Long Walk](WINTER_QUARTERS_PLAY.md) · [Verification](TESTING.md#wq01--the-long-walk)<br>
+**WQ01–03 complete · Antias is playable · 2 January 2027**<br>
+[Play or edit The Long Walk](WINTER_QUARTERS_PLAY.md) · [Current verification](TESTING.md#wq03--antias-and-the-field-trials)<br>
 [Read the campaign, including the ending](WINTER_QUARTERS.md) · [Estimated content budget](winter-quarters-budget.json)
 
-**Next is WQ03a, capacity and saves.** [Range Six](WQ02_TRIAL.md) reproduced four limits in the projected campaign and established which tactical and ownership rules need work. The first shift remains playable with the new Antias terrain. The trial stays separate from the player campaign.
+**Next is WQ04.** Antias has a playable journey from Dry Creek to two outlying destinations. The engine can carry two full planetary surfaces, store the lance and resume interrupted encounters. WQ04 gives each planet its own first journey, landmarks and visual identity. [WQ03 results](WQ03_ENGINE.md)
 
-This plan starts from BtechPort commit `2861b24`, runtime 0.7.0 and the owner's *Winter Quarters* draft 02. The [M6 roadmap](M6_CAMPAIGN_ROADMAP.md) records the prior tool work. The Bell Run and The Cinder Line remain playable examples. Winter Quarters has a separate source project, package, launcher entry and save family. The first shift uses the existing v5 format.
+This plan starts from BtechPort commit `2861b24`, runtime 0.7.0 and the owner's *Winter Quarters* draft 02. The [M6 roadmap](M6_CAMPAIGN_ROADMAP.md) records the prior tool work. The Bell Run and The Cinder Line remain playable examples. Winter Quarters has a separate source project, package, launcher entry and save family. The archived first shift uses v5. The current Antias project uses v6.
 
 ## Who does what, and when
 
-Use the model settings below as recommendations for the owner. No change of model, remote service or autonomous author is required by the product. Rows 03–14 remain planned. Return a playable build or a reproducible test of the named risk at each handoff. Supply the current table and recommend the next row. Split a row into small commits whenever engine, editor, data and art can be tested independently.
+Use the model settings below as recommendations for the owner. No change of model, remote service or autonomous author is required by the product. Rows 04–14 remain planned. Return a playable build or a reproducible test of the named risk at each handoff. Supply the current table and recommend the next row. Split a row into small commits whenever engine, editor, data and art can be tested independently.
 
 | Batch | What to deliver | Lead | Effort | Depends on |
 | --- | --- | --- | --- | --- |
 | WQ01 | **Delivered** · [The Long Walk](WINTER_QUARTERS_PLAY.md), first paid shift, first save | Astra 6.3 | Max | Current kit |
 | WQ02 | **Delivered** · [Range Six](WQ02_TRIAL.md), seven experiments, four machines costed and Antias terrain | Astra 6.3 | Max | 01 |
-| WQ03 | Measured campaign capacity, versioned saves, safe storage and tactical state | Sol 6.2 | XHigh | 02 |
+| WQ03 | **Delivered** · [Engine, ownership, range rules and the first Antias circuit](WQ03_ENGINE.md) | Sol 6.2 | XHigh | 02 |
 | WQ04 | Two worlds, two yards, title, music and first visual review | Astra 6.3 | Max | 01, 03 |
 | WQ05 | Several paydays, crew, ownership, range and open Antias | Sol 6.2 | XHigh | 03, 04 |
 | WQ06 | The north gate, aftermath, pursuit and simulator | Astra 6.3 | Max | 05 |
@@ -29,9 +29,9 @@ Use the model settings below as recommendations for the owner. No change of mode
 | WQ13 | Cold play, art, controls, audio, accessibility and route audit | Terra 6.1 | XHigh | 12 |
 | WQ14 | Resolve findings, compatibility, editable release and player guide | Astra 6.3 | Max | 13 |
 
-**Recommended sequence** — WQ03a–d in order, starting with a versioned format and replaying Range Six after each change. Then group 04–05, 06–08, 09–11 and 12–14 for production. Review the familiarity of the town at 05, the first unaided arrival at 07 and the complete ending at 11. Keep the private winter street out of the public chapter to preserve the surprise for a fresh observer.
+**Recommended sequence** — begin WQ04 with a playable expedition on each planet. Group 04–05, 06–08, 09–11 and 12–14 for production. Review the familiarity of the town at 05, the first unaided arrival at 07 and the complete ending at 11. Keep the private winter street out of the public chapter to preserve the surprise for a fresh observer.
 
-There is useful independent work. While testing 02–03, sketch the two worlds and title, draft conversations and define the art sheets. During 05–08, prepare the four unit illustrations, rival crews, siege sounds and test saves from regular gameplay. During 09–11, finish optional contracts away from the mountain. Work on separate source modules. Rebuild from a shared revision before accepting any change. Keep one owner for the save codec and one for campaign continuity.
+During WQ04, sketch the two worlds and title, draft conversations and define the art sheets. During 05–08, prepare the four unit illustrations, rival crews, siege sounds and test saves from regular gameplay. During 09–11, finish optional contracts away from the mountain. Work on separate source modules. Rebuild from a shared revision before accepting any change. Keep one owner for the save codec and one for campaign continuity.
 
 ## What we have and where it stops
 
@@ -111,6 +111,8 @@ The fixture can expose a limitation. Preserve a failing example and a precise ex
 
 ### WQ03 · A small set of reusable changes
 
+**Delivered.** The original acceptance criteria below explain the decisions. Measurements, remaining approximations and reproduction commands are in the [WQ03 handoff](WQ03_ENGINE.md).
+
 **03a · Capacity and saves.** Provisionally reserve a new opt-in authored adventure version and a new save reader, subject to the actual versions free at implementation. Version 6 and save 57 are candidates. Keep earlier readers, byte sizes, content fingerprints, defaults, launch paths and slot locations intact. Reject unsupported versions before touching a slot. Leave existing projects at their present versions on open.
 
 * [State layout](../port/core/game.h) currently gives a v56 progress payload of 27,532 bytes against a 28,672-byte maximum. The 1,140-byte difference is smaller than 32 more named records at 45 bytes each. Measure the complete payload, headers separately, before choosing bounds. Keep bounded versioned sections and explicit encoding. Review stack usage, copy size and validation of short, malformed and oversized saves.
@@ -126,6 +128,18 @@ Store inactive machines with stable ownership, equipment, hull, ammunition, crit
 **03d · Units.** Build a variant sheet for the Nightstar NSR-9J, King Crab KGC-000, Highlander HGN-732 and Black Knight BL-6-KNT. Document the translation of every armament, defence, jump capability and heat assumption to this combat model. Extend the weapon definition and editor for Gauss where the 17 existing behaviours fall short. Trace ammo, damage, heat, AI range selection, inspection, repair stock, effects and save/load through both manual and computer fire. Audit advanced energy weapons and heat dissipation too. Keep the rules opt-in for this campaign. No silent substitution of a similar designation.
 
 **Accept** after the integrated WQ02 trial passes, the paid shift remains playable, the editor can alter the new definitions, the measured budget fits, high IDs survive load and the compatibility checks below pass. If needed, deliver 03a–d as separate handoffs. Preserve the working WQ01 package while its replacement is tested.
+
+## Exploring both planets
+
+Dry Creek is the player's first home. Give Antias and Leden each a network of settlements, working sites and stretches of country that players can get to know. Travel happens on the continuous planetary surface. Let a player follow a road past the end of an assignment, discover another community, find work there and return by a different route.
+
+| Deliver in | What players can do | How to check it |
+| --- | --- | --- |
+| WQ04, both surfaces | Leave the starting settlement, cross at least two sector boundaries, reach a second inhabited place and find a remote site on a side route. Give each route a recognisable junction, an intermediate landmark and a reason to visit its far end. | Walk each planet in both directions from a clean save. Use the descriptions and overhead map. Record the landmarks, sector crossings, destination entrances and one alternate return. Save away from town, reload and finish the journey. |
+| WQ05 on Antias, WQ07 on Leden | Hear a local give directions, investigate a lead in another district, and discover something worthwhile without accepting a main-story job. Vary the rewards across repairs, people, work, local knowledge and shortcuts. | Start a playtester with only the premise. Record where they chose to go, what drew them there, what they found and whether they could find their own way back. |
+| WQ08–12 | Revisit distant places and see the consequences of earlier work. Let a player leave the main route during quiet periods without accidentally advancing a major story beat. | Run one expedition on each planet before and after a major change. Confirm local state, discovery, resources and party placement on return. |
+
+Use the planned 24 placed districts and eight interior maps as a shared budget. Put destinations in distinct terrain basins. A stretch of salt pan can show low ridges and tyre tracks towards a pump station, while a ridge road can reveal the lights of a settlement before the turnoff. Build the route at walking scale and verify its distant silhouettes in the overhead map. The town, first delivery and two-planet capacity fixture each establish different things. Sign off exploration only on the connected, playable routes.
 
 ## Build out the campaign
 
