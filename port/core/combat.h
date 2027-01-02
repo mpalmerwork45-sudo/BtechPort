@@ -4,6 +4,8 @@
 /* Idle ticks after an attack report at the original VGA speed setting. */
 unsigned btp_combat_delay_ticks(unsigned speed);
 
+typedef struct { uint8_t x[256],y[256];unsigned count; } BtpShotLane;
+void btp_combat_trace(const BtpMap *map,unsigned gate,int x,int y,int tx,int ty,BtpShotLane *lane);
 int btp_combat_los(const BtpMap *map, unsigned gate, int x, int y, int tx, int ty);
 int btp_combat_scene_los(const BtpResources *resources,const BtpState *state,const BtpMap *map,int x,int y,int tx,int ty);
 void btp_combat_plan_actor(const BtpMap *map,const BtpState *state,unsigned actor,

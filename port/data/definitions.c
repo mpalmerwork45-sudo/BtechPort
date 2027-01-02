@@ -7,14 +7,20 @@
 #include <string.h>
 
 static const char *const bodies[]={"left_arm","left_torso","left_leg","head","center_torso","right_arm","right_torso","right_leg","left_rear","center_rear","right_rear"};
-static const char *const behaviors[]={"small_laser","medium_laser","large_laser","ppc","ac2","ac5","ac10","ac20","machine_gun","flamer","lrm5","lrm10","lrm15","lrm20","srm2","srm4","srm6"};
+static const char *const behaviors[]={"small_laser","medium_laser","large_laser","ppc","ac2","ac5","ac10","ac20","machine_gun","flamer","lrm5","lrm10","lrm15","lrm20","srm2","srm4","srm6","gauss_rifle","er_ppc","medium_pulse_laser"};
 static const unsigned starts[]={51,58,79,85,83,65,72,81},slots[]={7,7,2,1,2,7,7,2};
 /* Vehicle facings use five independent armor/structure regions in the CHI
    instance envelope. These are not mech limbs; vehicle combat branches below
    the adapter never invoke the original limb/gyro rules for these records. */
 static const char *const vehicle_parts[]={"front","left","right","rear","turret"};
 static const unsigned vehicle_regions[]={0,1,5,6,4};
-const char *btp_behavior_name(unsigned i) { return i<17 ? behaviors[i] : ""; }
+/* Packed CHI records use the established effects family. Rules look up
+   the individual mount identity, including two different guns in one family. */
+unsigned btp_weapon_family(unsigned i)
+{
+    return i==BTP_GAUSS ? 6u : i==BTP_ER_PPC ? 3u : i==BTP_MEDIUM_PULSE ? 1u : i;
+}
+const char *btp_behavior_name(unsigned i) { return i<BTP_WEAPON_BEHAVIORS ? behaviors[i] : ""; }
 const char *btp_body_name(unsigned i) { return i<11 ? bodies[i] : ""; }
 static int str(BtpJson *j,unsigned obj,const char *key,char *out,size_t cap) { return btp_json_string(j,btp_json_field(j,obj,key),out,cap); }
 static int num(BtpJson *j,unsigned obj,const char *key,unsigned lo,unsigned hi,unsigned *out) { return btp_json_uint(j,btp_json_field(j,obj,key),lo,hi,out); }
@@ -110,12 +116,13 @@ static int parse(BtpJson *j,BtpDefinitions *d,int allow_empty)
         if (!id(j,n,v->id,sizeof v->id,1) || !str(j,n,"name",v->name,sizeof v->name) || !str(j,n,"label",v->label,sizeof v->label) ||
             !str(j,n,"behavior",behavior,sizeof behavior) || !str(j,n,"ammunition",v->ammunition,sizeof v->ammunition) ||
             !num(j,n,"damage",1,20,&v->damage) || !num(j,n,"projectiles",1,20,&v->projectiles) || !num(j,n,"heat",0,15,&v->heat)) return 0;
-        for (v->behavior=0;v->behavior<17 && strcmp(behavior,behaviors[v->behavior]);++v->behavior) {}
-        if (v->behavior==17) return btp_json_error(j,n,"unsupported weapon behavior/equipment");
+        for (v->behavior=0;v->behavior<BTP_WEAPON_BEHAVIORS && strcmp(behavior,behaviors[v->behavior]);++v->behavior) {}
+        if (v->behavior==BTP_WEAPON_BEHAVIORS) return btp_json_error(j,n,"unsupported weapon behavior/equipment");
         const unsigned projectiles[]={1,1,1,1,1,1,1,1,1,1,5,10,15,20,2,4,6};
-        if (v->projectiles!=projectiles[v->behavior]) return btp_json_error(j,n,"projectile count must match supported behavior");
+        unsigned family=btp_weapon_family(v->behavior);
+        if (v->projectiles!=projectiles[family]) return btp_json_error(j,n,"projectile count must match supported behavior");
         if (v->damage*v->projectiles>255) return btp_json_error(j,n,"maximum volley damage exceeds current combat capacity");
-        int consumes=(v->behavior>=4 && v->behavior<=8) || v->behavior>=10;
+        int consumes=(family>=4 && family<=8) || family>=10;
         unsigned ammo;
         if (consumes ? !reference(j,n,v->ammunition,d->ammo,d->ammo_count,sizeof d->ammo[0],&ammo) : strcmp(v->ammunition,"none"))
             return btp_json_error(j,n,"ammunition does not match weapon behavior");
@@ -137,7 +144,8 @@ static int parse(BtpJson *j,BtpDefinitions *d,int allow_empty)
         else if (!strcmp(behavior,"jump_jet")) e->behavior=1;
         else if (!strcmp(behavior,"engine_heat_sink")) e->behavior=2;
         else if (!strcmp(behavior,"armor_plating")) e->behavior=3;
-        else return btp_json_error(j,n,"supported equipment: heat_sink, jump_jet, engine_heat_sink, armor_plating");
+        else if (!strcmp(behavior,"double_heat_sink")) e->behavior=4;
+        else return btp_json_error(j,n,"supported equipment: heat_sink, jump_jet, engine_heat_sink, armor_plating, double_heat_sink");
     }
     a=array(j,1,"mechs");if (!a) return 0;
     for (unsigned n=j->nodes[a].first;n;n=j->nodes[n].next) {
@@ -198,6 +206,7 @@ static int parse(BtpJson *j,BtpDefinitions *d,int allow_empty)
                 if (part!=4) return btp_json_error(j,item,"engine heat sinks require center_torso");
                 v->sinks+=quantity;
             } else if (d->equipment[index].behavior==3) v->armor[part]+=quantity;
+            else if (d->equipment[index].behavior==4) v->double_sinks[part]+=quantity;
             else {
                 if (part==0 || part==3 || part==5) return btp_json_error(j,item,"jump jets require a torso or leg location");
                 jets+=quantity;
@@ -214,8 +223,8 @@ static int parse(BtpJson *j,BtpDefinitions *d,int allow_empty)
         unsigned used[8]={0},sinks=v->sinks;
         for (unsigned i=0;i<v->count;++i) ++used[v->mounts[i].location];
         for (unsigned i=0;i<8;++i) {
-            sinks+=v->external_sinks[i];
-            if (used[i]+v->external_sinks[i]>slots[i]) return btp_json_error(j,n,"loadout/heat sinks exceed body location capacity");
+            sinks+=v->external_sinks[i]+2*v->double_sinks[i];
+            if (used[i]+v->external_sinks[i]+v->double_sinks[i]>slots[i]) return btp_json_error(j,n,"loadout/heat sinks exceed body location capacity");
             if (v->armor[i]>2*v->structure[i]+(i==3 ? 3u : 0u)) return btp_json_error(j,n,"armor exceeds structure capacity");
         }
         if (sinks>30 || v->armor[1]+v->armor[8]>2*v->structure[1] || v->armor[4]+v->armor[9]>2*v->structure[4] ||
@@ -259,7 +268,7 @@ int btp_definitions_compile(BtpDefinitions *d,BtpRoster *r,char error[256])
         if (m->vehicle) {
             for (unsigned k=0;k<m->count;++k) {
                 const BtpMountDefinition *mount=&m->mounts[k];const BtpAuthoredWeapon *w=&d->weapons[mount->weapon];
-                b[51+k]=(uint8_t)(w->behavior+16u);b[39+k]=(uint8_t)(mount->ammo ? mount->ammo : 255);
+                b[51+k]=(uint8_t)(btp_weapon_family(w->behavior)+16u);b[39+k]=(uint8_t)(mount->ammo ? mount->ammo : 255);
                 for (unsigned a=0;a<d->ammo_count;++a) if (!strcmp(d->ammo[a].id,w->ammunition)) v->ammo_cost[k]=(uint8_t)d->ammo[a].price;
                 d->mount_weapon[i][k]=(uint16_t)mount->weapon;d->mount_location[i][k]=(uint8_t)mount->location;
             }
@@ -267,11 +276,12 @@ int btp_definitions_compile(BtpDefinitions *d,BtpRoster *r,char error[256])
             unsigned loc=0;while (starts[loc]!=at) ++loc;unsigned used=0;
             for (unsigned k=0;k<m->count;++k) if (m->mounts[k].location==loc) {
                 const BtpMountDefinition *mount=&m->mounts[k];const BtpAuthoredWeapon *w=&d->weapons[mount->weapon];
-                b[at+used++]=(uint8_t)(w->behavior+16u);b[39+bin]=(uint8_t)(mount->ammo ? mount->ammo : 255);
+                b[at+used++]=(uint8_t)(btp_weapon_family(w->behavior)+16u);b[39+bin]=(uint8_t)(mount->ammo ? mount->ammo : 255);
                 for (unsigned a=0;a<d->ammo_count;++a) if (!strcmp(d->ammo[a].id,w->ammunition)) v->ammo_cost[bin]=(uint8_t)d->ammo[a].price;
                 d->mount_location[i][bin]=(uint8_t)loc;d->mount_weapon[i][bin++]=(uint16_t)mount->weapon;
             }
             for (unsigned k=0;k<m->external_sinks[loc];++k) b[at+used++]=34;
+            for (unsigned k=0;k<m->double_sinks[loc];++k) b[at+used++]=35;
             at+=slots[loc];
         }
         memcpy(b+86,b+17,21);memcpy(b+107,b+39,10);

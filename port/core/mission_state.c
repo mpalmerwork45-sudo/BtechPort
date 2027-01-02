@@ -51,6 +51,7 @@ int btp_mission_check(const BtpState *s,const BtpResources *r,const BtpEventNode
         case BTP_CONDITION_CHANGED:v=s->living.changed[c->argument];break;
         case BTP_CONDITION_ENABLED:v=s->living.active[c->argument];break;
         case BTP_CONDITION_STOP:v=s->living.stop[c->argument];break;
+        case BTP_CONDITION_GROUP_KILLS:v=s->fleet.kills[c->argument];break;
         case BTP_CONDITION_STOCK:v=s->living.stock[c->argument];break;
         case BTP_CONDITION_CREDITS:v=s->credits;break;
         case BTP_CONDITION_PARTY_SKILL:v=btp_party_skill(s,c->argument);break;

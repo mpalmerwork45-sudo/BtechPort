@@ -1,7 +1,15 @@
 #include "core/authored_services.h"
 #include "core/party.h"
+#include "core/contracts.h"
 #include "core/roster_game.h"
 #include <string.h>
+
+void btp_restore_chassis(uint8_t m[125])
+{
+    memcpy(m+17,m+86,19);m[36]=m[105];m[37]=m[106];
+    for (unsigned k=51;k<86;++k) m[k]&=127u;
+    m[117]=m[118]=m[119]=0;
+}
 
 unsigned btp_authored_service(BtpState *s,const BtpResources *r,const BtpEventNode *e)
 {
@@ -29,12 +37,10 @@ unsigned btp_authored_service(BtpState *s,const BtpResources *r,const BtpEventNo
         }
     } else for (unsigned i=0;i<4;++i) {
         uint8_t *m=mechs[i];
-        if ((e->argument && e->argument!=i+1u) || !btp_broker_owned(s,i) || m[0]==255) continue;
+        if ((e->argument && e->argument!=i+1u) || btp_service_bay(s,i) || !btp_broker_owned(s,i) || m[0]==255) continue;
         ++eligible;uint8_t before[125];memcpy(before,m,125);
         if (e->op==BTP_EVENT_REPAIR) {
-            memcpy(m+17,m+86,19);m[36]=m[105];m[37]=m[106];
-            for (unsigned k=51;k<86;++k) m[k]&=127u;
-            m[117]=m[118]=m[119]=0;
+            btp_restore_chassis(m);
         } else for (unsigned k=0;k<10;++k) if (m[39+k]!=255) m[39+k]=m[107+k];
         changed+=memcmp(before,m,125)!=0;
     }

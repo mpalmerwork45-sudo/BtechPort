@@ -53,7 +53,7 @@ class WorldEditor:
         self.display_choice.bind('<<ComboboxSelected>>',lambda _:self.draw())
         self.preview_button=ttk.Button(controls,text='Runtime preview',command=lambda:self.guard(self.preview))
         self.preview_button.pack(side='left',padx=(0,8))
-        ttk.Button(controls,text='Rename',command=lambda:self.guard(self.rename_world)).pack(side='left',padx=(0,8))
+        ttk.Button(controls,text='Planet settings',command=lambda:self.guard(self.rename_world)).pack(side='left',padx=(0,8))
         ttk.Button(controls,text='Generate...',command=lambda:self.guard(self.generate)).pack(side='left',padx=(0,8))
         self.tool=tk.StringVar(value='Jigsaw')
         ttk.Button(controls,text='Patterns...',command=lambda:self.guard(self.patterns)).pack(side='left',padx=4)
@@ -347,10 +347,15 @@ class WorldEditor:
     def rename_world(self):
         world=self.current_world()
         if not world:raise EditorError('Create a world first.')
-        identity=world['id'];f=Form(self,'Planet name');f.field('name',world['name'])
+        identity=world['id'];f=Form(self,'Planet settings');f.field('name',world['name'])
+        if self.adventure.get('schema_version',1)>=6:
+            f.field('wading',str(world.get('wading_tiles',0)),[str(i) for i in range(9)],
+                    label='Wading distance from shore in tiles (0 = unlimited)')
         def apply(v):
             if not v['name'] or len(v['name'])>63:raise EditorError('Use a planet name of 1-63 characters.')
-            a=copy.deepcopy(self.document.adventure);get_world(a,identity)['name']=v['name'];self.owner.commit(a)
+            a=copy.deepcopy(self.document.adventure);edited=get_world(a,identity);edited['name']=v['name']
+            if 'wading' in v:edited['wading_tiles']=int(v['wading'])
+            self.owner.commit(a)
         f.submit(apply)
     def generate(self):
         from event_workbench import editor_data

@@ -270,6 +270,14 @@ BtpProject *btp_project_load(const char *root,BtpRoster *roster,BtpPortraits *po
         if (!btp_chi_presentation_load(root,relative,p,art,&digest,error)) goto done;
     }
     unsigned gameplay=btp_json_optional(&j,1,"gameplay");
+    if (p->adventure.version<6) {
+        for (unsigned i=0;i<p->definitions.weapon_count;++i) if (p->definitions.weapons[i].behavior>=BTP_GAUSS) {
+            fail(error,"content.json","advanced weapons require adventure v6");goto done;
+        }
+        for (unsigned i=0;i<p->definitions.equipment_count;++i) if (p->definitions.equipment[i].behavior==4) {
+            fail(error,"content.json","double heat sinks require adventure v6");goto done;
+        }
+    }
     if (!btp_json_done(&j,1) || !btp_definitions_compile(&p->definitions,r,error->text) || !btp_chi_bridge_resolve(p,error)) goto done;
     if (!btp_chi_services_stock(p->chi_services,r,error)) goto done;
     if (!btp_chi_missions_resolve(p->chi_missions,p->chi_resources,r,error)) goto done;

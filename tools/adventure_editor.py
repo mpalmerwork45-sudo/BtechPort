@@ -1056,7 +1056,7 @@ class AdventureEditor:
         living=self.adventure.get('schema_version',1)>=4
         if not living:available=[op for op in available if op not in ('wait','travel','terrain','actor',*progress.OPS)]
         if self.adventure.get('schema_version',1)<6:
-            available=[op for op in available if op not in ('hangar','loan_strain')]
+            available=[op for op in available if op not in ('hangar','loan_strain','owned_service')]
         field("id",e["id"]);op=field("op",e["op"],available)
         def change(_):self.render_event_form(event_template(self.document,self.event_vars["op"].get(),self.event_id))
         op.bind("<<ComboboxSelected>>",lambda event:self.guard(lambda:change(event)))
@@ -1082,6 +1082,9 @@ class AdventureEditor:
             if key in e and not (picture and key=="cancel"):field(key,e[key],events)
         for key,collection in [("flag","flags"),("person","people"),("map","maps"),("shop","shops"),("encounter","encounters"),("variable","variables"),("objective","objectives"),("group","combat_groups"),("actor","world_actors"),("change","terrain_changes"),("link","travel_links"),("contract","contracts"),("unit","tactical_units")]:
             if key in e:field(key,e[key],[v if isinstance(v,str) else v["id"] for v in self.adventure.get(collection,[])])
+        if e["op"]=="owned_service":
+            field("bay",e["bay"],["most_valuable","bay_1","bay_2","bay_3","bay_4"])
+            field("rounds",e["rounds"])
         if e["op"]=="loan_strain":field("points",e["points"])
         if e["op"]=="contract":field("action",e["action"],progress.CONTRACT_ACTIONS)
         if e["op"]=="tactical_unit":field("action",e["action"],progress.UNIT_ACTIONS)
@@ -1104,8 +1107,8 @@ class AdventureEditor:
             for i in range(8):
                 condition=e['conditions'][i] if i<len(e['conditions']) else dict(kind='flag',id='',compare='eq',value=1)
                 prefix=f'condition_{i+1}_'
-                kind=field(prefix+'kind',condition['kind'],['flag','variable','objective','region','group_alive','group_destroyed','group_deployed','group_arrived','combat_round','party_skill','has_kit','credits']+(['minutes','changed','enabled','stop','stock',*progress.CONDITIONS] if living else []))
-                refs={'changed':'terrain_changes','enabled':'world_actors','stop':'world_actors','stock':'combat_groups','flag':'flags','variable':'variables','objective':'objectives','region':'regions',**{k:'combat_groups' for k in ('group_alive','group_destroyed','group_deployed','group_arrived')},**progress.CONDITION_IDS}
+                kind=field(prefix+'kind',condition['kind'],['flag','variable','objective','region','group_alive','group_destroyed','group_deployed','group_arrived','combat_round','party_skill','has_kit','credits']+(['minutes','changed','enabled','stop','stock',*progress.CONDITIONS] if living else [])+(['group_kills'] if self.adventure.get('schema_version',1)>=6 else []))
+                refs={'changed':'terrain_changes','enabled':'world_actors','stop':'world_actors','stock':'combat_groups','group_kills':'combat_groups','flag':'flags','variable':'variables','objective':'objectives','region':'regions',**{k:'combat_groups' for k in ('group_alive','group_destroyed','group_deployed','group_arrived')},**progress.CONDITION_IDS}
                 named_states={'objective':('inactive','active','complete','failed'),
                               'contract':progress.CONTRACT_STATES,'unit_state':progress.UNIT_STATES}
                 def choices(k):
@@ -1154,7 +1157,7 @@ class AdventureEditor:
             except ValueError:raise FieldError(key.replace('_',' ').capitalize()+' must be a whole number.',key)
         if e['op']=='recruit' and values.get('cost','').strip():e['cost']=values['cost']
         elif e['op']=='recruit':e.pop('cost',None)
-        for key in ("value","minutes","credits","cost","once","radius","story_index","program","film","amount","points"):
+        for key in ("value","minutes","credits","cost","once","radius","story_index","program","film","amount","points","rounds"):
             if key in e:e[key]=integer(key)
         if e['op'] in ('repair','rearm','heal'):
             if values['slot']=='All':e.pop('slot',None)

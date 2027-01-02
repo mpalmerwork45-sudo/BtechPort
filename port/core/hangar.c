@@ -78,7 +78,7 @@ static void restore_crew(BtpState *s,const uint8_t previous[2],unsigned bay)
 int btp_hangar_exchange(BtpState *s,const BtpResources *r,unsigned bay,unsigned rack)
 {
     if (!s->event.extended || s->battle_mission.active || bay>=4 || rack>=BTP_STORAGE_RACKS ||
-        btp_loaned_bay(s,bay)) return 0;
+        btp_loaned_bay(s,bay) || btp_service_bay(s,bay)) return 0;
     const BtpStoredMech *old=&s->fleet.storage[rack];
     BtpStoredMech stored={0};
     depot(s,btp_adventure(r),&stored);
@@ -119,6 +119,7 @@ int btp_hangar_exchange(BtpState *s,const BtpResources *r,unsigned bay,unsigned 
 const char *btp_hangar_hint(const BtpState *s,const BtpResources *r)
 {
     unsigned bay=s->event.page ? s->event.page-1u : s->event.selected;
+    if (btp_service_bay(s,bay)) return "Machine in field service";
     if (btp_loaned_bay(s,bay)) return "Return loan to issuer";
     if (!s->event.page) return "Store or retrieve a mech";
     const BtpStoredMech *rack=&s->fleet.storage[s->event.selected];

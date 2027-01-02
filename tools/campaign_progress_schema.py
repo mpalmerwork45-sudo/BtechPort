@@ -97,6 +97,9 @@ PANELS = ("left_arm", "left_torso", "left_leg", "head", "center_torso", "right_a
 
 def extend_fleet(schema):
     p = schema["properties"]
+    for world in (p["worlds"]["items"], p["world"]):
+        world["properties"]["wading_tiles"] = integer(0, 8)
+    p["combat_groups"]["items"]["properties"]["units"]["items"]["properties"]["spotter"] = ID
     contract = p["contracts"]["items"]
     contract["properties"].update(
         issue_damage=obj(dict(panel=enum(*PANELS), points=integer(1, 255)), ["panel", "points"]),
@@ -104,6 +107,12 @@ def extend_fleet(schema):
     for field in ("issue_damage", "price_per_point"):
         contract["allOf"].append({"if": {"required": [field]}, "then": {"required": ["mech"]}})
     events = p["events"]["items"]["oneOf"]
-    for op, extra in (("hangar", {}), ("loan_strain", dict(contract=ID, points=integer(1, 255), failure=ID))):
+    check = next(e for e in events if e["properties"]["op"].get("const") == "check")
+    fields = dict(kind={"const": "group_kills"}, id=ID, compare=enum("eq", "ne", "lt", "le", "gt", "ge"),
+                  value=integer(0, 65535))
+    check["properties"]["conditions"]["items"]["oneOf"].append(obj(fields, fields))
+    for op, extra in (("owned_service", dict(bay=enum("most_valuable","bay_1","bay_2","bay_3","bay_4"),
+                          at=array(integer(0,127),2,2),cost=integer(0,AMOUNT),
+                          rounds=integer(1,255),failure=ID,unchanged=ID)), ("hangar", {}), ("loan_strain", dict(contract=ID, points=integer(1, 255), failure=ID))):
         fields = dict(id=ID, op={"const": op}, next=ID, **extra)
         events.append(obj(fields, fields))

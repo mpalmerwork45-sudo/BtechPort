@@ -232,7 +232,10 @@
               "lrm20",
               "srm2",
               "srm4",
-              "srm6"
+              "srm6",
+              "gauss_rifle",
+              "er_ppc",
+              "medium_pulse_laser"
             ]
           },
           "ammunition": {
@@ -861,7 +864,10 @@
           "behavior": {
             "enum": [
               "heat_sink",
-              "jump_jet"
+              "jump_jet",
+              "engine_heat_sink",
+              "armor_plating",
+              "double_heat_sink"
             ]
           }
         },

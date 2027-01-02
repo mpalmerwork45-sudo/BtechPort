@@ -8,6 +8,7 @@ void btp_progress_initialize(BtpState *state,const BtpAdventure *adventure);
 int btp_progress_valid(const BtpState *state,const BtpResources *resources);
 unsigned btp_contract_command(BtpState *state,const BtpResources *resources,const BtpEventNode *event);
 int btp_loan_strain(BtpState *state,const BtpAdventure *adventure,unsigned contract,unsigned points);
+int btp_service_bay(const BtpState *state,unsigned bay);
 int btp_hangar_valid(const BtpState *state,const BtpResources *resources);
 int btp_hangar_exchange(BtpState *state,const BtpResources *resources,unsigned bay,unsigned rack);
 const char *btp_hangar_hint(const BtpState *state,const BtpResources *resources);

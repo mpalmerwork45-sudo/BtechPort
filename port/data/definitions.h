@@ -18,7 +18,7 @@ typedef struct { char id[64],name[BTP_CONTENT_NAME],label[12];unsigned behavior;
 typedef struct {
     char id[64],name[BTP_CONTENT_NAME],label[16];
     unsigned mass,walk,jump,sinks,presentation,price,count,vehicle;
-    unsigned armor[11],structure[8],actuators[2],external_sinks[8];
+    unsigned armor[11],structure[8],actuators[2],external_sinks[8],double_sinks[8];
     BtpMountDefinition mounts[10];
 } BtpMechDefinition;
 typedef struct BtpDefinitions {
@@ -42,6 +42,8 @@ int btp_definitions_load(const char *path,BtpDefinitions *out,char error[256]);
 int btp_definitions_load_chi(const char *path,BtpDefinitions *out,char error[256]);
 int btp_definitions_compile(BtpDefinitions *definitions,BtpRoster *roster,char error[256]);
 const BtpAuthoredWeapon *btp_authored_weapon(const BtpDefinitions *definitions,const uint8_t record[125],unsigned mount);
+enum { BTP_GAUSS=17, BTP_ER_PPC, BTP_MEDIUM_PULSE, BTP_WEAPON_BEHAVIORS };
+unsigned btp_weapon_family(unsigned behavior);
 const char *btp_behavior_name(unsigned behavior);
 const char *btp_body_name(unsigned location);
 /* Exclusive creation: export never overwrites an author's existing file. */

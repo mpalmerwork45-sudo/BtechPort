@@ -190,6 +190,7 @@ static void run(BtpState *s,const BtpResources *r)
             break;
         case BTP_EVENT_CONTRACT:target=e->next[btp_contract_command(s,r,e)];break;
         case BTP_EVENT_PAY_DEBT:target=e->next[btp_pay_debt(s,e->value)];break;
+        case BTP_EVENT_OWNED_SERVICE:target=e->next[btp_battle_service(s,r,e)];break;
         case BTP_EVENT_TACTICAL_UNIT:target=e->next[btp_battle_unit_command(s,r,e)];break;
         case BTP_EVENT_OBJECTIVE:if (!btp_mission_objective(s,a,e)) target=e->next[1];break;
         case BTP_EVENT_VARIABLE:
@@ -379,7 +380,12 @@ void btp_events_tick(BtpState *s,const BtpResources *r,BtpAction action)
                 unsigned contact=btp_living_contact(&probe,r,x,y);
                 if (contact<BTP_EVENT_NODES) { advance(s,contact);run(s,r);break; }
             }
-            if (!btp_party_can_stand(s,r,wx,wy)) { s->blocked=BTP_WALL;break; }
+            BtpBlock blocked=btp_party_block(s,r,wx,wy);
+            if (blocked) {
+                s->blocked=(uint8_t)blocked;
+                if (blocked==BTP_WATER) { btp_menu_open(s);s->campaign.ui=BTP_MENU_MESSAGE;s->menu.notice=5; }
+                break;
+            }
             uint16_t ox=s->campaign.world_x,oy=s->campaign.world_y;
             position(s,m,map,(unsigned)x,(unsigned)y);s->blocked=BTP_CLEAR;
             btp_party_follow(s,r,ox,oy);btp_world_reveal(s);

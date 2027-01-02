@@ -57,12 +57,15 @@ def edit(editor,collection,new=False,identity=None):
             if a.get('schema_version',1)>=4:
                 from campaign_progress_editor import unit_fields
                 unit_fields(child,unit,a.get('tactical_units',[]))
+            if a.get('schema_version',1)>=6:
+                child.field('spotter',unit.get('spotter',''),['']+[v['id'] for v in a.get('tactical_units',[])],label='Observer for a fixed firing lane')
             child.field('waypoints','; '.join(f'{x},{y}' for x,y in unit.get('waypoints',[])),label='Route: x,y; x,y (up to 16 waypoints)')
             def apply_actor(v):
                 try:points=[[int(n.strip()) for n in p.split(',')] for p in v['waypoints'].split(';') if p.strip()]
                 except ValueError:raise EditorError('Waypoints use whole-number pairs, for example 20,24; 20,36.')
                 if len(points)>16 or any(len(p)!=2 or any(n<0 or n>127 for n in p) for p in points):raise EditorError('Use up to 16 x,y pairs, each coordinate 0..127.')
                 result=dict(kind=v['kind'],definition=v['definition'],at=[int(v['x']),int(v['y'])])
+                if v.get('spotter'):result['spotter']=v['spotter']
                 if points:result.update(waypoints=points,movement=v['movement'])
                 elif 'movement' in unit:result['movement']=v['movement']
                 if v.get('unit'):result['unit']=v['unit']

@@ -33,6 +33,11 @@ int btp_loaned_bay(const BtpState *s,unsigned bay)
     return 0;
 }
 
+int btp_service_bay(const BtpState *s,unsigned bay)
+{
+    return s->event.extended && bay<4 && s->fleet.service_bay==bay+1;
+}
+
 static const uint8_t *mech(const BtpState *s,unsigned bay)
 {
     return bay ? s->party.mechs[bay-1] : s->campaign.mech;
@@ -287,9 +292,39 @@ int btp_progress_valid(const BtpState *s,const BtpResources *r)
     }
     for (unsigned bay=0;bay<4;++bay) if (!(occupied&(1u<<bay)))
         for (unsigned i=0;i<BTP_TACTICAL_HULL_BYTES;++i) if (s->fleet.issue[bay][i]) return 0;
+    for (unsigned i=0;i<BTP_COMBAT_GROUPS;++i) {
+        const BtpCombatGroup *g=&a->groups[i];
+        if (i>=a->group_count || !g->finite || !g->actors[0].named) {
+            if (s->fleet.kills[i]) return 0;
+            continue;
+        }
+        unsigned issued=g->stock-s->living.stock[i],current=0;
+        for (unsigned j=0;j<g->count;++j) {
+            unsigned status=p->units[g->actors[j].named-1];
+            if ((status==BTP_UNIT_READY)!=(!issued)) return 0;
+            current+=status==BTP_UNIT_DESTROYED;
+        }
+        if (s->fleet.kills[i]!=(issued ? issued-g->count+current : 0)) return 0;
+    }
+    if (s->fleet.service_bay) {
+        unsigned bay=s->fleet.service_bay-1u,order=s->fleet.service_order-1u;
+        if (bay>=4 || order>=a->node_count || a->nodes[order].op!=BTP_EVENT_OWNED_SERVICE ||
+            !s->fleet.service_battle || s->fleet.service_battle>a->battle_count || !s->fleet.service_left ||
+            s->fleet.service_left>a->nodes[order].count || !s->fleet.service_hull ||
+            s->fleet.service_hull>r->roster.count || btp_loaned_bay(s,bay) ||
+            btp_roster_definition(&r->roster,mech(s,bay))!=&r->roster.mechs[s->fleet.service_hull-1]) return 0;
+    } else if (s->fleet.service_order || s->fleet.service_hull || s->fleet.service_battle || s->fleet.service_left) return 0;
     if (!btp_hangar_valid(s,r)) return 0;
     if (p->debt>btp_progress_value(s,r,BTP_CONDITION_DEDUCTIONS,0)) return 0;
     for (unsigned i=0;i<BTP_TACTICAL_UNITS;++i) {
+        const uint8_t *fix=s->fleet.aim[i];
+        if (fix[0]) {
+            const BtpTacticalUnit *u=&a->tactical[i];
+            if (fix[0]!=1 || i>=a->tactical_count || u->group>=a->group_count) return 0;
+            const BtpCombatGroup *g=&a->groups[u->group];
+            const BtpScene *m=&a->maps[a->battles[g->battle].map];
+            if (!g->actors[u->member].spotter || fix[1]>=2u*m->visual.width || fix[2]>=2u*m->visual.height) return 0;
+        } else if (fix[1] || fix[2]) return 0;
         if (!condition_valid(s,r,i)) return 0;
         if (i>=a->tactical_count) {
             if (p->units[i] || p->repair[i]) return 0;

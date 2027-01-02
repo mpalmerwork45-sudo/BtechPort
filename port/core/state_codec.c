@@ -267,6 +267,10 @@ static void encode_fleet(const BtpFleetState *fleet,uint8_t *p)
         put16(p,item->map);put16(p+2,item->x);put16(p+4,item->y);
         memcpy(p+6,item->record,sizeof item->record);
     }
+    for (unsigned i=0;i<BTP_COMBAT_GROUPS;++i,p+=2) put16(p,fleet->kills[i]);
+    memcpy(p,fleet->aim,sizeof fleet->aim);p+=sizeof fleet->aim;
+    put16(p,fleet->service_order);put16(p+2,fleet->service_hull);
+    p[4]=fleet->service_bay;p[5]=fleet->service_battle;p[6]=fleet->service_left;
 }
 static void decode_fleet(BtpFleetState *fleet,const uint8_t *p)
 {
@@ -277,6 +281,10 @@ static void decode_fleet(BtpFleetState *fleet,const uint8_t *p)
         item->map=get16(p);item->x=get16(p+2);item->y=get16(p+4);
         memcpy(item->record,p+6,sizeof item->record);
     }
+    for (unsigned i=0;i<BTP_COMBAT_GROUPS;++i,p+=2) fleet->kills[i]=(uint16_t)get16(p);
+    memcpy(fleet->aim,p,sizeof fleet->aim);p+=sizeof fleet->aim;
+    fleet->service_order=(uint16_t)get16(p);fleet->service_hull=(uint16_t)get16(p+2);
+    fleet->service_bay=p[4];fleet->service_battle=p[5];fleet->service_left=p[6];
 }
 
 size_t btp_state_encode_payload(const BtpState *s,uint8_t b[BTP_MAX_STATE_BYTES])

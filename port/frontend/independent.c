@@ -1,4 +1,5 @@
 #include "core/living_world.h"
+#include "core/battle_mission.h"
 #include "frontend/independent.h"
 #include "frontend/art.h"
 #include "data/project.h"
@@ -141,9 +142,25 @@ static void map(Canvas *c,const BtpResources *r,const BtpState *s)
     }
     if (s->combat.phase) {
         const BtpCombatState *combat=&s->combat;
+        if (s->event.extended && s->battle_mission.active) {
+            BtpMap rules;btp_combat_map(r,s,&rules);
+            for (unsigned i=combat->friends;i<combat->count;++i) {
+                BtpShotLane lane;
+                if (!btp_battle_lane(s,btp_adventure(r),&rules,i,&lane)) continue;
+                for (unsigned k=1;k<lane.count;++k) {
+                    int x=lane.x[k]*8-cx,y=lane.y[k]*8-cy;
+                    if (x>=1 && x<223 && y>=12 && y<150) box(c,x-1,y,3,1,12);
+                }
+            }
+        }
         for (unsigned i=0;i<combat->count;++i) {
             const BtpCombatUnit *u=&combat->unit[i];const BtpCombatEffect *pending=btp_effects_pending_death(s,i);
             unsigned id=btp_combat_id(combat,i);
+            if (btp_service_bay(s,id)) {
+                int x=(int)u->x*8-cx,y=(int)u->y*8-cy;
+                if (x>=12 && x<198 && y>=12 && y<143) text(c,x-12,y,"SHOP",14);
+                continue;
+            }
             if (s->progress.enabled && s->battle_mission.active && !pending && id>=12 && id<24 &&
                 (s->battle_mission.units[id-12]==BTP_MEMBER_EMPTY ||
                  s->battle_mission.units[id-12]==BTP_MEMBER_DISABLED)) continue;
@@ -252,7 +269,9 @@ static void actions(Canvas *c,const BtpResources *r,const BtpState *s)
         }
         selection(c,i,v->selected,top+(int)i*12,label);
     }
-    if (v->ui==BTP_MENU_MESSAGE) text(c,100,160,"Action completed. SPACE returns.",7);
+    if (v->ui==BTP_MENU_MESSAGE && s->menu.notice==5) {
+        text(c,100,144,"The water is too deep",15);text(c,100,156,"that way.",15);
+    } else if (v->ui==BTP_MENU_MESSAGE) text(c,100,160,"Action completed. SPACE returns.",7);
 }
 static void combat(Canvas *c,const BtpResources *r,const BtpState *s)
 {

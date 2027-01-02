@@ -7,13 +7,14 @@ from world_editing import identity
 
 LOCATIONS=('left_arm','left_torso','left_leg','head','center_torso','right_arm','right_torso','right_leg')
 VEHICLE_LOCATIONS=('front','left','right','rear','turret')
-WEAPONS=('small_laser','medium_laser','large_laser','ppc','ac2','ac5','ac10','ac20','machine_gun','flamer','lrm5','lrm10','lrm15','lrm20','srm2','srm4','srm6')
+WEAPONS=('small_laser','medium_laser','large_laser','ppc','ac2','ac5','ac10','ac20','machine_gun','flamer','lrm5','lrm10','lrm15','lrm20','srm2','srm4','srm6','gauss_rifle','er_ppc','medium_pulse_laser')
 # Construction presets use standard damage/heat. Range thresholds follow the
 # existing CHI adapter; new definitions remain editable and independently named.
 PRESETS=((3,1,1,3,6,9),(5,1,3,9,18,27),(8,1,8,15,30,45),(10,1,10,18,36,54),
          (2,1,1,24,48,72),(5,1,1,18,36,54),(10,1,3,15,30,45),(20,1,7,9,18,27),
          (2,1,0,3,6,9),(2,1,3,3,6,9),(1,5,2,21,42,63),(1,10,4,21,42,63),
-         (1,15,5,21,42,63),(1,20,6,21,42,63),(2,2,2,9,18,27),(2,4,3,9,18,27),(2,6,4,9,18,27))
+         (1,15,5,21,42,63),(1,20,6,21,42,63),(2,2,2,9,18,27),(2,4,3,9,18,27),(2,6,4,9,18,27),
+         (15,1,1,21,45,66),(10,1,15,21,42,69),(6,1,4,6,12,18))
 
 
 def add_ammo(content, price=3):
@@ -21,8 +22,11 @@ def add_ammo(content, price=3):
     content['ammunition'].append(value);return value['id']
 
 
+EQUIPMENT = ('heat_sink', 'jump_jet', 'engine_heat_sink', 'armor_plating', 'double_heat_sink')
+
+
 def add_equipment(content,behavior='heat_sink',name='Heat sink'):
-    if behavior not in ('heat_sink','jump_jet','engine_heat_sink','armor_plating'):raise EditorError('Choose a supported equipment behavior.')
+    if behavior not in EQUIPMENT:raise EditorError('Choose a supported equipment behavior.')
     library=content.setdefault('equipment',[])
     if len(library)>=256:raise EditorError('The equipment library is full (256 definitions).')
     item=dict(id=identity(content['package_id'],library,'equipment'),name=name,label=name[:11],behavior=behavior)
@@ -31,7 +35,7 @@ def add_equipment(content,behavior='heat_sink',name='Heat sink'):
 
 def add_weapon(content, behavior='medium_laser', name=None):
     i=WEAPONS.index(behavior);damage,count,heat,near,medium,far=PRESETS[i]
-    ammo=add_ammo(content) if 4<=i<=8 or i>=10 else 'none'
+    ammo=add_ammo(content) if 4<=i<=8 or 10<=i<=17 else 'none'
     name=name or behavior.replace('_',' ').title()
     value=dict(id=identity(content['package_id'],content['weapons'],'weapon'),name=name,label=name[:11],behavior=behavior,
                ammunition=ammo,damage=damage,projectiles=count,heat=heat,ranges=dict(short=near,medium=medium,long=far))

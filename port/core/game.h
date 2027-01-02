@@ -174,6 +174,10 @@ typedef struct { uint16_t map,x,y;uint8_t record[125]; } BtpStoredMech;
 typedef struct {
     uint8_t issue[4][BTP_TACTICAL_HULL_BYTES];
     BtpStoredMech storage[BTP_STORAGE_RACKS];
+    uint16_t service_order,service_hull; /* One-based authoring IDs. */
+    uint8_t service_bay,service_battle,service_left;
+    uint8_t aim[BTP_TACTICAL_UNITS][3]; /* Last fix: valid, half-tile x, y. */
+    uint16_t kills[BTP_COMBAT_GROUPS]; /* Issued generation is derived from stock spent. */
 } BtpFleetState;
 enum { BTP_BRIDGE_DEPTH=4, BTP_BRIDGE_BYTES=8192 };
 typedef struct {
@@ -276,7 +280,7 @@ enum { BTP_STATE_BYTES=20480, BTP_LARGE_WORLD_SAVE_VERSION=54,
         (BTP_TACTICAL_UNITS-BTP_V5_TACTICAL_UNITS)*(2+sizeof(BtpTacticalCondition))+
         (BTP_COMBAT_GROUPS-BTP_V5_COMBAT_GROUPS)/8+
         (BTP_COMBAT_HOOKS-BTP_V5_COMBAT_HOOKS)/8+BTP_COMBAT_HOOKS-BTP_V5_COMBAT_HOOKS,
-    BTP_FLEET_BYTES=4*BTP_TACTICAL_HULL_BYTES+BTP_STORAGE_RACKS*BTP_STORED_BYTES,
+    BTP_FLEET_BYTES=4*BTP_TACTICAL_HULL_BYTES+BTP_STORAGE_RACKS*BTP_STORED_BYTES+2*BTP_COMBAT_GROUPS+3*BTP_TACTICAL_UNITS+7,
     BTP_EXTENDED_STATE_BYTES=BTP_PROGRESS_STATE_BYTES+BTP_EXTENDED_CAPACITY_BYTES+BTP_FLEET_BYTES,
     BTP_MAX_STATE_BYTES=BTP_EXTENDED_STATE_BYTES };
 

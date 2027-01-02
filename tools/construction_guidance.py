@@ -10,6 +10,7 @@ def report(content,unit):
     for item in unit.get('equipment',[]):
         kind=equipment[item['definition']]['behavior'];n=item['quantity'];p=item['location']
         if kind=='heat_sink':used[p]+=n;cooling+=n
+        elif kind=='double_heat_sink':used[p]+=n;cooling+=2*n
         elif kind=='engine_heat_sink':cooling+=n
         elif kind=='armor_plating':armor[p]+=n
         elif kind=='jump_jet':jump+=n

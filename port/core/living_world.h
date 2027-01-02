@@ -3,7 +3,10 @@
 #include "core/events.h"
 int btp_area_contains(const BtpAdventure *a,const BtpArea *area,const BtpScene *m,unsigned x,unsigned y);
 const BtpSceneTile *btp_living_tile(const BtpAdventure *a,const BtpState *s,const BtpScene *m,int x,int y);
+int btp_living_deep(const BtpAdventure *adventure,const BtpState *state,const BtpScene *scene,int x,int y);
 void btp_living_rules(const BtpAdventure *a,const BtpState *s,const BtpScene *m,BtpMap *out);
+BtpBlock btp_living_ground(const BtpAdventure *adventure,const BtpState *state,const BtpScene *scene,
+    int x,int y,unsigned drive);
 int btp_living_stand(const BtpAdventure *a,const BtpState *s,const BtpScene *m,int x,int y,unsigned drive);
 int btp_living_edit(BtpState *s,const BtpResources *r,const BtpEventNode *e);
 int btp_living_advance(BtpState *s,const BtpResources *r,unsigned minutes);

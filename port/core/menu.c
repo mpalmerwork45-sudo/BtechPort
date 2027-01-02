@@ -371,7 +371,7 @@ void btp_menu_input(BtpState *s,const BtpResources *r,BtpAction a)
         for (unsigned i=0;i<4;++i) if (btp_party_mech(s,i)[0]!=255) {
             ++mechs;
             if (btp_party_mech(s,i)[121]==255) {
-                missing=1;unassigned_loan|=(unsigned)btp_loaned_bay(s,i);
+                missing=1;unassigned_loan|=(unsigned)(btp_loaned_bay(s,i) || btp_service_bay(s,i));
             }
         }
         if (!missing) btp_menu_close(s);
@@ -386,7 +386,7 @@ void btp_menu_input(BtpState *s,const BtpResources *r,BtpAction a)
         btp_party_allocate(s,c->member,item,item<4 && s->party.people[c->member][8] ? 121u : 122u);page(s,BTP_MENU_ALLOCATE,btp_party_ordinal(&s->party,c->member));break;
     case BTP_MENU_SEAT:btp_party_allocate(s,c->member,s->party.giver,item ? 122u : 121u);page(s,BTP_MENU_ALLOCATE,btp_party_ordinal(&s->party,c->member));break;
     case BTP_MENU_ABANDON:
-        if (!item) for (unsigned i=0;i<4;++i) if (btp_party_mech(s,i)[0]!=255 && btp_party_mech(s,i)[121]==255 && !btp_loaned_bay(s,i)) {
+        if (!item) for (unsigned i=0;i<4;++i) if (btp_party_mech(s,i)[0]!=255 && btp_party_mech(s,i)[121]==255 && !btp_loaned_bay(s,i) && !btp_service_bay(s,i)) {
             btp_party_mech(s,i)[0]=255;s->party.mech_types[i]=255;for (unsigned j=0;j<8;++j) if (s->party.people[j][12]==i) s->party.people[j][12]=8;
         }
         btp_menu_close(s);break;

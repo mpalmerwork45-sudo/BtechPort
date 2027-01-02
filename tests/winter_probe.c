@@ -1,6 +1,7 @@
 /* WQ02 is a characterization test. Inject damage and obstructions only in
    copies of the range's own saves. See docs/WQ02_TRIAL.md for desired changes. */
 #include "core/battle_mission.h"
+#include "core/authored_services.h"
 #include "core/combat.h"
 #include "core/combat_ai.h"
 #include "core/contracts.h"
@@ -441,9 +442,24 @@ static void movement(void)
         CHECK((x == 52 && y == 21) == (mode == 3));
     }
 }
+/* The v5 characterization has frozen saves. The v6 exercise enters the
+   same drills by the desk menu and can start on a fresh machine. */
+static void enter_drill(unsigned row)
+{
+    start();
+    s->living.changed[0]=1;
+    while (row--) btp_game_tick(s,r,BTP_DOWN);
+    btp_game_tick(s,r,BTP_ACCEPT);
+    btp_game_tick(s,r,BTP_IDLE);
+    CHECK(s->battle_mission.active && s->battle_mission.in_hook);
+}
+static void range_lane(void)
+{
+    if (a->version>=6) enter_drill(0); else resume("lane");
+}
 static void range(void)
 {
-    resume("lane");
+    range_lane();
     btp_living_rules(a, s, a->maps, &map);
     unsigned total = 0, bins = 0;
     const unsigned mounts[] = {8, 5, 4, 6}, supply[] = {0, 58, 18, 56};
@@ -515,7 +531,7 @@ static void range(void)
         printf("  spent=%u alpha=%u residual=%u expected sinks=%u\n", spent, alpha, actor.heat, heat[model]);
         CHECK(actor.heat == (alpha > heat[model] ? alpha - heat[model] : 0));
         /* Query a plan with dry bins in an actual encounter. */
-        resume("lane");
+        range_lane();
         actor.x = s->combat.unit[model].x;
         actor.y = s->combat.unit[model].y;
         s->combat.unit[model] = actor;
@@ -615,6 +631,8 @@ static void capacity(BtpContent *content, const BtpOriginalContentPaths *paths)
    then while it is suspended with a due but undispatched planet event. */
 static void fleet_exchange(void)
 {
+    unsigned initial_party=a->party_count;
+    BtpContract initial_contract=a->contracts[0];
     a->party_count=8;
     for (unsigned i=4;i<8;++i) { a->party[i]=(uint8_t)i;a->mechs[i]=256; }
     a->contracts[0].issue_panel=1;
@@ -661,7 +679,264 @@ static void fleet_exchange(void)
     save("racks-full");
     CHECK(btp_hangar_exchange(s,r,0,0) && s->fleet.storage[0].map && btp_broker_owned(s,0));
     save("exchange-full");
+    a->party_count=initial_party;
+    a->contracts[0]=initial_contract;
     printf("Eight crew, four bays, eight racks; loan custody, damage and assignment restored.\n");
+}
+
+static void persistent_pair(void)
+{
+    start();
+    s->living.changed[0]=1;
+    unsigned g=group("trial:pair");
+    for (unsigned i=0;i<3;++i) btp_game_tick(s,r,BTP_DOWN);
+    btp_game_tick(s,r,BTP_ACCEPT);btp_game_tick(s,r,BTP_IDLE);
+    CHECK(s->battle_mission.active && s->living.stock[g]==4);
+    save("ready");
+    CHECK(btp_battle_reinforce(s,r,g,0));
+    unsigned first=slot(g,0),second=slot(g,1);
+    BtpCombatUnit *survivor=&s->combat.unit[second];
+    --survivor->record[17];--survivor->record[39];survivor->x=52;
+    unsigned hull=survivor->record[17],ammo=survivor->record[39];
+    s->combat.unit[first].record[0]=255;btp_battle_observe(s,a);btp_battle_observe(s,a);
+    CHECK(s->fleet.kills[g]==1);
+    save("loss");force_withdrawal();save("left");
+    for (unsigned i=0;i<3;++i) btp_game_tick(s,r,BTP_DOWN);
+    btp_game_tick(s,r,BTP_ACCEPT);btp_game_tick(s,r,BTP_IDLE);
+    CHECK(s->living.stock[g]==2 && s->fleet.kills[g]==1 && survivor->x==52 && survivor->y==29);
+    CHECK(survivor->record[17]==hull && survivor->record[39]==ammo);
+    before=*s;
+    CHECK(!btp_battle_reinforce(s,r,g,0) && !memcmp(&before,s,sizeof before));
+    save("survivor");
+    survivor->record[0]=255;btp_battle_observe(s,a);
+    CHECK(s->fleet.kills[g]==2);save("lost-pair");
+    s->battle_mission.stage=1;s->battle_mission.in_hook=1;
+    CHECK(btp_battle_reinforce(s,r,g,0) && s->living.stock[g]==0 && s->fleet.kills[g]==2);
+    CHECK(survivor->x==54 && survivor->record[17]==hull+1 && survivor->record[39]==ammo+1);
+    CHECK(!btp_battle_group_value(s,a,g,BTP_CONDITION_GROUP_DESTROYED));
+    save("second-generation");
+}
+
+static void aimed_lane(void)
+{
+    enter_drill(0);
+    unsigned gun=slot(group("trial:battery"),0);
+    for (unsigned i=0;i<s->combat.friends;++i) {
+        s->combat.unit[i].x=(uint8_t)(i ? 20 : 28);
+        s->combat.unit[i].y=(uint8_t)(28+i*3);
+    }
+    unsigned observer=slot(group("trial:battery"),1);
+    s->combat.unit[observer].x=34;s->combat.unit[observer].y=27;
+    BtpShotLane line;
+    unsigned x=0,y=0;
+    btp_living_rules(a,s,a->maps,&map);
+    CHECK(btp_battle_actor_plan(s,r,&map,gun));
+    CHECK(btp_battle_lane(s,a,&map,gun,&line) && line.count && line.x[line.count-1]==28);
+    CHECK(btp_battle_intercept(s,&line,gun,&x,&y)==0);
+    CHECK(btp_battle_unit_command(s,r,node("trial:blind-eye"))==BTP_TRANSACTION_OK);
+    s->combat.unit[0].x=18;s->combat.unit[0].y=34;
+    CHECK(btp_battle_actor_plan(s,r,&map,gun));
+    CHECK(btp_battle_lane(s,a,&map,gun,&line) && btp_battle_intercept(s,&line,gun,&x,&y)==BTP_COMBAT_UNITS);
+    CHECK(x==28 && y==28);
+    save("empty-lane");
+    s->combat.unit[1].x=40;s->combat.unit[1].y=28;
+    CHECK(btp_battle_intercept(s,&line,gun,&x,&y)==1);
+    s->combat.unit[1].y=31;
+    CHECK(btp_living_advance(s,r,1) && btp_living_advance(s,r,1));
+    btp_living_rules(a,s,a->maps,&map);
+    CHECK(btp_battle_lane(s,a,&map,gun,&line) && line.x[line.count-1]>28);
+    save("blocked-lane");
+    CHECK(btp_living_advance(s,r,1));
+    btp_living_rules(a,s,a->maps,&map);
+    CHECK(btp_battle_lane(s,a,&map,gun,&line) && line.x[line.count-1]==28);
+    printf("Observer, retained aim, empty lane, interception and moving obstruction passed.\n");
+}
+
+/* Replay the ordinary battle-menu inputs until the observer's fixed ground
+   order actually fires. Exercise a pending projectile after loading its save. */
+static void live_lane(void)
+{
+    aimed_lane();
+    unsigned gun=slot(group("trial:battery"),0);
+    FILE *keys=fopen("../../range-routes/case-manual/from-checkpoint/replay.actions","r");
+    CHECK(keys);
+    char input[48];
+    int found=0;
+    while (!found && fscanf(keys,"%47s",input)==1) {
+        BtpAction action;CHECK(btp_action_parse(input,&action));
+        btp_game_tick(s,r,action);
+        for (unsigned j=0;j<s->effects.count;++j) {
+            const BtpCombatEffect *e=&s->effects.shots[j];
+            if (e->actor!=gun || e->target!=gun || e->hit) continue;
+            CHECK(e->ty==28 && e->tx>=28 && e->tx<50 && s->combat.unit[gun].record[0]!=255);
+            save("shot-in-flight");
+            before=*s;
+            btp_game_tick(s,r,BTP_IDLE);
+            loaded=*s;*s=before;
+            btp_game_tick(s,r,BTP_IDLE);
+            CHECK(!memcmp(s,&loaded,sizeof loaded));
+            found=1;break;
+        }
+    }
+    fclose(keys);CHECK(found);
+}
+static void owned_service(void)
+{
+    enter_drill(3);
+    const BtpEventNode *job=node("trial:service-owned");
+    unsigned bay=2,enemy=slot(group("trial:sentry"),0);
+    BtpCombatUnit *machine=&s->combat.unit[bay];
+    uint8_t expected[125];
+    CHECK(btp_battle_service(s,r,job)==BTP_TRANSACTION_FAILED);
+    --machine->record[17];
+    --machine->record[39];
+    memcpy(expected,machine->record,125);
+    btp_restore_chassis(expected);
+    CHECK(btp_battle_service(s,r,job)==BTP_TRANSACTION_OK && s->credits==4950 && s->fleet.service_bay==3);
+    CHECK(!btp_battle_hostile(s,bay,enemy) && !btp_battle_hostile(s,enemy,bay));
+    before=*s;
+    CHECK(btp_battle_service(s,r,job)==BTP_TRANSACTION_UNCHANGED && !memcmp(&before,s,sizeof before));
+    btp_battle_repair_round(s,r);
+    s->combat.unit[0].x=(uint8_t)job->x;s->combat.unit[0].y=(uint8_t)job->y;
+    btp_battle_repair_round(s,r);
+    CHECK(s->fleet.service_left==1 && s->credits==4950);
+    save("shop-exit-blocked");
+    force_withdrawal();save("shop-pending");
+    CHECK(s->fleet.service_bay==3 && !btp_hangar_exchange(s,r,bay,0));
+    for (unsigned i=0;i<3;++i) btp_game_tick(s,r,BTP_DOWN);
+    btp_game_tick(s,r,BTP_ACCEPT);btp_game_tick(s,r,BTP_IDLE);
+    CHECK(s->battle_mission.active && s->fleet.service_left==1);
+    btp_battle_repair_round(s,r);
+    CHECK(!s->fleet.service_bay && s->credits==4950 && machine->x==job->x && machine->y==job->y);
+    CHECK(!memcmp(expected,machine->record,125) && btp_battle_hostile(s,bay,enemy));
+    save("shop-released");
+}
+
+static void advanced_units(void)
+{
+    enter_drill(0);
+    unsigned advanced=0,exploded=0,doubles=0;
+    for (unsigned i=0;i<4;++i) {
+        BtpCombatUnit copy=s->combat.unit[i];
+        for (unsigned m=0;m<btp_combat_weapon_count(&copy);++m) {
+            const BtpAuthoredWeapon *w=btp_authored_weapon(r->combat.definitions,copy.record,m);
+            if (!w || w->behavior<BTP_GAUSS) continue;
+            advanced|=1u<<(w->behavior-BTP_GAUSS);
+            BtpCombatUnit mark=copy;
+            mark.infantry=1;copy.x=mark.x=12;copy.y=mark.y=12;
+            for (unsigned distance=1;distance<=w->far_range+1u;++distance) {
+                mark.x=(uint8_t)(12+distance);
+                unsigned actual=btp_combat_shot_distance(&copy,&mark),minimum;
+                unsigned band=btp_combat_mount_range(&r->combat,&r->combat_profile,&copy,&mark,m,&minimum);
+                CHECK(band==(unsigned)(actual>w->near_range)+(actual>w->medium_range)+(actual>w->far_range));
+                if (w->behavior==BTP_GAUSS) CHECK(minimum==(actual<=3 ? 2u : actual<=6 ? 1u : 0u));
+                else CHECK(!minimum);
+            }
+            if (w->behavior==BTP_MEDIUM_PULSE) {
+                BtpAuthoredWeapon *definition=&r->project->definitions.weapons[w-r->combat.definitions->weapons];
+                mark.x=copy.x+3;mark.y=copy.y;
+                BtpAttackQuery pulse=btp_combat_query(&copy,&mark,&r->combat,&r->combat_profile,m,-1,0,2,0,NULL);
+                definition->behavior=1;  /* Control for the same damage, heat, range and pilot. */
+                BtpAttackQuery plain=btp_combat_query(&copy,&mark,&r->combat,&r->combat_profile,m,-1,0,2,0,NULL);
+                definition->behavior=BTP_MEDIUM_PULSE;
+                CHECK(pulse.valid && plain.valid && pulse.needed+2==plain.needed);
+            }
+            if (w->behavior==BTP_GAUSS && !exploded) {
+                unsigned loc=r->combat.definitions->mount_location[copy.record[123]][m];
+                for (unsigned trial=1;trial<240 && !exploded;++trial) {
+                    BtpCombatUnit hit=copy;
+                    uint8_t seed[]={(uint8_t)trial,27,63};
+                    btp_combat_critical(&hit,&r->combat,28+loc,seed);
+                    if (btp_combat_weapon_type(&hit,m)&128u) {
+                        int loss=0;
+                        for (unsigned n=28;n<36;++n) loss+=copy.record[n]-hit.record[n];
+                        if (loss==20) exploded=1;
+                    }
+                }
+            }
+        }
+        for (unsigned k=51;k<86;++k) if (copy.record[k]==35) {
+            BtpCombatUnit hit=copy;
+            hit.record[k]|=128;hit.pool=30;btp_combat_cool(&hit,-1,0,0);
+            CHECK(hit.heat==4);
+            btp_restore_chassis(hit.record);
+            hit.heat=0;hit.pool=30;btp_combat_cool(&hit,-1,0,0);
+            CHECK(hit.heat==2);
+            ++doubles;
+        }
+    }
+    printf("Advanced families=%u rifle critical=%u external double sinks=%u\n",advanced,exploded,doubles);
+    CHECK(advanced==7 && exploded && doubles==3);
+    start();
+    uint8_t *nightstar=btp_party_mech(s,3);
+    unsigned paid=s->credits,bin=0;
+    while (bin<10 && nightstar[39+bin]==255) ++bin;
+    CHECK(bin<10 && nightstar[39+bin]>0);
+    --nightstar[39+bin];
+    BtpEventNode reload={.op=BTP_EVENT_REARM,.value=3,.argument=4};
+    CHECK(btp_authored_service(s,r,&reload)==BTP_TRANSACTION_OK);
+    CHECK(nightstar[39+bin]==nightstar[107+bin] && s->credits==paid-3);
+    CHECK(btp_authored_service(s,r,&reload)==BTP_TRANSACTION_UNCHANGED && s->credits==paid-3);
+    save("advanced-rearm");
+    printf("Three advanced weapon families and three individually repairable double sinks passed.\n");
+}
+static void shoreline(void)
+{
+    start();
+    CHECK(a->worlds[0].wading_tiles==2);
+    CHECK(btp_events_preview(s,r,"wq:dry-creek",20,35));
+    s->menu.steps=4;
+    for (unsigned i=0;i<10 && s->mode==BTP_EXPLORE;++i) btp_game_tick(s,r,BTP_DOWN);
+    CHECK(s->blocked==BTP_WATER && s->mode==BTP_ACTIONS && s->menu.notice==5);
+    unsigned x=s->x_half,y=s->y_half;
+    const BtpScene *scene=btp_scene(r,s);
+    int tx=(int)((x+1u)/2),ty=(int)(y/2);
+    CHECK(btp_living_tile(a,s,scene,tx,ty)->terrain==2 && !btp_living_deep(a,s,scene,tx,ty));
+    CHECK(btp_party_block(s,r,s->campaign.world_x,s->campaign.world_y+1)==BTP_WATER);
+    save("water-warning");
+    btp_game_tick(s,r,BTP_ACCEPT);CHECK(s->mode==BTP_EXPLORE);
+    btp_game_tick(s,r,BTP_UP);CHECK(s->x_half==x && s->y_half==y-4);
+    /* A painted island in the sea and a live dry overlay are usable shore.
+       Check the same physical footprint in tactical rules and route planning. */
+    int wetx=tx,wety=ty+1;
+    CHECK(btp_living_deep(a,s,scene,wetx,wety));
+    CHECK(!btp_living_stand(a,s,scene,2*wetx,2*wety,0));
+    CHECK(!btp_living_stand(a,s,scene,2*wetx,2*wety,1));
+    CHECK(btp_living_stand(a,s,scene,2*wetx,2*wety,4));
+    btp_living_rules(a,s,scene,&map);
+    CHECK(map.authored==2 && btp_map_tile(&map,wetx,wety)==14);
+    const BtpSceneTile *t=btp_living_tile(a,s,scene,wetx,wety);
+    BtpTerrainChange *change=&a->changes[a->change_count++];
+    unsigned tile=0;while (tile<a->tile_count && a->tiles[tile].terrain!=0) ++tile;
+    CHECK(tile<a->tile_count && t->terrain==2);
+    change->area=(BtpArea){.world=scene->world,.x=scene->origin_x+(unsigned)wetx,.y=scene->origin_y+(unsigned)wety,.width=1,.height=1};
+    change->tile=tile;s->living.changed[a->change_count-1]=1;
+    CHECK(!btp_living_deep(a,s,scene,wetx,wety) && btp_living_stand(a,s,scene,2*wetx,2*wety,0));
+    CHECK(!btp_living_deep(a,s,scene,wetx,wety+1));
+    --a->change_count;
+    /* A constructed shore at a sector seam proves neighbouring water sees
+       a dry city tile, even when planning from the other sector origin. */
+    unsigned water=(unsigned)(t-a->tiles);
+    int west=btp_adventure_world_at(a,scene->world,63,22);
+    int east=btp_adventure_world_at(a,scene->world,64,22);
+    CHECK(west>=0 && east>=0 && west!=east);
+    for (int wx=59;wx<=69;++wx) for (int wy=19;wy<=25;++wy) {
+        BtpScene *sector=&a->maps[wx<64 ? west : east];
+        sector->cells[(wy-(int)sector->origin_y)*64+wx-(int)sector->origin_x]=(uint16_t)(wx<=63 ? tile : water);
+    }
+    const BtpScene *other=&a->maps[east];
+    CHECK(!btp_living_deep(a,s,other,1,22) && btp_living_deep(a,s,other,2,22));
+    CHECK(btp_living_ground(a,s,other,1,22,0)==BTP_CLEAR);
+    CHECK(btp_living_ground(a,s,other,1,22,1)==BTP_WATER);
+    CHECK(btp_living_ground(a,s,other,1,22,4)==BTP_CLEAR);
+    CHECK(btp_living_ground(a,s,other,0,22,2)==BTP_WALL && btp_living_ground(a,s,other,0,22,3)==BTP_WALL);
+    CHECK(btp_events_preview(s,r,"wq:dry-creek",48,44));
+    for (unsigned i=0;i<12;++i) {
+        CHECK(btp_party_can_stand(s,r,s->campaign.world_x,s->campaign.world_y+1));
+        btp_game_tick(s,r,BTP_DOWN);
+    }
+    CHECK(s->mode==BTP_EXPLORE);
+    printf("Depth warning survived reload, four-step retreat, bridge, hovercraft and dry overlay passed.\n");
 }
 
 static void extended_capacity(void)
@@ -686,7 +961,7 @@ static void extended_capacity(void)
 
 int main(int argc, char **argv)
 {
-    CHECK(argc == 6 || (argc == 7 && (!strcmp(argv[6], "--v6-capacity") || !strcmp(argv[6], "--v6-fleet"))));
+    CHECK(argc == 6 || (argc == 7 && (!strcmp(argv[6], "--v6-capacity") || !strcmp(argv[6], "--v6-fleet") || !strcmp(argv[6], "--v6-water"))));
     BtpOriginalContentPaths paths = {argv[1], argv[2], argv[3], argv[4]};
     BtpContent content = {0};
     CHECK(btp_content_load_project(&content, argv[5], &paths, &error));
@@ -694,7 +969,8 @@ int main(int argc, char **argv)
     a = &r->project->adventure;
     if (argc == 7) {
         if (!strcmp(argv[6], "--v6-capacity")) extended_capacity();
-        else fleet_exchange();
+        else if (!strcmp(argv[6], "--v6-water")) shoreline();
+        else { fleet_exchange();persistent_pair();live_lane();owned_service();advanced_units();range(); }
         btp_content_close(&content);
         return 0;
     }

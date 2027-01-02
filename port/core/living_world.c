@@ -2,6 +2,7 @@
 #include "core/mission_state.h"
 #include "data/unit_data.h"
 #include <stdio.h>
+#include <stdlib.h>
 
 /* The immutable world is shared by all saves. Resolve a single layer of
    non-overlapping changes and tracks on top of the composed town terrain. */
@@ -28,26 +29,57 @@ const BtpSceneTile *btp_living_tile(const BtpAdventure *a,const BtpState *s,cons
     }
     return base;
 }
+/* Work in composed tile coordinates, including the next sector. A bridge,
+   island or dry terrain change supplies its own shoreline at the visible edge. */
+int btp_living_deep(const BtpAdventure *a,const BtpState *s,const BtpScene *m,int x,int y)
+{
+    if (!m->world) return 0;
+    int radius=(int)a->worlds[m->world-1].wading_tiles;
+    if (!radius) return 0;
+    const BtpSceneTile *center=btp_living_tile(a,s,m,x,y);
+    if (!center || center->terrain!=2) return 0;
+    for (int dy=-radius;dy<=radius;++dy) {
+        int reach=radius-abs(dy);
+        for (int dx=-reach;dx<=reach;++dx) {
+            const BtpSceneTile *t=btp_living_tile(a,s,m,x+dx,y+dy);
+            if (t && t->terrain!=2 && t->terrain!=4) return 0;
+        }
+    }
+    return 1;
+}
+
 void btp_living_rules(const BtpAdventure *a,const BtpState *s,const BtpScene *m,BtpMap *out)
 {
     *out=m->rules;
-    if (!s->living.enabled) return;
-    for (int y=0;y<out->height;++y) for (int x=0;x<out->width;++x)
-        out->tiles[y*out->width+x]=btp_scene_rule(btp_living_tile(a,s,m,x,y));
+    int wading=m->world && a->worlds[m->world-1].wading_tiles;
+    if (!s->living.enabled && !wading) return;
+    if (wading) out->authored=2; /* Value 14 denotes deep water only on this rule map. */
+    for (int y=0;y<out->height;++y) for (int x=0;x<out->width;++x) {
+        uint8_t rule=btp_scene_rule(btp_living_tile(a,s,m,x,y));
+        out->tiles[y*out->width+x]=(rule==15 && wading && btp_living_deep(a,s,m,x,y)) ? 14 : rule;
+    }
+}
+/* Coordinates here are already in cells. Ground, water depth and the
+   whole chassis footprint must agree across the exploration and battle maps. */
+BtpBlock btp_living_ground(const BtpAdventure *a,const BtpState *s,const BtpScene *m,int x,int y,unsigned drive)
+{
+    for (int side=0;side<=(drive!=0);++side) {
+        const BtpSceneTile *t=btp_living_tile(a,s,m,x+side,y);
+        if (!t || t->terrain==4) return BTP_WALL;
+        if (t->terrain==2 && drive!=4 && btp_living_deep(a,s,m,x+side,y)) return BTP_WATER;
+        if (drive>1 && !btp_vehicle_terrain(drive-1,btp_scene_rule(t))) return BTP_WALL;
+    }
+    return BTP_CLEAR;
 }
 int btp_living_stand(const BtpAdventure *a,const BtpState *s,const BtpScene *m,int x,int y,unsigned drive)
 {
-    if (!s->living.enabled) {
+    if (!s->living.enabled && (!m->world || !a->worlds[m->world-1].wading_tiles)) {
         if (!btp_scene_stand(m,x,y,drive!=0)) return 0;
         return drive<=1 || (btp_vehicle_terrain(drive-1,btp_map_tile(&m->rules,x/2,y/2)) &&
             btp_vehicle_terrain(drive-1,btp_map_tile(&m->rules,x/2+1,y/2)));
     }
     if (x<0 || y<0 || x>=2*m->rules.width-2 || y>=2*m->rules.height-(drive ? 2 : 0)) return 0;
-    for (int side=0;side<=(drive!=0);++side) {
-        const BtpSceneTile *t=btp_living_tile(a,s,m,drive ? x/2+side : (x+1)/2,y/2);
-        if (!t || t->terrain==4 || (drive>1 && !btp_vehicle_terrain(drive-1,btp_scene_rule(t)))) return 0;
-    }
-    return 1;
+    return btp_living_ground(a,s,m,drive ? x/2 : (x+1)/2,y/2,drive)==BTP_CLEAR;
 }
 static int touches(const BtpAdventure *a,const BtpScene *m,const BtpArea *p,int x,int y,int mech)
 {

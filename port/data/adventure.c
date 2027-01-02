@@ -279,7 +279,7 @@ static int mission_condition(BtpJson *j,unsigned n,BtpAdventure *a,const BtpDefi
 {
     const char *const kinds[]={"flag","variable","objective","region","group_alive","group_destroyed","group_deployed","group_arrived","combat_round",
         "credits","party_skill","has_kit","minutes","changed","enabled","stop","stock",
-        "contract","loan_charge","debt","earnings","deductions","owns","recruited","unit_state","repair_left"};
+        "contract","loan_charge","debt","earnings","deductions","owns","recruited","unit_state","repair_left","group_kills"};
     const char *const comparisons[]={"eq","ne","lt","le","gt","ge"};
     if (!option(j,n,"kind",kinds,sizeof kinds/sizeof *kinds,&c->kind) || !option(j,n,"compare",comparisons,6,&c->compare)) return 0;
     unsigned maximum=1;
@@ -300,6 +300,11 @@ static int mission_condition(BtpJson *j,unsigned n,BtpAdventure *a,const BtpDefi
         if (!REF(j,n,"id",a->actors,a->actor_count,&c->argument)) return 0;
         if (c->kind==BTP_CONDITION_STOP) maximum=a->actors[c->argument].count-1;
         break;
+    case BTP_CONDITION_GROUP_KILLS:
+        if (a->version<6 || !REF(j,n,"id",a->groups,a->group_count,&c->argument) ||
+            !a->groups[c->argument].finite || !a->groups[c->argument].actors[0].named)
+            return btp_json_error(j,n,"lifetime kills require a named finite v6 reserve");
+        maximum=a->groups[c->argument].stock;break;
     case BTP_CONDITION_STOCK:
         if (!REF(j,n,"id",a->groups,a->group_count,&c->argument)) return 0;
         if (!a->groups[c->argument].finite) return btp_json_error(j,n,"stock requires a finite reserve");
@@ -475,6 +480,8 @@ static int world(BtpJson *j,unsigned n,BtpAdventure *a,int plural)
     BtpAuthoredWorld *w=&a->worlds[a->world_count++];unsigned wi=a->world_count;
     if (!a->jigsaw_count || !string(j,n,"id",w->id,64) || !btp_content_id(w->id,1) || !string(j,n,"name",w->name,64)) return btp_json_error(j,n,"world needs jigsaws and a namespaced ID");
     for (unsigned i=0;i+1<wi;++i) if (!strcmp(a->worlds[i].id,w->id)) return btp_json_error(j,n,"duplicate world ID");
+    if (a->version>=6 && btp_json_optional(j,n,"wading_tiles") &&
+        !number(j,n,"wading_tiles",0,8,&w->wading_tiles)) return 0;
     unsigned grid=btp_json_field(j,n,"pieces"),width=0,height=0;
     if (!world_dimensions(j,grid,&width,&height)) return 0;
     unsigned sectors=width*height/64;
@@ -587,7 +594,7 @@ static int combat_definitions(BtpJson *j,BtpAdventure *a,const BtpDefinitions *d
                     unsigned index;
                     if (!REF(j,z,"unit",a->tactical,a->tactical_count,&index)) return 0;
                     BtpTacticalUnit *u=&a->tactical[index];
-                    if (u->group<BTP_COMBAT_GROUPS || g->reserve || (u->rounds && kind))
+                    if (u->group<BTP_COMBAT_GROUPS || (g->reserve && (a->version<6 || !g->finite || u->rounds || u->disabled)) || (u->rounds && kind))
                         return btp_json_error(j,z,"named unit needs one initial slot, and repair needs a vehicle or mech");
                     u->group=i;u->member=g->count-1;
                     actor->named=index+1;
@@ -600,9 +607,15 @@ static int combat_definitions(BtpJson *j,BtpAdventure *a,const BtpDefinitions *d
                     (!btp_vehicle_terrain(d->mechs[definition].vehicle,btp_map_tile(&map->rules,(int)x/2,(int)y/2)) ||
                      !btp_vehicle_terrain(d->mechs[definition].vehicle,btp_map_tile(&map->rules,(int)x/2+1,(int)y/2))))
                     return btp_json_error(j,z,"group vehicle cannot deploy on this terrain");
+                if (a->version>=6 && btp_json_optional(j,z,"spotter")) {
+                    unsigned eye;
+                    if (!actor->named || kind || g->reserve || !REF(j,z,"spotter",a->tactical,a->tactical_count,&eye))
+                        return btp_json_error(j,z,"a spotter requires a named fixed mech or vehicle");
+                    actor->spotter=eye+1;
+                }
                 unsigned waypoints=btp_json_optional(j,z,"waypoints");
                 if (waypoints) {
-                    if (g->side==BTP_SIDE_HOSTILE || !btp_json_type(j,waypoints,'[')) return btp_json_error(j,z,"waypoints require a friendly or neutral actor");
+                    if ((a->version<6 && g->side==BTP_SIDE_HOSTILE) || !btp_json_type(j,waypoints,'[')) return btp_json_error(j,z,"waypoints require a friendly or neutral actor");
                     for (unsigned p=j->nodes[waypoints].first;p;p=j->nodes[p].next) {
                         if (actor->waypoint_count==BTP_ACTOR_WAYPOINTS || !pair(j,p,127,&x,&y)) return btp_json_error(j,p,"at most 16 half-tile waypoints");
                         if (!btp_scene_stand(map,(int)x,(int)y,!kind)) return btp_json_error(j,p,"waypoint is blocked or outside encounter map");
@@ -615,8 +628,20 @@ static int combat_definitions(BtpJson *j,BtpAdventure *a,const BtpDefinitions *d
                 }
                 if (!btp_json_done(j,z)) return 0;
             }
+            if (g->reserve) for (unsigned k=1;k<g->count;++k)
+                if (!!g->actors[k].named!=!!g->actors[0].named)
+                    return btp_json_error(j,n,"name every member of a persistent reserve");
             if (!g->count || !btp_json_done(j,n)) return btp_json_error(j,n,"combat group needs units");
         }
+    }
+    for (unsigned g=0;g<a->group_count;++g) for (unsigned k=0;k<a->groups[g].count;++k) {
+        BtpMissionActor *gun=&a->groups[g].actors[k];
+        if (!gun->spotter) continue;
+        const BtpTacticalUnit *eye=&a->tactical[gun->spotter-1];
+        if (eye->group>=a->group_count || a->groups[eye->group].battle!=a->groups[g].battle ||
+            a->groups[eye->group].side!=a->groups[g].side || gun->spotter==gun->named ||
+            gun->waypoint_count || a->groups[g].side==BTP_SIDE_NEUTRAL)
+            return btp_json_error(j,1,"spotter and stationary battery need distinct actors on the same side in one encounter");
     }
     if (btp_json_optional(j,1,"combat_hooks")) {
         if (!ids(j,"combat_hooks",a->hooks,sizeof *a->hooks,a->version>=6 ? BTP_COMBAT_HOOKS : BTP_V5_COMBAT_HOOKS,&a->hook_count,records)) return 0;
@@ -663,7 +688,7 @@ static int combat_hook_routes(BtpJson *j,const BtpAdventure *a,const unsigned *n
         case BTP_EVENT_SAY:case BTP_EVENT_FLAG:edges[length++]=0;break;
         case BTP_EVENT_REWARD:case BTP_EVENT_IF:case BTP_EVENT_VARIABLE:case BTP_EVENT_OBJECTIVE:
         case BTP_EVENT_TERRAIN:case BTP_EVENT_ACTOR:case BTP_EVENT_CHECK:case BTP_EVENT_REINFORCE:case BTP_EVENT_BATTLE_END:edges[length++]=0;edges[length++]=1;break;
-        case BTP_EVENT_TACTICAL_UNIT:edges[length++]=0;edges[length++]=1;edges[length++]=2;break;
+        case BTP_EVENT_OWNED_SERVICE:case BTP_EVENT_TACTICAL_UNIT:edges[length++]=0;edges[length++]=1;edges[length++]=2;break;
         case BTP_EVENT_CHOICE:case BTP_EVENT_LUA:
             for (unsigned i=0;i<e->count;++i) edges[length++]=i;
             edges[length++]=5;break;
@@ -898,7 +923,7 @@ int btp_adventure_load(const char *path,const BtpDefinitions *d,BtpAdventure *ou
         unsigned n=nodes[i];BtpEventNode *e=&a->nodes[i];
         const char *const ops[]={"end","say","choice","if","flag","reward","recruit","transfer","shop","battle","lua","finish","picture","repair","rearm","heal","salvage","variable","objective","check","reinforce","battle_end",
             "call","return","chi_native","chi_if","chi_sound","chi_film","terrain","actor","travel","wait",
-            "contract","pay_debt","tactical_unit","loan_strain","hangar"};
+            "contract","pay_debt","tactical_unit","loan_strain","hangar","owned_service"};
         if (!option(&j,n,"op",ops,sizeof ops/sizeof *ops,&e->op)) goto done;
         if (a->version==1 && e->op==BTP_EVENT_PICTURE) { btp_json_error(&j,n,"picture requires adventure v2");goto done; }
         e->picture=65535;unsigned image=btp_json_optional(&j,n,"image");
@@ -943,6 +968,14 @@ int btp_adventure_load(const char *path,const BtpDefinitions *d,BtpAdventure *ou
             if (!next(&j,n,"next",a,&e->next[0])) goto done;
         }
         switch (e->op) {
+        case BTP_EVENT_OWNED_SERVICE: {
+            const char *const bays[]={"most_valuable","bay_1","bay_2","bay_3","bay_4"};
+            if (a->version<6 || !option(&j,n,"bay",bays,5,&e->argument) ||
+                !number(&j,n,"cost",0,BTP_CONTRACT_AMOUNT,&e->value) ||
+                !number(&j,n,"rounds",1,255,&e->count) || !pair(&j,btp_json_field(&j,n,"at"),127,&e->x,&e->y) ||
+                !next(&j,n,"failure",a,&e->next[1]) || !next(&j,n,"unchanged",a,&e->next[2])) goto done;
+            a->progress=1;break;
+        }
         case BTP_EVENT_HANGAR:
             if (a->version<6) { btp_json_error(&j,n,"hangar requires adventure v6");goto done; }
             break;

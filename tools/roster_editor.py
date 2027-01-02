@@ -19,10 +19,10 @@ from tkinter import ttk, filedialog, messagebox, simpledialog
 from editor_recovery import recoverable_forms
 from editor_model import EditorError, ProjectDocument, create_project, encoded
 from editor_session import EditorScope, FieldError, guard, report
+from unit_editing import EQUIPMENT, WEAPONS
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCATIONS = ["left_arm", "left_torso", "left_leg", "head", "center_torso", "right_arm", "right_torso", "right_leg"]
-WEAPONS = ["small_laser", "medium_laser", "large_laser", "ppc", "ac2", "ac5", "ac10", "ac20", "machine_gun", "flamer", "lrm5", "lrm10", "lrm15", "lrm20", "srm2", "srm4", "srm6"]
 
 
 def configure_editor_style(window):
@@ -475,10 +475,10 @@ class RosterEditor:
                 ttk.Button(buttons, text=label, command=lambda f=cb: self.guarded(f)).pack(side="left", padx=4)
             self.refresh_mounts()
         elif self.collection=='equipment':
-            self.field(general,3,'Behavior',['behavior'],choices=['heat_sink','jump_jet','engine_heat_sink','armor_plating'])
-            ttk.Label(general,text='Heat sink: one cooling point and one damageable component slot.\nJump jet: one jump point; CHI does not model individual jet damage.\nInstall these on a mech in its Equipment tab.',style='CardMuted.TLabel',wraplength=490).grid(row=4,column=0,columnspan=2,pady=16,sticky='w')
+            self.field(general,3,'Behavior',['behavior'],choices=self.equipment_behaviors())
+            ttk.Label(general,text='Install this on a mech in its Equipment tab. A standard sink cools one point per round. A double sink cools two. Each external sink can take critical damage.',style='CardMuted.TLabel',wraplength=490).grid(row=4,column=0,columnspan=2,pady=16,sticky='w')
         else:
-            self.field(general, 3, "Behavior", ["behavior"], choices=WEAPONS)
+            self.field(general, 3, "Behavior", ["behavior"], choices=self.equipment_behaviors(weapons=True))
             self.field(general, 4, "Ammunition", ["ammunition"], choices=["none"] + [p["id"] for p in self.document.content["ammunition"]])
             for row, (label, path) in enumerate([("Damage per projectile", ["damage"]), ("Projectiles", ["projectiles"]),
                     ("Heat", ["heat"]), ("Short range", ["ranges", "short"]), ("Medium range", ["ranges", "medium"]),
@@ -563,6 +563,12 @@ class RosterEditor:
 
     def guard(self,fn):return self.guarded(fn)
 
+    def equipment_behaviors(self, weapons=False):
+        choices = WEAPONS if weapons else EQUIPMENT
+        if (self.document.adventure or {}).get("schema_version", 0) >= 6:
+            return choices
+        return choices[:17] if weapons else choices[:-1]
+
     def new_definition(self):
         if not self.document:return
         if self.collection=='people':
@@ -571,9 +577,9 @@ class RosterEditor:
         from unit_editing import add_unit,add_weapon,add_equipment
         self.apply_form();f=Form(self,'New definition')
         if self.kind.get()=='Equipment':
-            f.field('name','Heat sink');f.field('behavior','heat_sink',['heat_sink','jump_jet','engine_heat_sink','armor_plating'])
+            f.field('name','Heat sink');f.field('behavior','heat_sink',self.equipment_behaviors())
         elif self.kind.get()=='Weapons':
-            f.field('name','New weapon');f.field('behavior','medium_laser',WEAPONS)
+            f.field('name','New weapon');f.field('behavior','medium_laser',self.equipment_behaviors(weapons=True))
         else:
             f.field('name','New vehicle' if self.kind.get()=='Vehicles' else 'New mech')
             f.field('kind','tracked' if self.kind.get()=='Vehicles' else 'mech',['mech','tracked','wheeled','hover'])

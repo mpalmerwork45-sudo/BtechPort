@@ -3,6 +3,7 @@
 #include "core/party.h"
 #include "core/roster_game.h"
 #include "core/cache.h"
+#include "core/contracts.h"
 #include "core/combat_rules.h"
 #include "core/animation.h"
 #include "core/npc.h"
@@ -84,6 +85,7 @@ void btp_party_init(BtpState *s)
 void btp_party_allocate(BtpState *s,unsigned member,unsigned slot,unsigned seat)
 {
     if (member>=8 || s->party.people[member][0]==255 || slot>4 || (slot<4 && (btp_party_mech(s,slot)[0]==255 || seat<121 || seat>122 || (seat==121 && !s->party.people[member][8])))) return;
+    if (btp_service_bay(s,slot) || btp_service_bay(s,s->party.people[member][12])) return;
     for (unsigned i=0;i<4;++i) for (unsigned k=121;k<=122;++k) if (btp_party_mech(s,i)[k]==member) btp_party_mech(s,i)[k]=255;
     s->party.people[member][12]=8;
     if (slot<4) {
@@ -204,51 +206,59 @@ int btp_party_recruit_resources(BtpState *s,const BtpResources *r,unsigned skill
     return (int)slot+1;
 }
 int btp_party_recruit(BtpState *s,unsigned skill) { return btp_party_recruit_resources(s,NULL,skill); }
-int btp_party_walkable(const BtpState *s,const BtpResources *r,int x,int y,int mech)
+static BtpBlock party_cell(const BtpState *s,const BtpResources *r,int x,int y,int mech)
 {
     const BtpScene *scene=btp_scene(r,s);
     if (scene) {
         const BtpAdventure *a=btp_adventure(r);
         if (!scene->world) return btp_living_stand(a,s,scene,x-(int)(2*scene->origin_x),
-            y-(int)(2*scene->origin_y),(unsigned)mech);
-        const BtpAuthoredWorld *world=scene->world ? &a->worlds[scene->world-1] : NULL;
-        if (scene->world && (x<0 || y<0 || x>=(int)(2*world->width)-2 || y>=(int)(2*world->height)-(mech ? 2 : 0))) return 0;
-        const BtpSceneTile *first=btp_living_tile(a,s,scene,(mech ? x/2 : (x+1)/2)-(int)scene->origin_x,y/2-(int)scene->origin_y);
-        const BtpSceneTile *second=mech ? btp_living_tile(a,s,scene,x/2+1-(int)scene->origin_x,y/2-(int)scene->origin_y) : first;
-        return first && second && first->terrain!=4 && second->terrain!=4 &&
-            (mech<=1 || (btp_vehicle_terrain((unsigned)mech-1,btp_scene_rule(first)) && btp_vehicle_terrain((unsigned)mech-1,btp_scene_rule(second))));
+            y-(int)(2*scene->origin_y),(unsigned)mech) ? BTP_CLEAR : BTP_WALL;
+        const BtpAuthoredWorld *world=&a->worlds[scene->world-1];
+        if (x<0 || y<0 || x>=2*(int)world->width-2 || y>=2*(int)world->height-(mech ? 2 : 0)) return BTP_EDGE;
+        int tx=(mech ? x/2 : (x+1)/2)-(int)scene->origin_x,ty=y/2-(int)scene->origin_y;
+        return btp_living_ground(a,s,scene,tx,ty,(unsigned)mech);
     }
-    if (x<0 || y<0 || x>=2048 || y>=2048) return 0;
+    if (x<0 || y<0 || x>=2048 || y>=2048) return BTP_EDGE;
     /* Cache corridors use their own tile gate and origin. Testing the
        generated terrain underneath would hide perfectly legal followers. */
     if (s->cache.active) {
         x-=1536;y-=1536;
-        return !mech && x>=0 && y>=0 && btp_cache_tile(r,s,(x+1)/2,y/2)<s->gate;
+        return !mech && x>=0 && y>=0 && btp_cache_tile(r,s,(x+1)/2,y/2)<s->gate ? BTP_CLEAR : BTP_WALL;
     }
     /* People sample their foot point; a vehicle occupies both ground tiles.
        Stored vehicle Y is its ground anchor, already two steps above the
        party cursor. The arena's temporary gate does not apply outdoors. */
-    if (mech) return x<2046 && btp_world_tile(r,s,x/2,y/2)<85 && btp_world_tile(r,s,x/2+1,y/2)<85;
-    return btp_world_tile(r,s,(x+1)/2,y/2)<85;
+    if (mech) return x<2046 && btp_world_tile(r,s,x/2,y/2)<85 && btp_world_tile(r,s,x/2+1,y/2)<85 ? BTP_CLEAR : BTP_WALL;
+    return btp_world_tile(r,s,(x+1)/2,y/2)<85 ? BTP_CLEAR : BTP_WALL;
 }
-int btp_party_can_stand(const BtpState *s,const BtpResources *r,int x,int y)
+int btp_party_walkable(const BtpState *s,const BtpResources *r,int x,int y,int mech)
+{
+    return party_cell(s,r,x,y,mech)==BTP_CLEAR;
+}
+BtpBlock btp_party_block(const BtpState *s,const BtpResources *r,int x,int y)
 {
     /* 0000:1C12 tests every compact foot/mech position before accepting a
        cursor step. An outer member hitting a wall stops the whole formation;
        letting the leader advance and sending followers around it clips roofs. */
-    if (!s->party.enabled) return btp_party_walkable(s,r,x,y-(s->campaign.mounted ? 2 : 0),s->campaign.mounted);
+    if (!s->party.enabled) return party_cell(s,r,x,y-(s->campaign.mounted ? 2 : 0),s->campaign.mounted);
     unsigned person=0,mech=0;
     for (unsigned i=0;i<8;++i) if (s->party.people[i][0]!=255 && s->party.people[i][12]>=8) {
         unsigned place=person++;
-        if (!btp_party_walkable(s,r,x+r->combat.formation_x[place],y+r->combat.formation_y[place],0)) return 0;
+        BtpBlock block=party_cell(s,r,x+r->combat.formation_x[place],y+r->combat.formation_y[place],0);
+        if (block) return block;
     }
     for (unsigned i=0;i<4;++i) {
         const uint8_t *record=i ? s->party.mechs[i-1] : s->campaign.mech;
         if (record[0]==255) continue; /* Owned vehicles parked at Starport stay put. */
         unsigned place=mech++;
-        if (!btp_party_walkable(s,r,x+r->combat.mech_formation_x[place],y+r->combat.mech_formation_y[place],1+(int)btp_vehicle_kind(record))) return 0;
+        BtpBlock block=party_cell(s,r,x+r->combat.mech_formation_x[place],y+r->combat.mech_formation_y[place],1+(int)btp_vehicle_kind(record));
+        if (block) return block;
     }
-    return 1;
+    return BTP_CLEAR;
+}
+int btp_party_can_stand(const BtpState *s,const BtpResources *r,int x,int y)
+{
+    return btp_party_block(s,r,x,y)==BTP_CLEAR;
 }
 int btp_party_entrance_scene(const BtpState *s,const BtpResources *r,const BtpMap *m,int x,int y,unsigned *origin)
 {

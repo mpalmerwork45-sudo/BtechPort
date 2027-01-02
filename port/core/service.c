@@ -44,11 +44,11 @@ unsigned btp_mech_repair_resources(BtpState *s,const BtpResources *r,unsigned sl
     if (kind<2) {
         unsigned first=kind ? 28u : 17u,end=kind ? 36u : 28u,cost=btp_chi_service(r,kind ? BTP_SVC_REPAIR_STRUCTURE : BTP_SVC_REPAIR_ARMOUR);
         for (unsigned i=first;i<end;++i) while (m[i]<m[i+69] && s->credits>=cost) { ++m[i];s->credits-=cost;++changed; }
-    } else if (kind==2 && item>=16 && item<=34) {
-        unsigned cost=btp_chi_service(r,item==34 ? BTP_SVC_REPAIR_HEATSINK : BTP_SVC_REPAIR_WEAPON);
+    } else if (kind==2 && item>=16 && item<=35) {
+        unsigned cost=btp_chi_service(r,item>=34 ? BTP_SVC_REPAIR_HEATSINK : BTP_SVC_REPAIR_WEAPON);
         if (s->credits<cost) return 0;
         for (unsigned i=51;i<86;++i) if (m[i]==(item|128u)) {
-            m[i]&=127u;++changed;if (item==34) break;
+            m[i]&=127u;++changed;if (item>=34) break;
         }
         if (changed) s->credits-=cost;
     } else if (kind==3 && (m[36]!=m[105] || m[37]!=m[106] || (btp_vehicle_kind(m) && m[118])) && s->credits>=btp_chi_service(r,BTP_SVC_REPAIR_JUMP)) {

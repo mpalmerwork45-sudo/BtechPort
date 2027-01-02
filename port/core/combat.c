@@ -4,6 +4,7 @@
 #include "data/definitions.h"
 #include "core/combat.h"
 #include "core/combat_ai.h"
+#include "core/contracts.h"
 #include "core/npc.h"
 #include "core/animation.h"
 #include "data/chi_spatial.h"
@@ -34,7 +35,7 @@ static unsigned turn(unsigned from, unsigned to)
 {
     return from == to ? from : (from+(((to-from)&7u) < 5 ? 1u : 7u))&7u;
 }
-static int los(const BtpMap *m,unsigned gate,int x,int y,int tx,int ty,const uint8_t *prefix,const BtpResources *r,const BtpState *s)
+static int los(const BtpMap *m,unsigned gate,int x,int y,int tx,int ty,const uint8_t *prefix,const BtpResources *r,const BtpState *s,BtpShotLane *lane)
 {
     /* 0E31:1BFE follows a gradually turning ray through a 24x24 working
        grid. Preserve its asymmetric parity updates instead of Bresenham. */
@@ -58,6 +59,9 @@ static int los(const BtpMap *m,unsigned gate,int x,int y,int tx,int ty,const uin
         } else tile=at<0 ? prefix[at+9] : r ? btp_world_tile(r,s,
             (int)s->campaign.battle_x/2+(sx&~15)/2-8+at%24,
             (int)s->campaign.battle_y/2+(sy&~15)/2-8+at/24) : tile_at(m,sx,sy,at);
+        if (lane && x>=0 && y>=0 && x<2*m->width && y<2*m->height) {
+            lane->x[lane->count]=(uint8_t)x;lane->y[lane->count++]=(uint8_t)y;
+        }
         if (tile>=gate) return 0;
         if (x == tx && y == ty) return 1;
         unsigned desired=btp_combat_direction(x,y,tx,ty);
@@ -71,7 +75,12 @@ static int los(const BtpMap *m,unsigned gate,int x,int y,int tx,int ty,const uin
 }
 int btp_combat_los(const BtpMap *m,unsigned gate,int x,int y,int tx,int ty)
 {
-    return los(m,gate,x,y,tx,ty,NULL,NULL,NULL);
+    return los(m,gate,x,y,tx,ty,NULL,NULL,NULL,NULL);
+}
+void btp_combat_trace(const BtpMap *m,unsigned gate,int x,int y,int tx,int ty,BtpShotLane *lane)
+{
+    lane->count=0;
+    (void)los(m,gate,x,y,tx,ty,NULL,NULL,NULL,lane);
 }
 int btp_combat_scene_los(const BtpResources *r,const BtpState *s,const BtpMap *m,int x,int y,int tx,int ty)
 {
@@ -80,7 +89,7 @@ int btp_combat_scene_los(const BtpResources *r,const BtpState *s,const BtpMap *m
     int bx=((int)s->campaign.battle_x+x)&~15,by=((int)s->campaign.battle_y+y)&~15;
     for (unsigned i=0;i<9;++i) prefix[i]=(uint8_t)btp_world_descriptor(r,s,
         bx/2+8*((int)(i%3u)-1),by/2+8*((int)(i/3u)-1));
-    return los(m,s->gate,x,y,tx,ty,prefix,r,s);
+    return los(m,s->gate,x,y,tx,ty,prefix,r,s,NULL);
 }
 static int grid(int sx, int sy, int x, int y, int cost, unsigned *mask)
 {
@@ -142,6 +151,9 @@ static void plan_points(const BtpMap *m, unsigned gate, const BtpCombatUnit *u,
                103B:1BAC skips terrain costs in Jump; it does not skip walls. */
             if (tile_at(m,u->x,u->y,at)>=gate || (!u->infantry && tile_at(m,u->x,u->y,at+(nx&1 ? -1 : 1))>=gate)) continue;
             unsigned vehicle=u->infantry ? 0u : btp_vehicle_kind(u->record);
+            if (m->authored==2 && vehicle!=3 &&
+                (btp_map_tile(m,(nx+(int)u->infantry)/2,ny/2)==14 ||
+                (!u->infantry && btp_map_tile(m,nx/2+1,ny/2)==14))) continue;
             if (vehicle && (!btp_vehicle_terrain(vehicle,tile_at(m,u->x,u->y,at)) ||
                 !btp_vehicle_terrain(vehicle,tile_at(m,u->x,u->y,at+(nx&1 ? -1 : 1))))) continue;
             /* 0E31:16AB blocks a mech on allied infantry. Enemy infantry
@@ -584,7 +596,7 @@ static void advance(BtpState *s,const BtpResources *r, unsigned index)
 {
     BtpCombatState *c=&s->combat;
     BtpCombatUnit *u=&c->unit[index];unsigned p=c->path_index[index];
-    if (p>=12 || u->record[0]==255) return;
+    if (p>=12 || u->record[0]==255 || btp_service_bay(s,btp_combat_id(c,index))) return;
     int mx=c->path[index][p][0], my=c->path[index][p][1];
     if (mx==2 || my==2) {
         unsigned friends=c->friends ? c->friends : 1u;
@@ -603,7 +615,10 @@ static void advance(BtpState *s,const BtpResources *r, unsigned index)
     }
     if (!mx && !my) return;
     int x=u->x+mx,y=u->y+my;
-    for (unsigned i=0;i<c->count;++i) if (i!=index && occupied(u,&c->unit[i],x,y) &&
+    const BtpScene *scene=btp_scene(r,s);
+    if (scene && scene->world && btp_adventure(r)->worlds[scene->world-1].wading_tiles &&
+        !btp_living_stand(btp_adventure(r),s,scene,x,y,u->infantry ? 0u : 1u+btp_vehicle_kind(u->record))) return;
+    for (unsigned i=0;i<c->count;++i) if (i!=index && !btp_service_bay(s,btp_combat_id(c,i)) && occupied(u,&c->unit[i],x,y) &&
         !(!u->infantry && c->unit[i].infantry && btp_battle_hostile(s,index,i))) return;
     if (!u->infantry) for (unsigned i=0;i<c->count;++i)
         if (c->unit[i].infantry && btp_battle_hostile(s,index,i) && occupied(u,&c->unit[i],x,y)) {
@@ -700,34 +715,47 @@ static void round_tick(BtpState *s, const BtpResources *r, int enemy_ai)
     for (unsigned ordinal=0;ordinal<(c->friends ? 24u : c->count);++ordinal) {
         unsigned actor=c->friends ? btp_combat_target(c,ordinal) : ordinal;
         if (actor>=c->count) continue;
-        if (c->unit[actor].record[0]==255 || (actor && (!enemy_ai))) continue;
+        if (c->unit[actor].record[0]==255 || btp_service_bay(s,btp_combat_id(c,actor)) || (actor && (!enemy_ai))) continue;
         for (unsigned i=0;i<12;++i) {
             uint8_t *order=actor ? &c->enemy_orders[actor-1][i] : c->friends ? i==11 ? &c->plans[0].kick : &c->plans[0].orders[i] : i==11 ? &c->kick_target : &c->orders[i];
             uint16_t *fired=actor ? &c->enemy_fired[actor-1] : &c->fired;
             if (*order==255 || (*fired&(1u<<i))) continue;
-            unsigned target=btp_combat_target(c,*order);
-            if (target>=c->count || c->unit[target].record[0]==255) { *order=255;continue; }
-            if (s->battle_mission.active && !btp_battle_hostile(s,actor,target)) { *order=255;continue; }
-            BtpCombatUnit *attacker=&c->unit[actor],*enemy=&c->unit[target];
+            unsigned target=btp_combat_target(c,*order),ix=0,iy=0;
+            BtpShotLane lane;
+            int fixed=btp_battle_lane(s,btp_adventure(r),&map,actor,&lane);
+            if (fixed) {
+                if (!lane.count || i>=btp_combat_weapon_count(&c->unit[actor])) continue;
+                target=btp_battle_intercept(s,&lane,actor,&ix,&iy);
+            } else if (target>=c->count || c->unit[target].record[0]==255 ||
+                       (s->battle_mission.active && !btp_battle_hostile(s,actor,target))) { *order=255;continue; }
+            BtpCombatUnit ground={.x=(uint8_t)ix,.y=(uint8_t)iy};
+            int empty=target>=c->count;
+            BtpCombatUnit *attacker=&c->unit[actor],*enemy=empty ? &ground : &c->unit[target];
             unsigned w=i==11 ? 32 : btp_combat_weapon(attacker,i);
             if (w>=33 || (i==11 && !btp_combat_can_kick(attacker))) { *order=255;continue; }
             if (attacker->heat>=30 || btp_combat_mount_range(&r->combat,btp_active_combat_profile(s,r),attacker,enemy,i,NULL)>=3) continue;
             /* 0E31:1BFE returns visible immediately for E48E and unit 13.
                The arena alarm clears E48E; ordinary shots use the ray. */
-            int los=s->campaign.encounter==4 && s->yard.rental && !s->story_flags[35] && btp_combat_id(c,target)==13 ? 1 :
+            int los=fixed ? 1 : s->campaign.encounter==4 && s->yard.rental && !s->story_flags[35] && btp_combat_id(c,target)==13 ? 1 :
                 btp_combat_scene_los(r,s,&map,attacker->x,attacker->y,enemy->x,enemy->y);
             if (!los) { if (!c->flash) c->last_event=3;continue; }
             if (los<0) { if (!c->flash) c->last_event=4;continue; }
-            int ignition=enemy->cover && terrain[target]>=16 && terrain[target]<=63 &&
+            int ignition=!empty && enemy->cover && terrain[target]>=16 && terrain[target]<=63 &&
                 ((w>=16 && w<=18) || w==11);
             int movement=actor ? (actor==1 ? c->enemy_movement : c->enemy_modes[actor-2]) : c->friends ? (c->plans[0].active || (c->automatic&1u)) ? c->plans[0].movement : 255 : (c->goal_active || (c->automatic&1u)) ? c->movement : 255;
-            if (!btp_combat_ai_fire(s,r,&map,actor,target,i,movement==255 ? -1 : movement)) continue;
+            if (!fixed && !btp_combat_ai_fire(s,r,&map,actor,target,i,movement==255 ? -1 : movement)) continue;
             unsigned skill=actor ? 0u : s->mech_skills[i==11 ? 1 : 0];
             /* 12E8:03B5 / 071B also use an enemy vehicle's pilot slot in
                C614's skill table. Loan opponents commonly alias Jason. */
             if (s->party.enabled && !attacker->infantry && attacker->record[121]<8)
                 skill=s->party.people[attacker->record[121]][i==11 ? 8 : 7];
-            c->shot=btp_combat_attack_profile(attacker,enemy,&r->combat,i,movement==255 ? -1 : movement,c->moved[target],
+            if (empty) {
+                if (!attacker->record[39+i] || (btp_combat_weapon_type(attacker,i)&128u)) continue;
+                if (attacker->record[39+i]!=255) --attacker->record[39+i];
+                attacker->pool+=(uint8_t)btp_unit_weapon_definition(&r->combat,attacker,i).heat;
+                c->shot=(BtpShot){0};
+                target=actor; /* Effect carrier. The shot ends at the ground coordinate. */
+            } else c->shot=btp_combat_attack_profile(attacker,enemy,&r->combat,i,movement==255 ? -1 : movement,c->moved[target],
                 skill,btp_combat_id(c,actor),s->explored,s->npc.rng,btp_active_combat_profile(s,r));
             if (ignition && !c->shot.hit) btp_combat_ignite(s,enemy);
             c->last_attacker=(uint8_t)actor;c->last_target=(uint8_t)target;
@@ -735,8 +763,15 @@ static void round_tick(BtpState *s, const BtpResources *r, int enemy_ai)
             *fired|=(uint16_t)(1u<<i);c->flash=c->graphics && c->last_event<=2 ? 3 : 0;
             unsigned queued=s->effects.count;
             btp_effects_shot(s,actor,target,w);
+            if (empty && s->effects.count>queued) {
+                BtpCombatEffect *effect=&s->effects.shots[queued];
+                effect->tx=(uint8_t)ix;effect->ty=(uint8_t)iy;
+                unsigned heading=btp_combat_direction(attacker->x,attacker->y,(int)ix,(int)iy);
+                effect->direction=(uint8_t)(heading<8 ? heading : attacker->direction);
+                s->effects.text[queued]=(BtpBattleText){0};
+            }
             const BtpAuthoredWeapon *definition=attacker->infantry ? NULL : btp_authored_weapon(r->combat.definitions,attacker->record,i);
-            if (definition && s->effects.count>queued) {
+            if (!empty && definition && s->effects.count>queued) {
                 /* Keep the actual authored weapon in queued text even when
                    another mount shares its animation/sound behavior. */
                 s->effects.text[queued].authored=1;

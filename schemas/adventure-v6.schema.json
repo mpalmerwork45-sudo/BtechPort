@@ -2458,6 +2458,41 @@
                         "id"
                       ],
                       "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "const": "group_kills"
+                        },
+                        "id": {
+                          "type": "string",
+                          "maxLength": 63,
+                          "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                        },
+                        "compare": {
+                          "enum": [
+                            "eq",
+                            "ne",
+                            "lt",
+                            "le",
+                            "gt",
+                            "ge"
+                          ]
+                        },
+                        "value": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 65535
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "id",
+                        "compare",
+                        "value"
+                      ],
+                      "additionalProperties": false
                     }
                   ]
                 },
@@ -3158,6 +3193,75 @@
                 "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
               },
               "op": {
+                "const": "owned_service"
+              },
+              "next": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
+              "bay": {
+                "enum": [
+                  "most_valuable",
+                  "bay_1",
+                  "bay_2",
+                  "bay_3",
+                  "bay_4"
+                ]
+              },
+              "at": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 127
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "cost": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 999999
+              },
+              "rounds": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 255
+              },
+              "failure": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
+              "unchanged": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              }
+            },
+            "required": [
+              "id",
+              "op",
+              "next",
+              "bay",
+              "at",
+              "cost",
+              "rounds",
+              "failure",
+              "unchanged"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
+              "op": {
                 "const": "hangar"
               },
               "next": {
@@ -3409,6 +3513,11 @@
           },
           "minItems": 0,
           "maxItems": 16
+        },
+        "wading_tiles": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8
         }
       },
       "required": [
@@ -3499,6 +3608,11 @@
             },
             "minItems": 0,
             "maxItems": 16
+          },
+          "wading_tiles": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 8
           }
         },
         "required": [
@@ -3879,6 +3993,11 @@
                   ]
                 },
                 "unit": {
+                  "type": "string",
+                  "maxLength": 63,
+                  "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+                },
+                "spotter": {
                   "type": "string",
                   "maxLength": 63,
                   "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"

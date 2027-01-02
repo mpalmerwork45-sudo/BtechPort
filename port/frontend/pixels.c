@@ -281,7 +281,7 @@ void btp_mech_screen(const BtpResources *r,const uint8_t m[125],const char *pilo
         label=bank_literal(r,114,&n);text(r,f,48,24,rider ? rider : label ? (const char *)label : "None",14);
     }
     mech_blocks(f,37,0,3,3-(int)m[117]);mech_blocks(f,37,1,2,2-(int)m[118]);mech_blocks(f,37,2,2,2-(int)m[119]);
-    unsigned sinks=m[38];for (unsigned i=51;i<=85;++i) sinks+=m[i]==34;
+    unsigned sinks=m[38];for (unsigned i=51;i<=85;++i) sinks+=(unsigned)(m[i]==34)+2u*(unsigned)(m[i]==35);
     mech_blocks(f,34,6,10,(int)sinks);
     static const char *const locations[]={"LA","LT","RA","RT","LL","RL","CT","H"};
     int row=6;
@@ -1801,9 +1801,22 @@ void btp_render(const BtpResources *r, const BtpState *s, int debug, uint32_t f[
                 208+(mx-cx)*8,96+(my-cy)*8,0,104,f);
     }
     if (battle_display) {
+        if (s->event.extended && s->battle_mission.active) for (unsigned i=s->combat.friends;i<s->combat.count;++i) {
+            BtpShotLane lane;
+            if (!btp_battle_lane(s,btp_adventure(r),map,i,&lane)) continue;
+            for (unsigned k=1;k<lane.count;++k) {
+                int x=208+((int)lane.x[k]-cx)*8,y=96+((int)lane.y[k]-cy)*8;
+                if (x>=105 && x<319 && y>=1 && y<199) rectangle(f,x-1,y,3,1,12);
+            }
+        }
         for (unsigned i=0;i<s->combat.count;++i) {
             const BtpCombatUnit *u=&s->combat.unit[i];unsigned terrain;
             const BtpCombatEffect *death=btp_effects_pending_death(s,i);
+            if (btp_service_bay(s,btp_combat_id(&s->combat,i))) {
+                int x=208+((int)u->x-cx)*8,y=96+((int)u->y-cy)*8;
+                if (x>=118 && x<299 && y>=6 && y<188) text(r,f,x-12,y,"SHOP",14);
+                continue;
+            }
             if (u->record[0]==255 && !death) {
                 if (s->effects.count && s->effects.stage==BTP_EFFECT_RETIRE_SOUND && s->effects.shots[0].target==i)
                     (void)btp_art_actor(r,s,i,(u->infantry ? 208 : 200)+((int)u->x-cx)*8,(u->infantry ? 96 : 80)+((int)u->y-cy)*8,104,0,320,200,f);

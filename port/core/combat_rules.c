@@ -227,7 +227,7 @@ void btp_combat_cool(BtpCombatUnit *u, int movement, unsigned steps, unsigned te
     int amount = movement+1;
     if (amount == 3 && steps > 3) amount = (int)steps;
     amount += 5*u->record[117] - u->record[38] + u->pool;
-    for (unsigned i = 51; i <= 85; ++i) if (u->record[i] == 34) --amount;
+    for (unsigned i = 51; i <= 85; ++i) amount -= (u->record[i]==34) + 2*(u->record[i]==35);
     if (u->burning) { amount += 6; --u->burning; }
     if (u->cover && terrain < 16) amount -= 4;
     int heat = (int)(uint8_t)(u->heat+amount);
@@ -251,7 +251,7 @@ static unsigned break_component(BtpCombatUnit *u, unsigned start, unsigned count
     }
     return 0;
 }
-int btp_combat_critical(BtpCombatUnit *u, const BtpCombatData *d, unsigned loc, uint8_t rng[3])
+static int critical(BtpCombatUnit *u, const BtpCombatData *d, unsigned loc, uint8_t rng[3])
 {
     if (loc < 28 || loc > 35) return 0;
     unsigned roll = btp_combat_dice(rng), hits = roll >= 8 ? (roll-8)/2+1 : 1;
@@ -295,6 +295,29 @@ int btp_combat_critical(BtpCombatUnit *u, const BtpCombatData *d, unsigned loc, 
         }
     }
     return 0;
+}
+int btp_combat_critical(BtpCombatUnit *u,const BtpCombatData *d,unsigned loc,uint8_t rng[3])
+{
+    if (!d->definitions || u->infantry || !btp_roster_custom(u->record)) return critical(u,d,loc,rng);
+    uint8_t old[35];memcpy(old,u->record+51,sizeof old);
+    int dead=critical(u,d,loc,rng);
+    /* Count each live rifle exactly once, even when loss of the section
+       breaks several critical slots at once. Its ammunition is inert. */
+    static const uint8_t transfer[8]={1,4,1,255,255,6,4,6};
+    for (unsigned k=0,ordinal=0;k<35;++k) {
+        unsigned component=old[k]&127u;
+        if (component<16 || component>32) continue;
+        const BtpAuthoredWeapon *w=btp_authored_weapon(d->definitions,u->record,ordinal++);
+        if (!w || w->behavior!=BTP_GAUSS || (old[k]&128u) || !(u->record[51+k]&128u)) continue;
+        unsigned part=d->definitions->mount_location[u->record[123]][ordinal-1],points=20;
+        while (points && part<8) {
+            unsigned lost=u->record[28+part]<points ? u->record[28+part] : points;
+            u->record[28+part]-=(uint8_t)lost;points-=lost;
+            if (!u->record[28+part] && (part==3 || part==4)) dead=1;
+            part=transfer[part];
+        }
+    }
+    return dead;
 }
 static void apply_damage(BtpCombatUnit *u, const BtpCombatData *d, unsigned loc, unsigned damage,
     uint8_t rng[3], BtpShot *shot)
@@ -364,6 +387,8 @@ BtpAttackQuery btp_combat_query(const BtpCombatUnit *a,const BtpCombatUnit *t,
     if (!a->infantry && a->record[119]) needed += 2;
     if (!a->infantry) needed += (a->heat >= 8)+(a->heat >= 13)+(a->heat >= 17)+(a->heat >= 24);
     needed += (int)(t->cover/(t->infantry ? 2u : 8u));
+    const BtpAuthoredWeapon *mount=a->infantry ? NULL : btp_authored_weapon(d->definitions,a->record,index);
+    if (mount && mount->behavior==BTP_MEDIUM_PULSE) needed-=2;
     needed+=(int)q.minimum;q.needed=needed;q.heat=weapon.heat;q.valid=1;
     /* Enumerate probabilities, not random draws. damage36 estimates raw
        damage before location armour/criticals; it is not a promised outcome. */

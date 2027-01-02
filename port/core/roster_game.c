@@ -48,12 +48,12 @@ unsigned btp_broker_count(const BtpState *s)
 unsigned btp_broker_sale_count(const BtpState *s)
 {
     unsigned n=0;
-    for (unsigned i=0;i<4;++i) n+=btp_broker_owned(s,i) && !btp_loaned_bay(s,i);
+    for (unsigned i=0;i<4;++i) n+=btp_broker_owned(s,i) && !btp_loaned_bay(s,i) && !btp_service_bay(s,i);
     return n;
 }
 unsigned btp_broker_slot(const BtpState *s,unsigned ordinal)
 {
-    for (unsigned i=0;i<4;++i) if (btp_broker_owned(s,i) && !btp_loaned_bay(s,i)) {
+    for (unsigned i=0;i<4;++i) if (btp_broker_owned(s,i) && !btp_loaned_bay(s,i) && !btp_service_bay(s,i)) {
         if (!ordinal) return i;
         --ordinal;
     }
@@ -109,7 +109,7 @@ uint32_t btp_broker_offer(const BtpState *s,const BtpResources *r,unsigned bay)
 }
 unsigned btp_broker_sell(BtpState *s,const BtpResources *r,unsigned bay)
 {
-    if (!btp_broker_available(s,r) || !btp_broker_owned(s,bay) || btp_loaned_bay(s,bay)) return BTP_BROKER_UNAVAILABLE;
+    if (!btp_broker_available(s,r) || !btp_broker_owned(s,bay) || btp_loaned_bay(s,bay) || btp_service_bay(s,bay)) return BTP_BROKER_UNAVAILABLE;
     uint32_t offer=btp_broker_offer(s,r,bay);
     if (s->credits>UINT32_MAX-offer) return BTP_BROKER_CREDIT_LIMIT;
     btp_party_init(s);

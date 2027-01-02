@@ -13,7 +13,7 @@ typedef struct {
     BtpMap visual,rules;uint16_t cells[4096];
     unsigned entrance_count,world,explore_offset,explore_width,explore_height;BtpSceneEntrance entrances[64];
 } BtpScene;
-typedef struct { char id[64],name[64];unsigned width,height,base,explore_offset; } BtpAuthoredWorld;
+typedef struct { char id[64],name[64];unsigned width,height,base,explore_offset,wading_tiles; } BtpAuthoredWorld;
 typedef struct { char id[64],name[64];uint16_t cells[64]; } BtpJigsaw;
 typedef struct { char id[64],name[32],image[64];uint16_t graphic;uint8_t record[17]; } BtpScenePerson;
 typedef struct { char id[64];unsigned count;uint16_t stock[256]; } BtpSceneShop;
@@ -50,7 +50,7 @@ enum { BTP_CONDITION_FLAG, BTP_CONDITION_VARIABLE, BTP_CONDITION_OBJECTIVE, BTP_
     BTP_CONDITION_MINUTES, BTP_CONDITION_CHANGED, BTP_CONDITION_ENABLED,
     BTP_CONDITION_STOP, BTP_CONDITION_STOCK, BTP_CONDITION_CONTRACT, BTP_CONDITION_LOAN_CHARGE,
     BTP_CONDITION_DEBT, BTP_CONDITION_EARNINGS, BTP_CONDITION_DEDUCTIONS, BTP_CONDITION_OWNS,
-    BTP_CONDITION_RECRUITED, BTP_CONDITION_UNIT_STATE, BTP_CONDITION_REPAIR_LEFT };
+    BTP_CONDITION_RECRUITED, BTP_CONDITION_UNIT_STATE, BTP_CONDITION_REPAIR_LEFT, BTP_CONDITION_GROUP_KILLS };
 typedef struct { unsigned kind,argument,compare,value; } BtpMissionCondition;
 typedef struct { uint8_t x,y,infantry;uint16_t definition; } BtpSceneEnemy;
 typedef struct {
@@ -64,7 +64,7 @@ enum { BTP_MEMBER_EMPTY, BTP_MEMBER_ALIVE, BTP_MEMBER_DESTROYED, BTP_MEMBER_ARRI
 typedef struct { char id[64],name[64];unsigned group,member,disabled,rounds; } BtpTacticalUnit;
 typedef struct {
     BtpSceneEnemy unit;
-    unsigned waypoint_count,movement,named;uint8_t waypoints[BTP_ACTOR_WAYPOINTS][2];
+    unsigned waypoint_count,movement,named,spotter;uint8_t waypoints[BTP_ACTOR_WAYPOINTS][2];
 } BtpMissionActor;
 typedef struct {
     char id[64],name[64];unsigned battle,side,reserve,count,finite,stock,repeatable;
@@ -82,7 +82,7 @@ typedef enum { BTP_EVENT_END, BTP_EVENT_SAY, BTP_EVENT_CHOICE, BTP_EVENT_IF,
     BTP_EVENT_CALL, BTP_EVENT_RETURN, BTP_EVENT_CHI_NATIVE, BTP_EVENT_CHI_IF,
     BTP_EVENT_CHI_SOUND, BTP_EVENT_CHI_FILM,
     BTP_EVENT_TERRAIN, BTP_EVENT_ACTOR, BTP_EVENT_TRAVEL, BTP_EVENT_WAIT,
-    BTP_EVENT_CONTRACT, BTP_EVENT_PAY_DEBT, BTP_EVENT_TACTICAL_UNIT, BTP_EVENT_LOAN_STRAIN, BTP_EVENT_HANGAR } BtpEventOp;
+    BTP_EVENT_CONTRACT, BTP_EVENT_PAY_DEBT, BTP_EVENT_TACTICAL_UNIT, BTP_EVENT_LOAN_STRAIN, BTP_EVENT_HANGAR, BTP_EVENT_OWNED_SERVICE } BtpEventOp;
 typedef struct {
     char id[64],text[1024],labels[BTP_EVENT_OPTIONS][25];
     char image[64],heading[39];uint16_t picture;

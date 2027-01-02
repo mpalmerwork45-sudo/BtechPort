@@ -32,7 +32,7 @@ BtpWeaponDefinition btp_unit_weapon_definition(const BtpCombatData *d,const BtpC
     const BtpAuthoredWeapon *w=u->infantry ? NULL : btp_authored_weapon(d->definitions,u->record,mount);
     if (w) {
         static const unsigned cluster[]={1,1,1,1,1,1,1,1,1,1,4,6,7,8,2,3,5};
-        return (BtpWeaponDefinition){.name=(const uint8_t *)w->label,.damage=w->damage,.projectiles=cluster[w->behavior],
+        return (BtpWeaponDefinition){.name=(const uint8_t *)w->label,.damage=w->damage,.projectiles=cluster[btp_weapon_family(w->behavior)],
             .heat=btp_vehicle_kind(u->record) ? 0u : w->heat,.near_range=w->near_range,.medium_range=w->medium_range,.far_range=w->far_range,.skill=3};
     }
     unsigned type=mount==11 && !u->infantry ? 33u : btp_combat_weapon_type(u,mount)&127u;
@@ -50,6 +50,13 @@ unsigned btp_combat_mount_range(const BtpCombatData *d,const BtpCombatProfile *p
        the packed DOS fields. No global weapon table is patched: two mounts
        with the same visual behavior may have different damage/heat/ranges. */
     unsigned distance=btp_combat_shot_distance(a,t);
+    if (w->behavior>=BTP_GAUSS) {
+        /* Three CHI distance units per tabletop hex. Include the far end
+           of each range band and charge the two-hex Gauss minimum. */
+        unsigned hex=(distance+2u)/3u;if (!hex) hex=1;
+        if (w->behavior==BTP_GAUSS && minimum && hex<=2) *minimum=3u-hex;
+        return distance<=w->near_range ? 0u : distance<=w->medium_range ? 1u : distance<=w->far_range ? 2u : 3u;
+    }
     return distance<w->near_range ? 0u : distance<w->medium_range ? 1u : distance<w->far_range ? 2u : 3u;
 }
 

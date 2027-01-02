@@ -24,6 +24,7 @@ const char *btp_content_party_name(const BtpResources *resources,const BtpState 
 int btp_party_recruit(BtpState *state,unsigned skill);
 int btp_party_recruit_resources(BtpState *state,const BtpResources *resources,unsigned skill);
 int btp_party_walkable(const BtpState *state,const BtpResources *resources,int x,int y,int mech);
+BtpBlock btp_party_block(const BtpState *state,const BtpResources *resources,int x,int y);
 int btp_party_can_stand(const BtpState *state,const BtpResources *resources,int cursor_x,int cursor_y);
 int btp_party_entrance(const BtpState *state,const BtpResources *resources,const BtpMap *map,int local_x,int local_y);
 int btp_party_entrance_scene(const BtpState *state,const BtpResources *resources,const BtpMap *map,int local_x,int local_y,unsigned *scene);

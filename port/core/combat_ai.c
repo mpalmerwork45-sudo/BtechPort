@@ -138,7 +138,12 @@ static int score_plan(const BtpState *s,const BtpResources *r,const BtpMap *map,
                 if (direction<8) out->direction=(uint8_t)direction;
             }
         }
-        if (btp_combat_scene_los(r,s,map,t.x,t.y,a.x,a.y)>0) {
+        BtpShotLane lane;
+        int marked=btp_battle_lane(s,btp_adventure(r),map,target,&lane);
+        int exposed=!marked;
+        for (unsigned point=1;point<lane.count;++point)
+            if (lane.y[point]==a.y && abs((int)lane.x[point]-a.x)<=!a.infantry) exposed=1;
+        if (exposed && (marked || btp_combat_scene_los(r,s,map,t.x,t.y,a.x,a.y)>0)) {
             /* Current observable loadout only; never inspect future enemy
                orders or draw RNG to guess the next hit. */
             for (unsigned w=0;w<10;++w) {
