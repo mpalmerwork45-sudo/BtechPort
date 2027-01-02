@@ -7,17 +7,21 @@ import tkinter as tk
 
 from PIL import ImageGrab
 
-from app_runtime import binary, settings
+from app_runtime import binary, settings, project_slot_name
 from authoring_service import revision
 from campaign_source import build
 from editor_model import ProjectDocument, encoded
 from editor_sources import open_sources
-from launcher import Launcher, BELL_RUN, CINDER_LINE
+from launcher import Launcher, BELL_RUN, CINDER_LINE, WINTER_QUARTERS
 from reference_session import WindowKeys
 
 
-def run(env, work, source=None, *, cinder=False):
-    if cinder:
+def run(env, work, source=None, *, cinder=False, winter=False):
+    if winter:
+        title_prefix,game,package="BattleTech - Winter Quarters",WINTER_QUARTERS,"winter-quarters"
+        first,decision,alternative="wq:dry-creek","wq:risk","wq:tow"
+        expected={"damage","damaged-tow","back"}
+    elif cinder:
         title_prefix,game,package="The Cinder Line",CINDER_LINE,"cinder-line"
         first,decision,alternative="cinder:scales","cinder:copy","cinder:silence"
         expected={"wire","sealed","delay"}
@@ -63,11 +67,34 @@ def run(env, work, source=None, *, cinder=False):
             time.sleep(0.25)
             if not resume:
                 keys.key(handle, "space")
+                if winter:
+                    # Read Bryan's two pages and save on the street.
+                    keys.key(handle, "space")
+                    keys.key(handle, "space")
                 keys.key(handle, "Up")
                 keys.key(handle, "F5")
                 pump(lambda: any(desktop.state_dir.glob(f"games/{package}/*/*.btp")))
             else:
                 assert "--load" in process.args
+                if winter:
+                    # Continue loaded slot one. Fill the other five using
+                    # the real menu, keeping the chosen row between visits.
+                    current = ProjectDocument(desktop.selected_project(), tool)
+                    quick = Path(process.args[process.args.index("--load") + 1])
+                    assert quick.name == project_slot_name(current)
+                    for slot in range(2, 7):
+                        for button in ("space", "Up", "Up", "Up", "Return", "KP_Down",
+                                       "KP_Enter" if slot == 6 else "space"):
+                            keys.key(handle, button)
+                        target = quick.parent / project_slot_name(current, slot)
+                        pump(lambda: target.is_file(), 4)
+                        assert target.stat().st_size > 160
+                    # The last two items in the field menu are Journal
+                    # and Overhead Map. Back out before restoring the save.
+                    for button in ("space", "Up", "Up", "space", "Escape",
+                                   "space", "Up", "Return", "Escape", "F9"):
+                        keys.key(handle, button)
+                    print("PASS Winter Quarters six save slots and keypad input", flush=True)
             keys.key(handle, "Ctrl+Shift+Escape")
             pump(lambda: process.poll() is not None)
             assert process.returncode == 0

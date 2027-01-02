@@ -1,0 +1,101 @@
+"""Build The Long Walk, compare saves and walk the first corner in winter."""
+
+import argparse
+import copy
+from pathlib import Path
+
+from app_runtime import binary, default_settings, ROOT
+from authoring_contract import read_json
+from authoring_scenarios import run as scenario
+from bell_verify import compare_sdl, compare_windows
+from campaign_demo import run
+from cinder_verify import budget
+from editor_model import ProjectDocument, encoded
+from landmark_art import draw_art
+from town_layouts import change_layout, layout_for
+from winter_maps import key
+from winter_recipe import DEFAULT
+from winter_routes import PIC, see, turn_to_clinic
+
+
+def winter_street(doc):
+    """Change only a disposable document. No winter passage in the public package."""
+    data = copy.deepcopy(doc.adventure)
+    art = copy.deepcopy(doc.art)
+    home = data["worlds"][0]
+    other = key("leden")
+    variant = key("old-yard")
+    # Only one jigsaw beyond the yard for now. Use full-size planets so the
+    # test will catch a discovery limit or sector collision at the outset.
+    snow = key("drift")
+    rows = ["7777f77777777777", "7fffffff777ff777", "7777777777777777",
+            "7777777777ff7777", "77777777777777f7", "7777fff777777777",
+            "7777777777777777", "7777788777777777"] * 2
+    data["tiles"].append(dict(id=snow, sheet="package:art", mini_color=7,
+                              graphic=draw_art(art, "Drift", rows, prefix="wq")[0][0],
+                              terrain="clear"))
+    data["jigsaws"].append(dict(id=key("snow"), name="Snow",
+                                 rows=[[snow] * 8 for _ in range(8)]))
+    data["worlds"].append(dict(id=other, name="Leden", cities=[], patches=[],
+                               pieces=[[key("snow")] * len(row) for row in home["pieces"]]))
+    doc.replace_art(art, data)
+    change_layout(doc, variant, source_id=key("dry-creek"), name="Old workshops",
+                  world=other, at=[704, 688], tiles={key(f"grass-{n}"): snow for n in range(4)})
+    data = copy.deepcopy(doc.adventure)
+    local = data["maps"][-1]
+    door = next(row["entrance"] for row in layout_for(doc, variant)["anchors"]
+                if row["source"] == key("clinic"))
+    # Door positions are shared, but staff and events must be local.
+    local["entrances"] = [d for d in local["entrances"] if d["id"] == door]
+    local["entrances"][0].update(name="aid station", event=key("winter-call"))
+    data["events"].append(dict(id=key("winter-call"), op="say", portrait="none",
+                               text="An old fitter reaches for the badge on the desk.",
+                               next=key("end")))
+    data["start"].update(map=variant, event=key("end"))
+    doc.replace_adventure(data)
+    change_layout(doc, variant)  # A refresh must preserve the local doorway.
+    return doc
+
+
+def trial(output, runner, settings):
+    doc = winter_street(ProjectDocument(output / "game", binary("btp-project")))
+    steps = [see(world=key("leden"), phase="exploration"), PIC, *turn_to_clinic(),
+             see(event=key("winter-call"), variable=key("chit"), value=0), PIC]
+    return scenario(doc, dict(format="btp-author-scenario-v1", steps=steps),
+                    output / "private-street", runner, settings)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, required=True, help="New private directory")
+    parser.add_argument("--sdl", action="store_true", help="Replay recorded keys through SDL")
+    parser.add_argument("--windows", action="store_true", help="Compare both route modes in Wine")
+    args = parser.parse_args()
+    validator = binary("btp-project")
+    runner = binary("btp-author-playtest")
+    settings = default_settings()
+    settings.pop("player")
+    result = run(read_json(DEFAULT), args.output, validator, runner,
+                 binary("btp-author-analyze"), settings, checks=True)
+    if result["status"] != "passed":
+        raise SystemExit(f"Check failed. See {args.output}/demo-report.json")
+    output = Path(result["source"]).parent
+    routes = result["checks"]["routes"]
+    print(len(routes["cases"]), "routes and", len(routes["checkpoints"]), "checkpoints passed", flush=True)
+    source = ProjectDocument(output / "source", validator)
+    # The full design deliberately exceeds v5. Report the measurements
+    # independently of whether the current shift passed its acceptance run.
+    costs = budget(source, read_json(ROOT / "docs/winter-quarters-budget.json"))
+    (output / "projected-budget.json").write_bytes(encoded(costs))
+    proof = trial(output, runner, settings)
+    if proof["status"] != "passed":
+        raise SystemExit(f"Winter street failed. See {proof['report']}")
+    print("Winter turn and independent doorway passed", flush=True)
+    if args.sdl:
+        compare_sdl(routes, output / "sdl", settings)
+    if args.windows:
+        compare_windows(routes, output / "windows", validator, settings)
+
+
+if __name__ == "__main__":
+    main()

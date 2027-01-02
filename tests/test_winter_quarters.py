@@ -1,0 +1,153 @@
+"""First-shift acceptance. Use private profiles and a disposable second street."""
+
+import copy
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+
+from app_runtime import binary, default_settings
+from authoring_analysis import graph_checks
+from authoring_contract import AuthoringError, check, read_json
+from authoring_scenarios import pin_checkpoint, run
+from campaign_demo import dependencies
+from campaign_limits import schema
+from campaign_routes import run_routes
+from editor_model import ProjectDocument
+from town_layouts import layout_for
+from winter_maps import key
+from winter_recipe import DEFAULT, RECIPE
+from winter_routes import ENTER, PIC, READ, here, pick, press, see
+from winter_story import HAWK
+from winter_verify import trial, winter_street
+
+TOOL = binary("btp-project")
+RUNNER = binary("btp-author-playtest")
+SETTINGS = default_settings()
+SETTINGS.pop("player")
+
+
+class FirstShift(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        private = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(private.cleanup)
+        cls.root = Path(private.name)
+        cls.output = cls.root / "release"
+        cls.doc, cls.evidence = RECIPE.build(read_json(DEFAULT), cls.output, TOOL)
+
+    def test_source_and_public_street(self):
+        a = self.doc.adventure
+        check(a, schema(5))
+        self.assertEqual(self.doc.files(), ProjectDocument(self.output / "game", TOOL).files())
+        self.assertEqual(self.doc.manifest["package_id"], "winter-quarters")
+        self.assertEqual(self.doc.manifest["requires"], "chi-original-dos-1.03")
+        self.assertEqual(self.doc.manifest["gameplay"], dict(format="btp-gameplay-v1",
+                         combat_default="enhanced", movement_steps=1, combat_speed=1, outtakes=1))
+        self.assertEqual([w["id"] for w in a["worlds"]], [key("antias")])
+        self.assertEqual([m["id"] for m in a["maps"]], [key("dry-creek")])
+        self.assertEqual([m["id"] for m in self.doc.content["mechs"]], [HAWK])
+        self.assertFalse(self.evidence["dependencies"]["original_assets_included"])
+        graph = graph_checks(self.doc)
+        self.assertEqual(graph["diagnostics"], [])
+        self.assertEqual(graph["reachable_from_declared_roots"], len(a["events"]))
+        screens = {i["id"]: (i["width"], i["height"]) for i in self.doc.art["images"]
+                   if i["kind"] == "screen"}
+        for name in ("opening", "mara", "bryan", "pike", "teo"):
+            self.assertEqual(screens[key(name)], (320, 200) if name == "opening" else (88, 88))
+            self.assertIn(f"examples/authoring/winter-quarters/{name}.png", self.evidence["inputs"])
+
+    def test_opening_again_preserves_edited_source(self):
+        root = RECIPE.launcher_project(self.root / "profile", TOOL)
+        doc = ProjectDocument(root, TOOL)
+        a = copy.deepcopy(doc.adventure)
+        a["people"][0]["name"] = "Dale"
+        doc.replace_adventure(a)
+        doc.save()
+        reopened = RECIPE.launcher_project(self.root / "profile", TOOL)
+        self.assertEqual(ProjectDocument(reopened, TOOL).adventure, a)
+        self.assertNotEqual(self.doc.adventure, a)
+        with self.assertRaises(AuthoringError):
+            RECIPE.expand(read_json(DEFAULT), self.output, TOOL)
+
+    def test_linked_variant_preserves_only_local_behaviour(self):
+        doc = winter_street(ProjectDocument(self.output / "game", TOOL))
+        home, other = doc.adventure["maps"]
+        link = layout_for(doc, other["id"])
+        self.assertEqual(link["source"], home["id"])
+        expected = [[link["tiles"].get(cell, cell) for cell in row] for row in home["rows"]]
+        self.assertNotEqual(expected, home["rows"])
+        self.assertEqual(expected, other["rows"])
+        clinic = next(d for d in home["entrances"] if d["id"] == key("clinic"))
+        self.assertEqual([d["at"] for d in other["entrances"]], [clinic["at"]])
+        self.assertEqual(other["entrances"][0]["event"], key("winter-call"))
+        self.assertEqual(self.doc.files(), ProjectDocument(self.output / "game", TOOL).files())
+
+    @unittest.skipIf(dependencies(SETTINGS), "Supply CHI and prepare the local caches")
+    def test_winter_turn(self):
+        result = trial(self.output, RUNNER, SETTINGS)
+        self.assertEqual(result["status"], "passed", result["diagnostics"])
+
+    @unittest.skipIf(dependencies(SETTINGS), "Supply CHI and prepare the local caches")
+    def test_opening_waits_and_consumes_the_key(self):
+        steps = [PIC, press("idle", 90), see(event=key("opening")), PIC,
+                 press("accept"), see(event=key("summer")), READ, here(20, 46)]
+        dest = self.root / "intro"
+        result = run(self.doc, dict(format="btp-author-scenario-v1", steps=steps), dest, RUNNER, SETTINGS)
+        self.assertEqual(result["status"], "passed", result["diagnostics"])
+        self.assertEqual((dest / "step-001.ppm").read_bytes(), (dest / "step-004.ppm").read_bytes())
+
+    @unittest.skipIf(dependencies(SETTINGS), "Supply CHI and prepare the local caches")
+    def test_walks_and_mutually_exclusive_payroll(self):
+        routes = self.root / "routes"
+        result = run_routes(self.doc, read_json(self.output / "routes.json"), routes,
+                            RUNNER, SETTINGS, compare=True)
+        self.assertEqual(result["status"], "passed", [c["diagnostics"] for c in result["cases"]])
+        cases = {c["id"]: c for c in result["cases"]}
+        self.assertTrue({"steps-1", "steps-2", "steps-4", "camp", "town", "yard",
+                         "refuse", "back"}.issubset(cases))
+        self.assertTrue(all(c["comparison"]["exact_final_save"] for c in cases.values()))
+        # A late tow or a reprinted slip must never pay a second wage.
+        for name in ("haul", "clean", "tow", "damage", "damaged-tow", "repeat", "ticket", "retry"):
+            state = read_json(Path(cases[name]["continuation"]["report"]))["result"]["state"]
+            damage = name in ("damage", "damaged-tow")
+            bill = 20 + 35 * damage + 100 * (name == "ticket")
+            self.assertEqual(state["credits"], 500 - bill, name)
+            self.assertEqual(state["progress"]["deductions"], bill)
+            self.assertEqual(state["progress"]["earnings"], 500)
+            self.assertTrue(state["party"][0]["on_foot"])
+            self.assertEqual(state["owned_mechs"], 0)
+            for job, paid in (("sound", not damage), ("charge", damage), ("loan", True),
+                              ("ticket", name == "ticket")):
+                status = state["progress"]["contracts"][key(job)]["status"]
+                self.assertEqual(status, "paid" if paid else "offered", (name, job))
+        for checkpoint, credits, owned in (("keys", 0, 1), ("counterfoil", 480, 0), ("paid", 480, 0)):
+            snapshot = read_json(routes / f"setup-{checkpoint}" / "report.json")["result"]["state"]
+            self.assertEqual((snapshot["credits"], snapshot["owned_mechs"]), (credits, owned))
+
+        # Repeat the diagonal doorway check in the much larger Hawk.
+        # A full stride can be interrupted at the joint, gate and door.
+        fork = pin_checkpoint(routes / "setup-fork/checkpoint-fork.btp")
+        for index, stride in enumerate((1, 2, 4)):
+            with self.subTest(stride=stride):
+                steps = [pick("Brace the foot"), READ, press("menu"), press("down"),
+                         press("accept"), press("accept")]
+                if index:
+                    steps.append(press("down", index))
+                steps.append(press("accept"))
+                for distance, event in ((10, "boot"), (8, "creak"), (22, "return")):
+                    steps.extend([press("down", (distance+stride-1)//stride),
+                                  see(event=key(event)), READ])
+                steps.extend([press("down", 20//stride), here(24, 45), press("right", 8//stride),
+                              press("up-right", 4//stride), see(phase="entry"), ENTER,
+                              see(event=key("hand-in"), owned_mechs=1)])
+                case = dict(format="btp-author-scenario-v1", checkpoint=fork, steps=steps)
+                result = run(self.doc, case, self.root / f"stride-{stride}", RUNNER, SETTINGS)
+                self.assertEqual(result["status"], "passed", result["diagnostics"])
+
+
+if __name__ == "__main__":
+    unittest.main()
