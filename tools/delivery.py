@@ -18,7 +18,7 @@ def asset_report(doc):
     sources=json.loads(doc.metadata.get('EDITOR.json',b'{}')).get('tile_sources',{})
     files=doc.files()  # Newly authored graphics may not have a disk snapshot yet.
     return dict(package=doc.manifest['package_id'],requires=doc.manifest['requires'],
-        files=[dict(path=n,bytes=len(files[n]),sha256=hashlib.sha256(files[n]).hexdigest()) for n in references(doc.manifest)],
+        files=[dict(path=n,bytes=len(files[n]),sha256=hashlib.sha256(files[n]).hexdigest()) for n in references(doc.manifest) if n in files],
         images=[dict(id=i['id'],name=i['name'],kind=i['kind'],frames=len(i['frames']),
                      origin='Independent placeholder; reconstruct the original base locally' if digest(i['frames'])==placeholders.get(i['id']) else 'Copy of original artwork; original rights still apply' if i['name'].startswith('Original sprite') or original_source(sources.get(i['id'])) else 'Package pixels; consult source documents',
                      source=sources.get(i['id'])) for i in doc.art['images']],

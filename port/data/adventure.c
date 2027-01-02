@@ -923,7 +923,7 @@ int btp_adventure_load(const char *path,const BtpDefinitions *d,BtpAdventure *ou
         unsigned n=nodes[i];BtpEventNode *e=&a->nodes[i];
         const char *const ops[]={"end","say","choice","if","flag","reward","recruit","transfer","shop","battle","lua","finish","picture","repair","rearm","heal","salvage","variable","objective","check","reinforce","battle_end",
             "call","return","chi_native","chi_if","chi_sound","chi_film","terrain","actor","travel","wait",
-            "contract","pay_debt","tactical_unit","loan_strain","hangar","owned_service"};
+            "contract","pay_debt","tactical_unit","loan_strain","hangar","owned_service","load_game","supply"};
         if (!option(&j,n,"op",ops,sizeof ops/sizeof *ops,&e->op)) goto done;
         if (a->version==1 && e->op==BTP_EVENT_PICTURE) { btp_json_error(&j,n,"picture requires adventure v2");goto done; }
         e->picture=65535;unsigned image=btp_json_optional(&j,n,"image");
@@ -976,8 +976,15 @@ int btp_adventure_load(const char *path,const BtpDefinitions *d,BtpAdventure *ou
                 !next(&j,n,"failure",a,&e->next[1]) || !next(&j,n,"unchanged",a,&e->next[2])) goto done;
             a->progress=1;break;
         }
-        case BTP_EVENT_HANGAR:
-            if (a->version<6) { btp_json_error(&j,n,"hangar requires adventure v6");goto done; }
+        case BTP_EVENT_SUPPLY: {
+            const char *const kinds[]={"medical","surgery","mapper"};
+            if (a->version<6 || !option(&j,n,"item",kinds,3,&e->argument) ||
+                !number(&j,n,"cost",0,BTP_CONTRACT_AMOUNT,&e->value) ||
+                !next(&j,n,"failure",a,&e->next[1]) || !next(&j,n,"unchanged",a,&e->next[2])) goto done;
+            break;
+        }
+        case BTP_EVENT_LOAD_GAME:case BTP_EVENT_HANGAR:
+            if (a->version<6) { btp_json_error(&j,n,"this service requires adventure v6");goto done; }
             break;
         case BTP_EVENT_LOAN_STRAIN:
             if (a->version<6 || !REF(&j,n,"contract",a->contracts,a->contract_count,&e->argument) ||

@@ -9,7 +9,7 @@ typedef struct {
     const char *play_map,*event_trace,*bld_trace;unsigned play_x,play_y;
     unsigned explicit_dependencies;
     int sprite_preview, world_overview, headless, debug, trace, smoke, smoke_fast, conversation_checkpoint, shop_talk_checkpoint;
-    int title_preview,intro_preview,mute;
+    int title_preview,intro_preview,mute,music_volume,effects_volume;
     BtpContentProfile edition; /* NONE asks on an ordinary interactive launch. */
 } BtpOptions;
 typedef struct {

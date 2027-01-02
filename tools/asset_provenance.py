@@ -151,16 +151,16 @@ def reconstruct(document,output,data):
 
 def local_project(document,settings,state_dir):
     """Resolve distributed placeholders into a private, content-pinned copy."""
-    from editor_model import references
+    from editor_model import play_revision
     if RECIPE not in document.metadata:return document
     recipe=json.loads(document.metadata[RECIPE]);by_id={v['id']:v for v in document.art['images']}
     if not any(digest(by_id[v['id']]['frames'])==v['placeholder_sha256'] for v in recipe['tiles'] if v['id'] in by_id):return document
     candidate=reconstructed_document(document,settings.get('data',''))
-    files=candidate.files();identity=hashlib.sha256(b''.join(files[n] for n in references(candidate.manifest))).hexdigest()
+    files=candidate.files();identity=play_revision(candidate.manifest,files)
     target=Path(state_dir)/'local-resources'/identity/'game'
     if target.exists():
         existing=ProjectDocument(target,document.validator)
-        if any(existing.snapshot.get(n)!=files[n] for n in references(candidate.manifest)):
+        if play_revision(existing.manifest,existing.snapshot)!=identity:
             raise EditorError('A private reconstructed project was edited. Preserve it separately before reusing this launcher cache.')
         return existing
     candidate.export(target);return ProjectDocument(target,document.validator)

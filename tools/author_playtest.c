@@ -220,8 +220,8 @@ static void event_trace(void *context,const BtpState *s,const BtpResources *r,co
 }
 static const char *phase_name(unsigned phase)
 {
-    static const char *names[]={"exploration","entry","text","choice","shop","battle","fault","complete","presentation","hangar"};
-    return phase<10 ? names[phase] : "unknown";
+    static const char *names[]={"exploration","entry","text","choice","shop","battle","fault","complete","presentation","hangar","load"};
+    return phase<sizeof names/sizeof *names ? names[phase] : "unknown";
 }
 static void location(const BtpState *s,const BtpResources *r)
 {

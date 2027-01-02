@@ -50,6 +50,29 @@
     "save_policy": {
       "const": "strict-content-v1"
     },
+    "title_audio": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event": {
+          "type": "string",
+          "maxLength": 63,
+          "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+        },
+        "file": {
+          "const": "title.wav"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "event",
+        "file",
+        "sha256"
+      ]
+    },
     "definitions": {
       "type": "string",
       "minLength": 1,

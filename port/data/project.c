@@ -72,6 +72,7 @@ static int expected(BtpJson *j,unsigned obj,const char *key,const char *want)
 void btp_project_free(BtpProject *p)
 {
     if (!p) return;
+    free(p->title_audio.pcm);
     free(p->adventure.maps);
     free(p->chi_resources);
     free(p->chi_spatial);
@@ -269,6 +270,8 @@ BtpProject *btp_project_load(const char *root,BtpRoster *roster,BtpPortraits *po
         if (strcmp(relative,"chi-presentation.json")) { btp_json_error(&j,chi_art,"expected chi-presentation.json");goto done; }
         if (!btp_chi_presentation_load(root,relative,p,art,&digest,error)) goto done;
     }
+    unsigned title_audio=btp_json_optional(&j,1,"title_audio");
+    if (title_audio && !btp_title_audio_load(p,&j,title_audio,root,&digest,error)) goto done;
     unsigned gameplay=btp_json_optional(&j,1,"gameplay");
     if (p->adventure.version<6) {
         for (unsigned i=0;i<p->definitions.weapon_count;++i) if (p->definitions.weapons[i].behavior>=BTP_GAUSS) {

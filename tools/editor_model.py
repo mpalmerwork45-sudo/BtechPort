@@ -63,7 +63,19 @@ def references(manifest: dict) -> list[str]:
         *([manifest["chi_events"]] if "chi_events" in manifest else []),
         *manifest.get("resources", []),
         *[script["file"] for script in manifest.get("scripts", [])],
-        *[asset["file"] for asset in manifest["assets"]]]))
+        *[asset["file"] for asset in manifest["assets"]],
+        *([manifest["title_audio"]["file"]] if "title_audio" in manifest else [])]))
+
+
+def play_revision(manifest, files):
+    """Keep legacy launch paths. The optional title's declared hash is already
+    in project.json, so unplugging the audio cannot hide an existing slot."""
+    music=manifest.get("title_audio",{}).get("file")
+    h=hashlib.sha256()
+    for name in references(manifest):
+        if name!=music:
+            h.update(files[name])
+    return h.hexdigest()
 
 
 def encoded(value: dict) -> bytes:
@@ -118,7 +130,9 @@ class ProjectDocument:
         else:
             run_validator(self.validator, self.root)
             self.manifest = json.loads((self.root / "project.json").read_bytes())
-            self.snapshot = {name: child(self.root, name).read_bytes() for name in references(self.manifest)}
+            music = self.manifest.get("title_audio", {}).get("file")
+            self.snapshot = {name: child(self.root, name).read_bytes() for name in references(self.manifest)
+                             if name != music or child(self.root, name).is_file()}
         # Attribution travels through history/save/export, without becoming
         # a runtime dependency or part of the game's content fingerprint.
         for name in METADATA_FILES:
@@ -293,6 +307,10 @@ class ProjectDocument:
         if self.source is not None:
             if child(self.root,'project.json').exists():
                 raise EditorError('project.json appeared outside this editor. Keep build outputs separate from sources.')
+            music=self.manifest.get("title_audio",{}).get("file")
+            audio_source=self.source.index.get("files",{}).get(music)
+            if audio_source and audio_source not in self.source.disk and child(self.root,audio_source).exists():
+                raise EditorError(f'{audio_source} appeared outside this editor. Reopen before saving.')
             for name,original in self.source.disk.items():
                 try:unchanged=child(self.root,name).read_bytes()==original
                 except OSError:unchanged=False
@@ -459,7 +477,7 @@ class ProjectDocument:
                 raise EditorError(f"Configure an existing {key} path in Player setup.")
         # One save namespace per exact edit. Preview never loads or overwrites
         # a user's normal campaign or a previous content revision.
-        digest = hashlib.sha256(b"".join(self.snapshot[name] for name in references(self.manifest))).hexdigest()[:20]
+        digest = play_revision(self.manifest,self.snapshot)[:20]
         work = state_dir / "play" / self.manifest["package_id"] / digest
         work.mkdir(parents=True, exist_ok=True)
         # Native campaigns have the same logos/title/new-or-load flow as the

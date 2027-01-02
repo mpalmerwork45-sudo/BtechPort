@@ -46,7 +46,11 @@ void btp_world_reveal(BtpState *s)
     if (s->event.enabled && s->event.explore_width) {
         int x=s->campaign.world_x/16,y=s->campaign.world_y/16;
         if (!s->event.planet) { x-=(s->campaign.world_x-s->x_half)/16;y-=(s->campaign.world_y-s->y_half)/16; }
-        for (int yy=y-1;yy<=y+1;++yy) for (int xx=x-1;xx<=x+1;++xx)
+        /* The Mapper charts the current 64-tile planetary sector. Normal
+           travel and interior maps keep the nine-cell discovery footprint. */
+        int survey=s->event.planet && s->story_flags[49];
+        int left=survey ? x/8*8 : x-1,top=survey ? y/8*8 : y-1,span=survey ? 8 : 3;
+        for (int yy=top;yy<top+span;++yy) for (int xx=left;xx<left+span;++xx)
             if (xx>=0 && yy>=0 && xx<s->event.explore_width && yy<s->event.explore_height) {
                 unsigned bit=s->event.explore_offset+(unsigned)yy*s->event.explore_width+(unsigned)xx;
                 uint8_t mask=(uint8_t)(128u>>(bit%8));

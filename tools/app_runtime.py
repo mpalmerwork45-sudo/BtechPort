@@ -155,7 +155,7 @@ def game_command(choice, paths, state_dir, project=None, resume=False):
     command=[str(player.resolve())]
     original=choice in ('Original','Updated')
     if project:
-        from editor_model import ProjectDocument,references,needs_original
+        from editor_model import ProjectDocument,play_revision,needs_original
         doc=ProjectDocument(Path(project),binary('btp-project'))
         from asset_provenance import local_project
         doc=local_project(doc,paths,state_dir)
@@ -163,7 +163,7 @@ def game_command(choice, paths, state_dir, project=None, resume=False):
         identity=doc.manifest['package_id']
         # A changed project gets fresh launch/save slots, preserving earlier
         # revisions. C save loading still verifies the full package fingerprint.
-        digest=hashlib.sha256(b''.join(doc.snapshot[name] for name in references(doc.manifest))).hexdigest()[:16]
+        digest=play_revision(doc.manifest,doc.snapshot)[:16]
         save=state_dir/'games'/identity/digest/'game.btp'
         candidate=save.parent/project_slot_name(doc)
         playable=doc.root
@@ -174,7 +174,7 @@ def game_command(choice, paths, state_dir, project=None, resume=False):
             if not playable.exists():doc.export(playable)
             else:
                 retained=ProjectDocument(playable,doc.validator)
-                if any(retained.snapshot.get(name)!=doc.snapshot[name] for name in references(doc.manifest)):
+                if play_revision(retained.manifest,retained.snapshot)!=play_revision(doc.manifest,doc.snapshot):
                     raise EditorError('The cached playable package was edited. Preserve it separately, then choose a new launcher state directory.')
             doc.unchanged_on_disk()
         # Preserve the exact playable revision independently of the editable

@@ -30,7 +30,7 @@ STEP_SCHEMAS = [
         battle_outcome=enum('none','pending','win','loss','retreat'),round_min=integer(0,65535),round_max=integer(0,65535),
         person=ID,health_min=integer(0,255),mech=ID,armor_min=integer(0,2805),armor_max=integer(0,2805),
         structure_min=integer(0,2040),structure_max=integer(0,2040),ammo_min=integer(0,2550),ammo_max=integer(0,2550),
-        phase=enum('exploration','entry','text','choice','shop','battle','fault','complete','hangar'),
+        phase=enum('exploration','entry','text','choice','shop','battle','fault','complete','hangar','load'),
         world=ID,world_at=MOVEMENT,formation=enum('compact'),
         discovered=dict(oneOf=[obj(dict(**{area:ID},at=array(integer(0,1023 if area=='world' else 63),2,2),seen=integer(0,1)),[area,'at','seen'])
                                for area in ('world','map')]),

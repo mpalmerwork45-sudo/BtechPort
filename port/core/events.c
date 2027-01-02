@@ -184,6 +184,24 @@ static void run(BtpState *s,const BtpResources *r)
             else s->battle_mission.outcome=(uint8_t)(e->value+1);
             break;
         case BTP_EVENT_CHECK:target=e->next[btp_mission_check(s,r,e) ? 0 : 1];break;
+        case BTP_EVENT_SUPPLY: {
+            /* Share the permanent inventory with Heal and the Mapper. A return
+               visit or reloaded transaction must never charge a second time. */
+            uint8_t *owned=e->argument==0 ? &s->party.medical_kit :
+                           e->argument==1 ? &s->party.advanced_kit : &s->story_flags[49];
+            if (*owned) target=e->next[2];
+            else if (s->credits<e->value) target=e->next[1];
+            else {
+                *owned=1;s->credits-=e->value;
+                if (e->argument==2) btp_world_reveal(s);
+            }
+            break;
+        }
+        case BTP_EVENT_LOAD_GAME:
+            /* The native six slots already understand package fingerprints.
+               Cancelling or acknowledging a failed load returns to next. */
+            v->phase=BTP_EVENT_LOADING;btp_menu_open(s);
+            s->campaign.ui=BTP_MENU_LOAD;s->campaign.selected=s->menu.slot;return;
         case BTP_EVENT_HANGAR:v->phase=BTP_EVENT_STORING;return;
         case BTP_EVENT_LOAN_STRAIN:
             if (!btp_loan_strain(s,a,e->argument,e->value)) target=e->next[1];
@@ -336,7 +354,7 @@ void btp_events_tick(BtpState *s,const BtpResources *r,BtpAction action)
     if (v->phase==BTP_EVENT_COMPLETE) { ++s->tick;if (action==BTP_ACCEPT || action==BTP_OPEN_MENU) s->menu.quit=1;return; }
     if (s->mode==BTP_ACTIONS) {
         ++s->tick;btp_menu_input(s,r,action==BTP_OPEN_MENU ? BTP_ACCEPT : action);
-        if (s->mode!=BTP_ACTIONS && v->phase==BTP_EVENT_TRADING) { advance(s,a->nodes[v->node].next[0]);run(s,r); }
+        if (s->mode!=BTP_ACTIONS && (v->phase==BTP_EVENT_TRADING || v->phase==BTP_EVENT_LOADING)) { advance(s,a->nodes[v->node].next[0]);run(s,r); }
         return;
     }
     ++s->tick;
@@ -510,7 +528,7 @@ int btp_events_decode(BtpState *s,const uint8_t b[128])
     }
     for (unsigned i=b[127]>=2 ? 122u : b[127] ? 117u : 112u;i<127;++i) if (b[i]) return 0;
     for (unsigned i=0;i<64;++i) if (v->flags[i]>1) return 0;
-    return (v->enabled==1 || (s->bridge.enabled && !v->enabled)) && (v->phase<=(s->bridge.enabled ? BTP_EVENT_PRESENTATION : BTP_EVENT_COMPLETE) || v->phase==BTP_EVENT_STORING) && v->node<BTP_EVENT_NODES && v->selected<(v->phase==BTP_EVENT_STORING ? BTP_STORAGE_RACKS : 6u) && v->page<5 &&
+    return (v->enabled==1 || (s->bridge.enabled && !v->enabled)) && (v->phase<=(s->bridge.enabled ? BTP_EVENT_PRESENTATION : BTP_EVENT_COMPLETE) || v->phase==BTP_EVENT_STORING || v->phase==BTP_EVENT_LOADING) && v->node<BTP_EVENT_NODES && v->selected<(v->phase==BTP_EVENT_STORING ? BTP_STORAGE_RACKS : 6u) && v->page<5 &&
         v->origin_map<scene_limit && v->map<scene_limit && v->return_map<scene_limit;
 }
 int btp_events_valid(const BtpState *s,const BtpResources *r)
@@ -559,6 +577,8 @@ int btp_events_valid(const BtpState *s,const BtpResources *r)
         const BtpScene *back=&a->maps[v->return_map];
         if (s->campaign.return_x>=2*back->visual.width || s->campaign.return_y>=2*back->visual.height) return 0;
     } else if (s->campaign.encounter || s->combat.phase) return 0;
+    if (v->phase==BTP_EVENT_LOADING && (e->op!=BTP_EVENT_LOAD_GAME || s->mode!=BTP_ACTIONS ||
+        (s->campaign.ui!=BTP_MENU_LOAD && s->campaign.ui!=BTP_MENU_MESSAGE))) return 0;
     if (v->phase==BTP_EVENT_TRADING && (e->op!=BTP_EVENT_SHOP || s->mode!=BTP_ACTIONS || !btp_broker_page(s->campaign.ui))) return 0;
     if (v->phase==BTP_EVENT_TEXT) {
         char lines[96][28];if (e->op==BTP_EVENT_PICTURE) { if (v->page || v->selected) return 0; }

@@ -20,7 +20,7 @@
 int btp_options(int argc, char **argv, BtpOptions *o)
 {
     *o = (BtpOptions){.data = "Original DOS",.dialogue_data="work/talk-data.bin",.combat_data="work/combat-data.bin",.world_data="work/world-data.bin",
-        .save_file="work/player-save.btp",.roster="content/updated/roster.json"};
+        .music_volume=100,.effects_volume=100,.save_file="work/player-save.btp",.roster="content/updated/roster.json"};
     for (int i = 1; i < argc; ++i) {
         const char *arg = argv[i];
         if (!strcmp(arg, "--help")) {
@@ -45,6 +45,8 @@ int btp_options(int argc, char **argv, BtpOptions *o)
                  "  --roster FILE        updated edition's external mech definitions\n"
                  "  --project DIRECTORY authored project; independent projects need no DOS files\n"
                  "  --play-here MAP X Y  new authored playtest at half-tile coordinates\n"
+                 "  --music-volume N     package title level, 0 to 100 (default 100)\n"
+                 "  --effects-volume N   game effects level, 0 to 100 (default 100)\n"
                  "  --mute               disable the native audio device\n"
                  "  --export-sprites FILE write original sprite crops for verification\n"
                  "  --export-tiles FILE  write 64000 decoded tile pixel indices\n"
@@ -76,6 +78,13 @@ int btp_options(int argc, char **argv, BtpOptions *o)
         else if (!strcmp(arg,"--title-preview")) o->title_preview=1;
         else if (!strcmp(arg,"--intro-preview")) o->intro_preview=1;
         else if (!strcmp(arg,"--mute")) o->mute=1;
+        else if (!strcmp(arg,"--music-volume") || !strcmp(arg,"--effects-volume")) {
+            if (++i==argc || !*argv[i] || strspn(argv[i],"0123456789")!=strlen(argv[i])) return 0;
+            unsigned long level=strtoul(argv[i],NULL,10);
+            if (level>100) return 0;
+            if (!strcmp(arg,"--music-volume")) o->music_volume=(int)level;
+            else o->effects_volume=(int)level;
+        }
         else if (!strcmp(arg,"--play-here")) {
             if (i+3>=argc) { fputs("--play-here needs MAP X Y\n",stderr);return 0; }
             o->play_map=argv[++i];char *end;unsigned long x=strtoul(argv[++i],&end,10);

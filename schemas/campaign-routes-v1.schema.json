@@ -355,7 +355,8 @@
                         "battle",
                         "fault",
                         "complete",
-                        "hangar"
+                        "hangar",
+                        "load"
                       ]
                     },
                     "world": {
@@ -1503,7 +1504,8 @@
                         "battle",
                         "fault",
                         "complete",
-                        "hangar"
+                        "hangar",
+                        "load"
                       ]
                     },
                     "world": {

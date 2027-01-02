@@ -1056,7 +1056,7 @@ class AdventureEditor:
         living=self.adventure.get('schema_version',1)>=4
         if not living:available=[op for op in available if op not in ('wait','travel','terrain','actor',*progress.OPS)]
         if self.adventure.get('schema_version',1)<6:
-            available=[op for op in available if op not in ('hangar','loan_strain','owned_service')]
+            available=[op for op in available if op not in ('hangar','loan_strain','owned_service','load_game','supply')]
         field("id",e["id"]);op=field("op",e["op"],available)
         def change(_):self.render_event_form(event_template(self.document,self.event_vars["op"].get(),self.event_id))
         op.bind("<<ComboboxSelected>>",lambda event:self.guard(lambda:change(event)))
@@ -1082,6 +1082,7 @@ class AdventureEditor:
             if key in e and not (picture and key=="cancel"):field(key,e[key],events)
         for key,collection in [("flag","flags"),("person","people"),("map","maps"),("shop","shops"),("encounter","encounters"),("variable","variables"),("objective","objectives"),("group","combat_groups"),("actor","world_actors"),("change","terrain_changes"),("link","travel_links"),("contract","contracts"),("unit","tactical_units")]:
             if key in e:field(key,e[key],[v if isinstance(v,str) else v["id"] for v in self.adventure.get(collection,[])])
+        if e["op"]=="supply":field("item",e["item"],["medical","surgery","mapper"])
         if e["op"]=="owned_service":
             field("bay",e["bay"],["most_valuable","bay_1","bay_2","bay_3","bay_4"])
             field("rounds",e["rounds"])

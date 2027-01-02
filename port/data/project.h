@@ -11,6 +11,7 @@
 #include "data/chi_missions.h"
 #include "data/chi_bridge.h"
 #include "data/gameplay.h"
+#include "data/title_audio.h"
 enum { BTP_LUA_SCRIPTS=16, BTP_LUA_SOURCE=8192 };
 typedef struct { char id[64],source[BTP_LUA_SOURCE+1];size_t length; } BtpLuaScript;
 typedef struct BtpProject {
@@ -21,6 +22,7 @@ typedef struct BtpProject {
     BtpAdventure adventure;
     BtpIndependent independent;
     BtpArt graphics;
+    BtpTitleAudio title_audio;
     unsigned script_count;
     BtpLuaScript scripts[BTP_LUA_SCRIPTS];
     unsigned chi_edition; /* 0: ordinary project, 1: Original, 2: Updated */

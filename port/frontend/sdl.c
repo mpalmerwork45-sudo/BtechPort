@@ -179,6 +179,11 @@ int main(int argc, char **argv)
     uint64_t audio_samples=0,audio_nonzero=0;unsigned audio_peak_bytes=0;
     unsigned smoke_sent = 0, tail_sent = 0;
     int arrival_done = 0;
+    /* Presentation cursors never enter a save. Resume and Play Here open
+       silently even when a slot happens to contain the title painting. */
+    int title_armed=!o.load && !o.play_map, on_title=0;
+    size_t title_position=0;
+    uint64_t title_frames=0;unsigned title_exits=0;
     int running = play, io_failed = 0;
     const char *notice = NULL;
     uint64_t notice_until = 0;
@@ -294,6 +299,7 @@ int main(int argc, char **argv)
                         if (!ok) fprintf(stderr,"%s\n",error.text);
                     }
                     if (ok && !saving) {
+                        title_armed=on_title=0;
                         read = write = held = last_arrow_write = 0; accumulator = 0; last = SDL_GetTicks64();
                         if (audio) SDL_ClearQueuedAudio(audio);
                     }
@@ -303,7 +309,9 @@ int main(int argc, char **argv)
                 }
                 else if (key == SDLK_r && !event.key.repeat) {
                     if (record) { fputs("Restart while recording is unsupported; start a new log.\n", stderr); }
-                    else { btp_initial_state(&o,&state,r); read = write = held = last_arrow_write = 0; }
+                    else { btp_initial_state(&o,&state,r);title_armed=1;on_title=0;title_position=0;
+                        if (audio) SDL_ClearQueuedAudio(audio);
+                        read = write = held = last_arrow_write = 0; }
                 } else {
                     /* Resolve Space when its queued input is consumed. Several
                        key events can arrive before exploration enters a popup. */
@@ -334,7 +342,7 @@ int main(int argc, char **argv)
         while (accumulator >= 32 && running) {
             /* Hold the simulation when the device is behind. Replaying all
                elapsed wall time would queue seconds of sound after a stall. */
-            if (audio && state.menu.sound && !o.smoke_fast && SDL_GetQueuedAudioSize(audio)>2u*BTP_AUDIO_TICK_SAMPLES*sizeof(int16_t)) {
+            if (audio && !o.smoke_fast && SDL_GetQueuedAudioSize(audio)>2u*BTP_AUDIO_TICK_SAMPLES*sizeof(int16_t)) {
                 accumulator=0;break;
             }
             accumulator -= 32;
@@ -348,8 +356,23 @@ int main(int argc, char **argv)
             else {
                 int16_t pcm[BTP_AUDIO_TICK_SAMPLES];
                 btp_game_tick_audio(&state,r,a,audio && !o.smoke_fast ? pcm : NULL);
-                if (audio && state.menu.sound && !o.smoke_fast && SDL_QueueAudio(audio,pcm,sizeof pcm)) { io_failed=1;running=0; }
-                if (audio && state.menu.sound && !o.smoke_fast) {
+                const BtpTitleAudio *cue=r->project ? &r->project->title_audio : NULL;
+                int painting=title_armed && cue && cue->pcm && state.mode==BTP_EVENT &&
+                             state.event.node==cue->node;
+                if (on_title && !painting) {
+                    if (audio) SDL_ClearQueuedAudio(audio);
+                    ++title_exits;title_armed=0;
+                }
+                on_title=painting;
+                int audible=painting ? o.music_volume!=0 : state.menu.sound && o.effects_volume!=0;
+                if (audio && !o.smoke_fast && painting) {
+                    size_t start=title_position;
+                    title_position=btp_title_audio_render(cue,start,o.music_volume,pcm,BTP_AUDIO_TICK_SAMPLES);
+                    title_frames+=title_position-start;
+                } else if (audio && !o.smoke_fast && audible && o.effects_volume<100)
+                    for (unsigned n=0;n<BTP_AUDIO_TICK_SAMPLES;++n) pcm[n]=(int16_t)(pcm[n]*o.effects_volume/100);
+                if (audio && audible && !o.smoke_fast && SDL_QueueAudio(audio,pcm,sizeof pcm)) { io_failed=1;running=0; }
+                if (audio && audible && !o.smoke_fast) {
                     unsigned queued=SDL_GetQueuedAudioSize(audio);if (queued>audio_peak_bytes) audio_peak_bytes=queued;
                     audio_samples+=BTP_AUDIO_TICK_SAMPLES;
                     for (unsigned n=0;n<BTP_AUDIO_TICK_SAMPLES;++n) audio_nonzero+=pcm[n]!=0;
@@ -358,9 +381,9 @@ int main(int argc, char **argv)
                     unsigned request=state.menu.io;
                     int ok=btp_save_menu(&state,r,o.save_file,1,&error);
                     if (!ok) fprintf(stderr,"%s\n",error.text);
-                    if (ok && request==BTP_MENU_IO_LOAD) { read=write=held=last_arrow_write=0;accumulator=0;if (audio) SDL_ClearQueuedAudio(audio); }
+                    if (ok && request==BTP_MENU_IO_LOAD) { title_armed=on_title=0;read=write=held=last_arrow_write=0;accumulator=0;if (audio) SDL_ClearQueuedAudio(audio); }
                 }
-                if (audio && !state.menu.sound) SDL_ClearQueuedAudio(audio);
+                if (audio && !audible) SDL_ClearQueuedAudio(audio);
                 if (state.menu.quit) running=0;
             }
             if (!movement_mode(&state)) held = 0;
@@ -407,8 +430,9 @@ int main(int argc, char **argv)
         FILE *report=btp_fopen(o.audio_report,"w");
         if (!report) result=1;
         else {
-            if (fprintf(report,"{\"opened\":%u,\"rate\":%u,\"samples\":%llu,\"nonzero\":%llu,\"peak_queued_bytes\":%u}\n",audio!=0,BTP_AUDIO_RATE,
-                (unsigned long long)audio_samples,(unsigned long long)audio_nonzero,audio_peak_bytes)<0) result=1;
+            if (fprintf(report,"{\"opened\":%u,\"rate\":%u,\"samples\":%llu,\"nonzero\":%llu,\"peak_queued_bytes\":%u,\"title_samples\":%llu,\"title_exits\":%u}\n",audio!=0,BTP_AUDIO_RATE,
+                (unsigned long long)audio_samples,(unsigned long long)audio_nonzero,audio_peak_bytes,
+                (unsigned long long)title_frames,title_exits)<0) result=1;
             if (fclose(report)) result=1;
         }
     }

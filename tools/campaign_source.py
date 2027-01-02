@@ -117,7 +117,12 @@ class CampaignSource:
             child(self.root,target)
             if target in ('SOURCE.json','SOURCE-MAP.json') or name in used:
                 raise SourceError('Conflicting source file mapping: '+target)
-            used.add(name); self.read(name)
+            used.add(name)
+            source_path=child(self.root,name)
+            absent=name not in self.supplied if self.supplied is not None else not source_path.exists()
+            if target==self.sections['manifest'].get('title_audio',{}).get('file') and absent:
+                continue
+            self.read(name)
         self.package, self.locations = self.compile()
 
     def read(self, name):
@@ -199,9 +204,10 @@ class CampaignSource:
             package[name]=canonical(data)
         for target,name in self.index.get('files',{}).items():
             if target in package:raise SourceError('File mapping conflicts with a generated section: '+target)
-            package[target]=self.disk[name]
+            if name in self.disk:package[target]=self.disk[name]
         try: missing=set(references(manifest))-set(package)
         except (KeyError,TypeError) as error:raise SourceError('Incomplete project manifest.') from error
+        missing.discard(manifest.get('title_audio',{}).get('file'))
         if missing:raise SourceError('Undeclared dependencies: '+', '.join(sorted(missing)))
         allowed=set(references(manifest)) | set(METADATA_FILES)
         if set(package)-allowed:raise SourceError('Undeclared runtime files: '+', '.join(sorted(set(package)-allowed)))
@@ -353,7 +359,10 @@ def build(document, target):
         stage.rename(target)
     runtime={name:data for name,data in document.files().items() if name in references(document.manifest)}
     digest=hashlib.sha256()
-    for name in references(document.manifest):digest.update(hashlib.sha256(runtime[name]).digest())
+    music=document.manifest.get('title_audio',{})
+    for name in references(document.manifest):
+        digest.update(bytes.fromhex(music['sha256']) if name==music.get('file')
+                      else hashlib.sha256(runtime[name]).digest())
     return dict(status='built',output=str(target),fingerprint=digest.hexdigest(),
         files=[dict(file=name,sha256=hashlib.sha256(data).hexdigest(),bytes=len(data)) for name,data in sorted(runtime.items())],
         source_map='SOURCE-MAP.json' if source else None)

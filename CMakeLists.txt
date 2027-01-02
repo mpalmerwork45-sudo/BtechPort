@@ -29,6 +29,7 @@ target_sources(btp_core PRIVATE port/core/battle_mission.c)
 target_sources(btp_core PRIVATE port/core/contracts.c port/core/hangar.c)
 target_sources(btp_core PRIVATE port/data/independent.c port/core/lua_events.c)
 target_sources(btp_core PRIVATE port/data/art.c)
+target_sources(btp_core PRIVATE port/data/title_audio.c)
 # Vendored Lua core only: libraries exposing files, OS or dynamic modules are
 # not linked into the event host. This also avoids a runtime DLL dependency.
 set(BTP_LUA_SOURCES lapi lcode lctype ldebug ldo ldump lfunc lgc llex lmem lobject

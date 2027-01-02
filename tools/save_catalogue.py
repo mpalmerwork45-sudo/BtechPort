@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from itertools import chain
 from pathlib import Path
 import hashlib,json,os,re,shutil,struct,subprocess,tempfile,uuid,zlib
-from editor_model import EditorError,ProjectDocument,references,needs_original,encoded
+from editor_model import EditorError,ProjectDocument,references,play_revision,needs_original,encoded
 
 
 def digest(document):
@@ -15,8 +15,7 @@ def digest(document):
 
 
 def revision_key(document):
-    files=document.files()
-    return hashlib.sha256(b''.join(files[n] for n in references(document.manifest))).hexdigest()
+    return play_revision(document.manifest,document.files())
 
 
 def valid_package_id(value):
