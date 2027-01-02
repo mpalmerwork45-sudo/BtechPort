@@ -104,7 +104,8 @@ int btp_art_picture(const BtpResources *r,const BtpState *s,uint32_t f[BTP_PIXEL
     const BtpEventNode *e=&a->nodes[s->event.node];if (e->op!=BTP_EVENT_PICTURE || e->picture==BTP_ART_NONE) return 0;
     const BtpArtImage *im=&r->project->graphics.images[e->picture];
     for (unsigned i=0;i<BTP_PIXELS;++i) f[i]=UINT32_C(0xff000000);
-    return btp_art_draw(r,e->picture,s->tick/8u,(320-(int)im->width)/2,(200-(int)im->height)/2,0,0,320,200,f);
+    int height=*e->text ? 128 : 200;
+    return btp_art_draw(r,e->picture,s->tick/8u,(320-(int)im->width)/2,(height-(int)im->height)/2,0,0,320,height,f);
 }
 static void detailed_map(const BtpAdventure *a,const BtpScene *m,const BtpState *s,
                          const uint32_t *palette,uint32_t f[BTP_PIXELS])

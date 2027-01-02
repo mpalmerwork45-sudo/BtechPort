@@ -84,7 +84,7 @@ typedef enum { BTP_EVENT_END, BTP_EVENT_SAY, BTP_EVENT_CHOICE, BTP_EVENT_IF,
     BTP_EVENT_CONTRACT, BTP_EVENT_PAY_DEBT, BTP_EVENT_TACTICAL_UNIT } BtpEventOp;
 typedef struct {
     char id[64],text[1024],labels[BTP_EVENT_OPTIONS][25];
-    char image[64];uint16_t picture;
+    char image[64],heading[39];uint16_t picture;
     uint16_t next[BTP_EVENT_OPTIONS];
     unsigned op,argument,value,x,y,count,portrait;
     BtpMissionCondition conditions[BTP_CONDITIONS];
@@ -125,6 +125,7 @@ int btp_scene_stand(const BtpScene *scene,int x,int y,int mech);
 int btp_adventure_world_at(const BtpAdventure *adventure,unsigned world,int x,int y);
 uint8_t btp_scene_rule(const BtpSceneTile *tile);
 const BtpSceneTile *btp_scene_tile(const BtpAdventure *adventure,const BtpScene *scene,int x,int y);
-/* Shared wrapping keeps validation, saved page indices and rendering aligned. */
+/* The loader and both renderers share each panel's word wrapping. */
+unsigned btp_picture_lines(const char *text,char lines[4][39]);
 unsigned btp_event_lines(const char *text,char lines[96][28]);
 #endif

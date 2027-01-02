@@ -1584,8 +1584,19 @@ static void event_panel(const BtpResources *r,const BtpState *s,uint32_t f[BTP_P
 }
 void btp_render(const BtpResources *r, const BtpState *s, int debug, uint32_t f[BTP_PIXELS])
 {
-    if (btp_art_picture(r,s,f)) return;
     if (r->project && r->project->independent.loaded) { btp_independent_render(r,s,f);return; }
+    if (btp_art_picture(r,s,f)) {
+        const BtpEventNode *e=&btp_adventure(r)->nodes[s->event.node];
+        if (*e->text) {
+            char lines[4][39];unsigned count=btp_picture_lines(e->text,lines);
+            border_panel(r,f,0,128,320,72,0);
+            text(r,f,8,136,e->heading,14);
+            for (unsigned i=0;i<count;++i) text(r,f,8,148+(int)i*8,lines[i],15);
+            text(r,f,8,184,"Space: continue",7);
+            if (e->next[5]!=BTP_EVENT_NODES) text(r,f,240,184,"Esc: skip",7);
+        }
+        return;
+    }
     /* Keep the approach visible while deciding. Authored entrances store
        the pending door separately from the native map's place table. */
     int door_prompt=s->mode==BTP_EVENT && s->event.enabled && s->event.phase==BTP_EVENT_ENTRY;

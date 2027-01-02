@@ -1058,18 +1058,26 @@ class AdventureEditor:
         field("id",e["id"]);op=field("op",e["op"],available)
         def change(_):self.render_event_form(event_template(self.document,self.event_vars["op"].get(),self.event_id))
         op.bind("<<ComboboxSelected>>",lambda event:self.guard(lambda:change(event)))
-        if "text" in e:
-            ttk.Label(self.event_form,text="Dialogue").grid(row=row,column=0,sticky="nw",pady=5)
-            self.event_text=tk.Text(self.event_form,height=7,width=48,wrap="word",undo=True);self.event_text.grid(row=row,column=1,sticky="ew");self.event_text.insert("1.0",e["text"]);row+=1
+        picture=e["op"]=="picture"
+        if picture:
+            field("heading",e.get("heading",""))
+            field("cancel",e.get("cancel","none"),["none",*events])
+        if "text" in e or picture:
+            label="Caption (optional)" if picture else "Dialogue"
+            ttk.Label(self.event_form,text=label).grid(row=row,column=0,sticky="nw",pady=5)
+            self.event_text=tk.Text(self.event_form,height=7,width=48,wrap="word",undo=True);self.event_text.grid(row=row,column=1,sticky="ew");self.event_text.insert("1.0",e.get("text",""));row+=1
             self.event_text.edit_modified(False)
             def modified(_):
                 if self.event_text and self.event_text.edit_modified():self.event_pending=True;self.event_text.edit_modified(False)
             self.event_text.bind("<<Modified>>",modified)
-            field("portrait",e.get("portrait","none"),["none","broker","training"] if self.document.manifest["requires"]=="none" else ["none","broker","training","lounge","prison","inventor","cinema","hospital","comstar","clothes","video-hut","mayor"])
+            if picture:
+                ttk.Label(self.event_form,text="Captioned art up to 320 x 128. Four rows of 38 characters. Cancel sets the Esc destination.",wraplength=365).grid(row=row,column=1,sticky="w")
+                row+=1
+            else:field("portrait",e.get("portrait","none"),["none","broker","training"] if self.document.manifest["requires"]=="none" else ["none","broker","training","lounge","prison","inventor","cinema","hospital","comstar","clothes","video-hut","mayor"])
         if e["op"] in ("picture","say","choice","finish"):
             field("image",e.get("image","none"),(["none"] if e["op"]!="picture" else [])+[im["id"] for im in self.document.art["images"] if e["op"]=="picture" or (im["width"]<=88 and im["height"]<=88)])
         for key in ("next","failure","unchanged","then","else","cancel","win","loss","flee"):
-            if key in e:field(key,e[key],events)
+            if key in e and not (picture and key=="cancel"):field(key,e[key],events)
         for key,collection in [("flag","flags"),("person","people"),("map","maps"),("shop","shops"),("encounter","encounters"),("variable","variables"),("objective","objectives"),("group","combat_groups"),("actor","world_actors"),("change","terrain_changes"),("link","travel_links"),("contract","contracts"),("unit","tactical_units")]:
             if key in e:field(key,e[key],[v if isinstance(v,str) else v["id"] for v in self.adventure.get(collection,[])])
         if e["op"]=="contract":field("action",e["action"],progress.CONTRACT_ACTIONS)
@@ -1149,6 +1157,15 @@ class AdventureEditor:
             if values['slot']=='All':e.pop('slot',None)
             else:e['slot']=integer('slot')-1
         if self.event_text:e["text"]=" ".join(self.event_text.get("1.0","end-1c").split())
+        if e["op"]=="picture":
+            # Leaving both caption fields blank keeps the original full-screen image.
+            heading=values["heading"].strip()
+            if heading and not e["text"]:raise FieldError("Add a caption below this heading.","heading")
+            if not e["text"]:e.pop("text")
+            if heading:e["heading"]=heading
+            else:e.pop("heading",None)
+            if values["cancel"]=="none":e.pop("cancel",None)
+            else:e["cancel"]=values["cancel"]
         if "at" in e:e["at"]=[integer('x'),integer('y')]
         if e["op"]=="choice":e["options"]=[dict(label=values[f"label_{i+1}"],next=values[f"choice_{i+1}"]) for i in range(int(values["choice_count"]))]
         if e["op"]=="lua":e["routes"]=[values[f"route_{i+1}"] for i in range(int(values["route_count"]))]

@@ -150,6 +150,30 @@ class WorldArtTests(unittest.TestCase):
         self.doc.replace_art(art,a);self.doc.validate();self.doc.undo()
         self.assertEqual(self.doc.adventure,original);self.doc.redo();self.doc.save()
         self.assertEqual(ProjectDocument(self.project,TOOL).art,art)
+    def test_independent_picture_can_hold_a_caption_and_skip(self):
+        art = copy.deepcopy(self.doc.art)
+        image = new_image("test", [], "Landing", "screen", 320, 128)
+        brush(image, 0, (0, 0), (319, 127), "445566ff", "Rectangle")
+        art["images"].append(image)
+        adventure = copy.deepcopy(self.doc.adventure)
+        upgrade(adventure)
+        adventure["events"].append(dict(id="test:arrival", op="picture", image=image["id"],
+            heading="Landfall", text="The ferry is late.", next="beacon:welcome", cancel="beacon:end"))
+        adventure["start"]["event"] = "test:arrival"
+        self.doc.replace_art(art, adventure)
+        self.doc.save()
+        frame = self.root / "arrival.ppm"
+        self.run_player(["--frame", frame])
+        pixels = frame.read_bytes()[-320*200*3:]
+        self.assertEqual(pixels[:320*3], bytes.fromhex("445566")*320)
+        for y in (136, 148, 184):
+            # Exclude the panel edges. Prompt ink can match the border colour.
+            interior = {pixels[i:i+3] for line in range(y, y+7)
+                        for i in range((320*line+8)*3, (320*line+312)*3, 3)}
+            self.assertEqual(len(interior), 2, y)
+        self.assertEqual(self.run_player(actions="cancel\n")["authored_event"]["phase"], 0)
+        self.assertEqual(self.run_player(actions="accept\n")["authored_event"]["phase"], 2)
+
     def test_picture_and_missing_image(self):
         art=copy.deepcopy(self.doc.art);im=new_image('test',[],'Screen','screen',320,200)
         brush(im,0,(0,0),(319,199),'445566ff','Rectangle');art['images'].append(im)

@@ -214,6 +214,9 @@ BtpProject *btp_project_load(const char *root,BtpRoster *roster,BtpPortraits *po
         BtpEventNode *e=&p->adventure.nodes[i];if (!*e->image) continue;
         unsigned im=btp_art_find(&p->graphics,e->image);
         if (im==BTP_ART_NONE || (e->op!=BTP_EVENT_PICTURE && (p->graphics.images[im].width>88 || p->graphics.images[im].height>88))) { fail(error,e->id,"event image missing or larger than its 88x88 portrait panel");goto done; }
+        if (e->op==BTP_EVENT_PICTURE && *e->text && p->graphics.images[im].height>128) {
+            fail(error,e->id,"captioned picture needs art no taller than 128 pixels");goto done;
+        }
         e->picture=(uint16_t)im;
     }
     unsigned scripts=btp_json_optional(&j,1,"scripts");

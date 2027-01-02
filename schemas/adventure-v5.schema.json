@@ -1167,6 +1167,20 @@
               "op": {
                 "const": "picture"
               },
+              "heading": {
+                "type": "string",
+                "maxLength": 38
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 152
+              },
+              "cancel": {
+                "type": "string",
+                "maxLength": 63,
+                "pattern": "^[a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*$"
+              },
               "image": {
                 "type": "string",
                 "maxLength": 63,

@@ -297,8 +297,20 @@ static void combat(Canvas *c,const BtpResources *r,const BtpState *s)
 }
 void btp_independent_render(const BtpResources *r,const BtpState *s,uint32_t f[BTP_PIXELS])
 {
-    if (btp_art_picture(r,s,f)) return;
-    Canvas c={&r->project->independent,f};frame(&c,r,s);
+    Canvas c={&r->project->independent,f};
+    if (btp_art_picture(r,s,f)) {
+        const BtpEventNode *e=&btp_adventure(r)->nodes[s->event.node];
+        if (*e->text) {
+            char lines[4][39];unsigned count=btp_picture_lines(e->text,lines);
+            box(&c,0,128,320,72,7);box(&c,2,130,316,68,0);
+            text(&c,8,136,e->heading,14);
+            for (unsigned i=0;i<count;++i) text(&c,8,148+(int)i*8,lines[i],15);
+            text(&c,8,184,"Space: continue",7);
+            if (e->next[5]!=BTP_EVENT_NODES) text(&c,258,184,"Esc: skip",7);
+        }
+        return;
+    }
+    frame(&c,r,s);
     if (s->mode==BTP_EVENT || s->mode==BTP_ENDING) event(&c,r,s);
     else if (s->mode==BTP_ACTIONS) actions(&c,r,s);
     else if (s->combat.phase) combat(&c,r,s);

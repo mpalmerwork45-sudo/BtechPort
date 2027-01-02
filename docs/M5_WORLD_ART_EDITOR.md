@@ -68,7 +68,7 @@ the same controls. Canvas edges limit scrolling. Zoom does not change game data.
   separate images, including sheets with more than 256 tiles.
 - **Use as map tile** adds a library image to the paint palette. Entrance forms
   can assign an icon; say/choice/finish events accept a portrait image, and
-  **picture** events show a full-screen image until Space/Enter continues.
+  **picture** events show a [held image or illustrated page](#illustrated-pages).
   Sprite roles replace player/NPC/enemy/walker/wreck graphics. **Copy original**
   decodes a local original sprite into an editable package copy; it does not
   modify the originals or grant redistribution rights to copied artwork.
@@ -296,3 +296,26 @@ The [vehicle and planet increment](M5_VEHICLES_AND_PLANETS.md) extends this
 checkpoint with multiple worlds, new definitions/equipment, per-unit graphics,
 ten editable vehicle presets, direct tile editing and the typography corrections.
 Its final platform and GUI results are in [TESTING](TESTING.md).
+
+## Illustrated pages
+
+Select a **picture** in the event graph. With an empty **Caption** and
+**Heading**, the image is centred on the full 320 × 200 screen. For an
+illustrated page, import a screen up to 320 × 128 and add a caption.
+The game centres the art in the upper area. A horizontal panel fills the
+remaining 72 pixels. Text is drawn in the player's font, so authors can
+edit the story independently of the artwork.
+
+| Event field | What to enter |
+| --- | --- |
+| `image` | Project image ID. Supply the artwork without a caption or frame. |
+| `heading` | Optional title or dateline of up to 38 printable ASCII characters. Requires body text. |
+| `text` | Optional caption. Allow four word-wrapped rows of 38 characters. A sentence shorter than 152 characters can still wrap to a fifth line. Validation rejects overflow. |
+| `next` | Event reached by pressing Space or Enter. Each press advances one page. |
+| `cancel` | Optional event reached with Esc. Leave it unset to ignore Esc. |
+
+Chain pictures with **Next**. To let players skip a sequence, point each
+**Cancel** to the same briefing before any decisions or rewards. Check
+that the briefing still makes sense without the introduction. Test a
+save halfway through and verify that the picture and text return together.
+Use the updated player for projects with these optional fields.

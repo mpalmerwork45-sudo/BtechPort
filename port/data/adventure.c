@@ -644,7 +644,11 @@ static int combat_hook_routes(BtpJson *j,const BtpAdventure *a,const unsigned *n
         unsigned n=queue[at];const BtpEventNode *e=&a->nodes[n];unsigned edges[6],length=0;
         switch (e->op) {
         case BTP_EVENT_END:break;
-        case BTP_EVENT_SAY:case BTP_EVENT_PICTURE:case BTP_EVENT_FLAG:edges[length++]=0;break;
+        case BTP_EVENT_PICTURE:
+            edges[length++]=0;
+            if (e->next[5]!=BTP_EVENT_NODES) edges[length++]=5;
+            break;
+        case BTP_EVENT_SAY:case BTP_EVENT_FLAG:edges[length++]=0;break;
         case BTP_EVENT_REWARD:case BTP_EVENT_IF:case BTP_EVENT_VARIABLE:case BTP_EVENT_OBJECTIVE:
         case BTP_EVENT_TERRAIN:case BTP_EVENT_ACTOR:case BTP_EVENT_CHECK:case BTP_EVENT_REINFORCE:case BTP_EVENT_BATTLE_END:edges[length++]=0;edges[length++]=1;break;
         case BTP_EVENT_TACTICAL_UNIT:edges[length++]=0;edges[length++]=1;edges[length++]=2;break;
@@ -886,6 +890,26 @@ int btp_adventure_load(const char *path,const BtpDefinitions *d,BtpAdventure *ou
         if (image && (a->version<2 || !btp_json_string(&j,image,e->image,sizeof e->image) ||
             (e->op!=BTP_EVENT_PICTURE && e->op!=BTP_EVENT_SAY && e->op!=BTP_EVENT_CHOICE && e->op!=BTP_EVENT_FINISH))) goto done;
         if (e->op==BTP_EVENT_PICTURE && !image) { btp_json_error(&j,n,"picture event requires an image");goto done; }
+        if (e->op==BTP_EVENT_PICTURE) {
+            /* Bare pictures retain full-screen placement. A caption reserves
+               the bottom 72 pixels, with separate heading and prompt rows. */
+            unsigned caption=btp_json_optional(&j,n,"text"),heading=btp_json_optional(&j,n,"heading");
+            unsigned cancel=btp_json_optional(&j,n,"cancel");
+            e->next[5]=BTP_EVENT_NODES;
+            if (cancel) {
+                unsigned target;
+                if (!reference(&j,cancel,a->nodes,sizeof *a->nodes,a->node_count,&target)) goto done;
+                e->next[5]=(uint16_t)target;
+            }
+            if (heading && !btp_json_string(&j,heading,e->heading,sizeof e->heading)) goto done;
+            if (heading && !caption) { btp_json_error(&j,n,"picture heading requires caption text");goto done; }
+            if (caption) {
+                char lines[4][39];
+                if (!btp_json_string(&j,caption,e->text,153)) goto done;
+                unsigned count=btp_picture_lines(e->text,lines);
+                if (!count || count>4) { btp_json_error(&j,n,"picture caption needs 1-4 rows of 38 characters");goto done; }
+            }
+        }
         unsigned portrait=btp_json_optional(&j,n,"portrait");
         if (portrait) {
             const char *const art[]={"none","broker","training","lounge","prison","inventor","cinema","hospital","comstar","clothes","video-hut","mayor"};
@@ -1077,6 +1101,19 @@ int btp_adventure_load(const char *path,const BtpDefinitions *d,BtpAdventure *ou
 done:
     if (!ok && error && !*error) btp_json_error(&j,1,"invalid or excessive adventure definition");
     btp_json_close(&j);free(a->maps);free(a);return ok;
+}
+unsigned btp_picture_lines(const char *input,char lines[4][39])
+{
+    unsigned count=0;
+    while (*input) {
+        input+=strspn(input," ");
+        if (!*input) break;
+        if (count==4) return 5; /* Report overflow without writing a fifth row. */
+        size_t n=strlen(input);
+        if (n>38) { n=38;while (n && input[n]!=' ') --n;if (!n) n=38; }
+        memcpy(lines[count],input,n);lines[count++][n]=0;input+=n;
+    }
+    return count;
 }
 unsigned btp_event_lines(const char *input,char lines[96][28])
 {

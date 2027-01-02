@@ -406,6 +406,10 @@ void btp_events_tick(BtpState *s,const BtpResources *r,BtpAction action)
             } else s->blocked=BTP_WALL;
         }
         else if (action==BTP_ACCEPT) run(s,r);
+    } else if (v->phase==BTP_EVENT_TEXT && e->op==BTP_EVENT_PICTURE &&
+               action==BTP_CANCEL && e->next[5]!=BTP_EVENT_NODES) {
+        /* The author chooses a safe landing, before any mission effects. */
+        advance(s,e->next[5]);run(s,r);
     } else if (v->phase==BTP_EVENT_TEXT && action==BTP_ACCEPT) {
         if (e->op==BTP_EVENT_PICTURE) { advance(s,e->next[0]);run(s,r);return; }
         char lines[96][28];unsigned count=btp_event_lines(e->text,lines);
