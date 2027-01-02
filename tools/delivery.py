@@ -125,6 +125,12 @@ def package(output,platform='linux',python_runtime=None):
         # author work in the checkout. Code/tool changes use the normal tracked
         # working files; project payloads must pass provenance before copying.
         from asset_provenance import public_files
+        # Ship only the reviewed illustrations used by the first-shift
+        # recipe. Keep captures, source masters and local edits out of kits.
+        from winter_recipe import RECIPE as winter
+        paintings = {p.relative_to(ROOT).as_posix() for p in winter.inputs if p.suffix == '.png'}
+        if missing := paintings.difference(tracked):
+            raise EditorError('Missing tracked Winter Quarters artwork: '+', '.join(sorted(missing)))
         replacements={}
         for name in tracked:
             if name.endswith('/project.json'):
@@ -139,7 +145,7 @@ def package(output,platform='linux',python_runtime=None):
         for name in tracked:
             if not name:continue
             p=Path(name)
-            if (p.parts[0] in ('tools','docs','content','examples','port','third_party','tests','cmake','schemas') and p.suffix in ('.py','.md','.json','.anm','.txt','.lua','.c','.h','.actions','.cmake')) or name in ('BtechPort.pyw','BtechPort.cmd','LICENSE','README.md','CMakeLists.txt','third_party/lua/COPYRIGHT','third_party/lua/LICENSE'):
+            if name in paintings or (p.parts[0] in ('tools','docs','content','examples','port','third_party','tests','cmake','schemas') and p.suffix in ('.py','.md','.json','.anm','.txt','.lua','.c','.h','.actions','.cmake')) or name in ('BtechPort.pyw','BtechPort.cmd','LICENSE','README.md','CMakeLists.txt','third_party/lua/COPYRIGHT','third_party/lua/LICENSE'):
                 if name in replacements:
                     target=stage/p;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(replacements[name])
                     inventory.append(dict(path=str(target),source='Validated public project; original-derived pixels excluded'))
@@ -169,7 +175,7 @@ def package(output,platform='linux',python_runtime=None):
                 shutil.copytree(runtime,stage/'runtime')
             write_launchers(stage,'windows')
             requirements=['Windows 10/11 x64; SDL DLLs are bundled.',
-                          'Bundled full Python installation supplied by the packager.' if python_runtime else 'Install Python 3.10+ with Tk; install Pillow for image import/export. No Python runtime was supplied.',
+                          'Bundled full Python installation supplied by the packager.' if python_runtime else 'Install Python 3.10+ with Tk. Install Pillow for Winter Quarters setup and image import/export. No Python runtime was supplied.',
                           'Cross-build/Wine checks do not establish native Windows GUI verification.']
         reports=[]
         for manifest in sorted((stage/'examples').glob('*/project.json')):

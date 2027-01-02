@@ -18,6 +18,11 @@ Copies made from original sprites remain original-game artwork.
 
 ## Build an application distribution
 
+The [Winter Quarters first shift](WINTER_QUARTERS_PLAY.md) imports five
+original PNGs with Pillow on first use. The kit includes these indexed
+recipe inputs. Personal projects, captures and DOS resources remain local.
+The installed authoring probe builds the shift offline before CHI setup.
+
 After building both executables, run:
 
 ```sh

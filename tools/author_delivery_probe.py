@@ -20,6 +20,11 @@ def check():
             return json.loads(result.stdout)
         caps=invoke('capabilities');assert caps['features']['recorded_campaign_recipes']
         assert invoke('recipe','list')['recipes']
+        # Exercise PNG import inside the kit, before players set up CHI.
+        recipe=ROOT/'examples/authoring/winter-quarters/recipe.json'
+        first=invoke('recipe','build','--file',str(recipe),'--output','First shift')
+        assert first['build']['recipe']['package_id']=='winter-quarters'
+        invoke('validate','First shift/source')
         invoke('create','My independent game','--id','delivery-test','--title','Offline delivery check')
         invoke('source','convert','My independent game','--output','My sources')
         invoke('source','build','My sources','--output','Standalone game')

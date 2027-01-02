@@ -9,10 +9,13 @@ Read the [gameplay study](docs/CHI_GAMEPLAY_STUDY.md) for the original's
 story and screen design, follow the [map and drawing guide](docs/CAMPAIGN_ART.md)
 and listen to [two original music studies](docs/music/README.md).
 
-**Winter Quarters** is the proposed next game. Read the
-[campaign design](docs/WINTER_QUARTERS.md) for the full story and the
-[production plan](docs/WINTER_QUARTERS_PRODUCTION.md) for the build order,
-model recommendations and first playable milestone. Both contain spoilers.
+**[Winter Quarters · The Long Walk](docs/WINTER_QUARTERS_PLAY.md) is playable.**
+Run the launcher, select **Winter Quarters (first shift, WIP)** and choose
+**New game**. Walk a borrowed Shadow Hawk home on a bad foot, collect
+your first pay slip and find Teo in the mess. **Open editor** opens your
+personal copy. First use needs Pillow and your CHI DOS 1.03 files.
+The [campaign design](docs/WINTER_QUARTERS.md) and
+[production plan](docs/WINTER_QUARTERS_PRODUCTION.md) contain spoilers.
 
 **Project → Campaign rules** sets the starting
 combat rules, movement and presentation for an authored game. See

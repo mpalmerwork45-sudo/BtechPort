@@ -1,0 +1,130 @@
+# BattleTech · Winter Quarters
+
+![Winter Quarters title painting](../examples/authoring/winter-quarters/opening.png)
+
+## WQ01 · The Long Walk
+
+Dry Creek, Antias. Summer, 3025. Your first job pays five hundred C-bills.
+The Shadow Hawk is eight kilometres out on the salt. Bryan would like
+you to walk it back. There's some doubt whether it can.
+
+You start on foot as Renn with an accident chit and an empty pocket.
+This first shift is a complete job. You can turn it down, come back,
+explore on either side of the north gate, get paid, spend some of the
+money and revisit the people you met. The shift has no combat or timer.
+
+## Play it
+
+1. From this checkout run `./BtechPort` on Linux or `BtechPort.cmd` on
+   Windows. Restart the launcher if it was open during the update.
+2. Under **Game or project** select **Winter Quarters (first shift, WIP)**.
+   Choose **New game**. If necessary use **Player setup** to select your
+   own DOS 1.03 folder containing `BTECH.EXE`. First launch prepares the
+   local resources and makes a personal editable copy.
+3. The painting waits for a key. Press Space once for Bryan's offer.
+   Follow the landmarks. Walk up to the people or approach the doorways.
+   The little cross, lamps and striped sill mark the entrances.
+4. To stop, press **F5** and then **Ctrl+Shift+Esc**. Select the same game
+   and choose **Continue quicksave** next time.
+
+On a fresh checkout [build the application](../README.md#build-and-run-on-linux)
+first. The launcher uses Python 3 with Tk. Install Pillow in the same
+interpreter for the first import of the five original paintings. On Ubuntu
+the packages are `python3-tk` and `python3-pil`. All preparation runs
+locally. The game uses your installation for the terrain, sprites, font
+and other CHI resources. No DOS data is supplied.
+
+| Control | Use |
+| --- | --- |
+| Arrows or numeric keypad | Walk. Use the keypad corners for diagonals. |
+| Space or Enter | Advance text, confirm a choice or answer the door. |
+| Esc | Back out of a question or menu. |
+| Space outdoors | Inspect, change movement rate, read the objective journal, show the overhead map or use the six save slots. |
+| F5 / F9 | Save / reload the first slot for this version. |
+| Ctrl+Shift+Esc | Quit the player. |
+
+The first shift starts at one step per key with Enhanced rules. Try a
+save at the bridge and another at the counter. The same street remains
+open at the end of the shift. Talk to Bryan again after getting paid.
+
+**For a first playtest**, see if you can find the infirmary without
+opening the directions below. After the job, try explaining what was
+wrong, which part you could be charged for and where you'd go next.
+The automated tests check the route and the money. The street has to
+make sense to a person who has never seen the map.
+
+<details>
+<summary>Directions and pay figures for a second run</summary>
+
+* Walk west past the two fuel tanks. Take the turning north around the
+  silver shed marked 03. Follow the bend west to the red cross.
+* Get the stamped chit. Go back around Three and head east across the
+  crossroads. Turn north to the striped door under 01, by a single
+  tank and the yellow tractor. Ask Bryan for the terms before leaving.
+* At camp, compare the frames from the gun camera. The actuator turns
+  freely. The trouble is in the left sole plate. You can leave the
+  machine and return to the hut for another look.
+* Head south to the cribbing. Brace the foot before crossing the
+  bridge or take the long haul road east, south and west. If the heel
+  catches you can still back out. The tractor can also bring you home.
+* Come through the north gate and turn east at the crossroads. Take the
+  Hawk up to the striped sill. Centre it on the driveway. At four steps
+  per key a diagonal adjustment can help. Check the invoice, then give
+  back the keys. Pike will let you read the slip again.
+* Find Teo in the night mess. Go south around 04 and approach the lamp
+  on the south wall. Decline and return later or pay 100 for a Saturday
+  test ticket. The paid reservation stays in the journal.
+
+| Return | Gross | Repatriation | Fresh damage | Take home | After the optional ticket |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Braced, haul road or early tow | 500 | 20 | 0 | 480 | 380 |
+| Forced crossing, even with a later tow | 500 | 20 | 35 | 445 | 345 |
+
+</details>
+
+## What you can edit
+
+Choose the same game and **Open editor**. On first use the launcher
+creates `work/roster-editor/campaigns/winter-quarters/source/`.
+Later launches reopen that copy and preserve your changes. Keep the
+compiled versions and their saves under
+`work/roster-editor/games/winter-quarters/`. The launcher groups slots
+by the exact game content. Earlier revisions remain in **Saved games…**.
+If you edit the game, use the matching revision to resume an old save.
+
+* **Worlds / planets** opens Antias. **Maps** opens Dry Creek. The
+  yard occupies 48 × 64 tiles on the open 1,024 × 1,024 surface.
+  Only the first job's district and approaches have been authored.
+* In **Project → Narrative → Route checks → Open plan…**, choose the
+  `routes.json` beside `source/`. Select `wq:risk` in **Story and links**,
+  then **Test routes**. **Compare from start** checks the three outcomes
+  against uninterrupted play. **Change branch…** changes a destination.
+  Update the plan when changing a label, price or landmark.
+* **Project → Campaign sources and build** creates a standalone project
+  directory for the BtechPort player. Choose **Play from start** to try
+  a change. To start over without disturbing your edits, build a new
+  directory from the recipe below and open it under **My project**.
+
+```sh
+python3 tools/author.py recipe build \
+  --file examples/authoring/winter-quarters/recipe.json \
+  --output work/my-first-shift --check
+```
+
+Choose an unused output name each time. Open `work/my-first-shift/source/`
+to edit or `work/my-first-shift/game/` to play. The [test notes](TESTING.md#wq01--the-long-walk)
+explain the additional checks. The [recipe inputs](../examples/authoring/winter-quarters/)
+include the [image generation prompts and conversion settings](../examples/authoring/winter-quarters/art-prompts.json).
+
+## Scope of this build
+
+This is an original fan campaign under development. The job uses the
+v5 loan system and records the old crack and the fresh split as story
+facts. The ordinary inspection screen shows the nominal SHD-2H.
+WQ03 will address persistent mechanical condition. The painting is
+silent. The maker's card and [Steel at Dawn](music/README.md) playback
+are scheduled for WQ04. Saturday at the range and the next paying jobs
+are scheduled for WQ05. The second planet is still in development.
+
+[Full production plan and model recommendations](WINTER_QUARTERS_PRODUCTION.md)
+and [story design](WINTER_QUARTERS.md) contain spoilers.

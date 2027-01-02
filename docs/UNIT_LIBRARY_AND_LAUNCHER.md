@@ -6,7 +6,9 @@ On this checkout, double-click **BtechPort.desktop** to open **BattleTech
 Construction Kit**. The launcher has **New game**,
 **Continue quicksave**, **Open editor**, **Unit Library** and **New project**.
 Choose Original, Updated, a demo, a campaign or a custom project folder.
-No command arguments are needed. [The Cinder Line](CINDER_LINE.md) and
+No command arguments are needed. Select **Winter Quarters (first shift, WIP)**
+to play or edit [The Long Walk](WINTER_QUARTERS_PLAY.md). First use requires
+Pillow for its title and portraits. [The Cinder Line](CINDER_LINE.md) and
 [The Bell Run](BELL_RUN.md) each create a personal two-planet project on
 first use. **Open editor** opens that copy. The launcher keeps your edits
 and saves for each version separately.

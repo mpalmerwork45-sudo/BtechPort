@@ -12,7 +12,8 @@ the same game.
 [Listen to the two music studies](music/README.md) ·
 [Build a private reference library](CHI_STYLE_GUIDE.md)
 
-For the next game, read [Winter Quarters](WINTER_QUARTERS.md) and its
+Play [the first shift of Winter Quarters](WINTER_QUARTERS_PLAY.md) or read
+the [campaign design](WINTER_QUARTERS.md) and its
 [production plan](WINTER_QUARTERS_PRODUCTION.md). The Dead Weight example
 below shows how to rehearse an opening in an existing project.
 
