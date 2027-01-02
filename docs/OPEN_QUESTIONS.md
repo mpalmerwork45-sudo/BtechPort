@@ -1,5 +1,20 @@
 # Open questions — 2027-01-02
 
+## Winter Quarters
+
+* [WQ01](WINTER_QUARTERS_PLAY.md) has a tested keyboard route. Can a
+  first-time player find the west turn, the striped sill and the mess
+  without directions outside the game? At four steps, does a driver
+  recognise when the Hawk is one lane off the door? Can the player
+  explain which damage came with the job, what Pike deducted and why?
+* Preserve the first unaided recognition test on Leden. The private
+  linked layout proves the same turn works. Its snow is a test material.
+  It still needs a winter road set, new surroundings and local staff.
+* [WQ02](WINTER_QUARTERS_PRODUCTION.md#wq02--try-the-hardest-ten-minutes-early)
+  needs the combined siege trial before choosing storage and capacity
+  changes. WQ03 must replace the first shift's story flags for the foot
+  with issue condition and new damage while keeping both invoices.
+
 ## A new adventure
 
 * In the [first journey](GAME_DIRECTION.md), can a fresh player identify

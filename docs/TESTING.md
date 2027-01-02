@@ -1,9 +1,130 @@
 # Build, verification and original oracle — 2027-01-02
 
+## WQ01 · The Long Walk
+
+[Play and edit](WINTER_QUARTERS_PLAY.md) · [Plan](WINTER_QUARTERS_PRODUCTION.md)
+
+**Verified on Linux and with Windows executables under Wine.** Started at
+`8b8e422`. Runtime 0.7.0, authored adventure v5, ordinary seed
+`11223583` (31, 66, 171). The seven checkpoint files use the v56
+progress payload for contracts. Continuations use the saved random state.
+The shift uses local CHI DOS 1.03 resources. The launcher and editor
+checks used isolated Linux desktops. Native Windows GUI testing and
+an unaided first-time player's navigation review remain open.
+
+| Revision | Scope |
+| --- | --- |
+| `4337627` | Title, Mara, editable SHD-2H and recipe inputs |
+| `820fc83` | Dry Creek, first shift, Bryan, routes, launcher and authoring |
+| `64af383` | Pike, Teo, personal recollections, final playable content |
+| `71c45f0` | Payroll, linked winter street, editor, six slots and replay checks |
+| `82c955b` | Include the five paintings in both kit distributions, installed probe and play guide |
+
+The private evidence is under `work/wq01/proof/`. The source revision
+starts with `e980dafd9591e196`. The playable fingerprint is
+`8d3a567775f963d19901f00ad8c07de64814ec218fa52425099735c379c3cb2a`.
+Two fresh builds agreed on source, inputs, routes and game. The
+editor rebuild and the bundled Linux CLI produced that same fingerprint.
+The source has 317 files. The 12-file game passed the release guard.
+Original resources, captures and player saves stay outside version control.
+
+### Repeat WQ01
+
+Build the tools and prepare the local caches as in the
+[Linux guide](../README.md#build-and-run-on-linux). Use new output paths.
+Omit `--windows` if the Windows cross-build and Wine are unavailable.
+The GUI probes use Xvfb. The launcher creates a private test profile.
+
+```sh
+python3 tools/reference_guard.py record --manifest work/shift-entry.json
+python3 tools/author.py capabilities
+python3 tools/author.py recipe list
+python3 tools/winter_verify.py --output work/shift-proof --sdl --windows
+python3 tools/author.py inspect work/shift-proof/source --query summary
+python3 tools/author.py validate work/shift-proof/source
+python3 tests/test_winter_quarters.py -v
+python3 tools/native_smoke.py --editor-winter-only
+python3 tools/native_smoke.py --editor-bell-run-only
+python3 tools/native_smoke.py --editor-cinder-only
+python3 -m unittest discover -s tests -v -p 'test_*.py' \
+  -k test_app_runtime -k test_chi_fidelity -k test_bell_run -k test_campaign_ \
+  -k test_authoring. -k test_authoring_analysis -k test_visual_inspection
+python3 tests/test_cinder_line.py
+python3 tests/test_delivery.py
+python3 tools/author_delivery_probe.py
+ctest --test-dir build -j 2 --output-on-failure
+python3 tools/windows_check.py --ctest -j 2
+python3 tools/chi_fidelity.py check --scenes-only
+python3 tools/reference_guard.py verify --manifest work/shift-entry.json
+python3 tools/reference_guard.py verify
+```
+
+### WQ01 evidence
+
+* All 16 route pairs matched across 849 compared steps, including
+  byte-identical final saves. Seven shared checkpoints cover the opening
+  street, Bryan's offer, the fork, the joint, the keys, the moment after
+  settlement and the pay office. The Hawk is on loan at the keys and
+  gone when the counterfoil is due. A second visit cannot pay again.
+  The camera, accident chit, old crack, brace, detour, new split and tow
+  survive saving. The ticket can be declined, purchased later and inspected.
+* Gross 500, levy 20. Bracing, a detour and an early tow left 480.
+  A fresh split and a late tow after a split both left 445. A ticket
+  after a clean delivery left 380. The posted 35 charge applies only to
+  a deliberate unbraced impact. WQ01 uses a zero-value loan and one of
+  two payroll contracts. Physical issue damage remains work for WQ03.
+* The title held through 90 idle ticks and advanced one page on a
+  keypress. Direct inputs verified the diagonal junction and the
+  Recovery entrance at one, two and four steps. The Hawk also reached
+  the warning, joint, gate and diagonal hand-in at all three speeds.
+  Trying to enter too far to the side can meet the wall. The same
+  west, north and west turn reached the linked winter doorway after
+  a refresh, with a separate local response. That test surface stays
+  in a disposable project. Its ground substitution is provisional.
+* Linux SDL reproduced 2,039 ordinary inputs with five closing idle ticks
+  per case. Windows under Wine matched 32 runs, including step states,
+  actions, saved bytes and 233 frames. Linux and Wine each passed 95/95
+  CTests. All 48 CHI scenes matched across Original, Updated and local
+  editable imports. The targeted Python runs passed 103 regression,
+  five Cinder Line, six first-shift and four delivery tests. These include
+  legacy formats, actor and save boundaries, the Bell Run and the visual
+  inspection fixture with three deliberately introduced defects.
+* Linux desktop tests for all three campaigns exercised New, F5, Continue,
+  Open editor, branch change, Save, reopen, Undo, three comparisons,
+  Build and Play. The Winter Quarters check filled slots two through six
+  from the Space menu after Continue, including keypad input. The private
+  report is `work/winter-quarters-gui-report.json`. The local player sheets
+  are `work/wq01/First-shift.png` and `work/wq01/Review.png`.
+* Built [both kit folders](CONSTRUCTION_KIT_DELIVERY.md). Each included
+  all five paintings byte for byte. The packaged Linux authoring probe
+  created the project without CHI setup. Its separate checked build
+  with local CHI inputs passed all 16 routes. See `work/wq01/packaged.json`.
+* Validation passed. The static graph reaches all 125 nodes from declared
+  roots. The bounded navigation search reported `navigation.budget` for
+  the 1,024 × 1,024 planet. The declared routes cover all eight yard and
+  camp entrances. The wilderness has no claim of exhaustive coverage.
+  All 1,287 reference entries matched `work/wq01/entry.json`, including
+  content, modes and modification times. The historical guard still lists
+  only the earlier `UnBattletech/.git` and `UnBattletech/.git/config`
+  differences. The three pre-existing Last Beacon edits were left alone.
+
+### Capacity after WQ01
+
+The first shift occupies one world, 256 sectors, 16,384 discovery cells,
+one placed map, eight entrances, 114 tiles, four jigsaws, one scheduled
+actor, six regions and 98,240 authored pixels. There are three people,
+one chassis, 125 events, ten variables, six objectives and four contracts.
+The compiled adventure is 536,704 bytes. The 23 rows of
+`projected-budget.json` compare measured chapter use with the
+[whole-game estimate](winter-quarters-budget.json). The projection reports
+`failed` because the full plan exceeds v5 by 340 events, 35 combat groups,
+74 hooks and 13 tactical units. The playable chapter fits. WQ02 determines
+which limits need changing before producing more content.
+
 ## Winter Quarters planning checks
 
 **VERIFIED locally** for the [production plan](WINTER_QUARTERS_PRODUCTION.md)
-at `134fc5b`. The campaign itself is still planned. All totals in the
+at `134fc5b`, before the playable first shift. All totals in the
 [cost sheet](winter-quarters-budget.json) are estimates. Summing the act
 rows gives 20 story operations and 12 optional jobs. The artwork calculation
 gives 891,904 pixels. Two 1,024-square surfaces and eight full detached

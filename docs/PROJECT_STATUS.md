@@ -2,12 +2,15 @@
 
 ## Winter Quarters
 
-**Planned.** The [six-act design](WINTER_QUARTERS.md) follows the owner's
-draft 02 from Dry Creek on Antias to the second lift on Leden.
-The [production plan](WINTER_QUARTERS_PRODUCTION.md) starts with WQ01,
-The Long Walk. The [initial budget](winter-quarters-budget.json) exceeds
-four v5 limits. A compact fortress and hangar trial will test those
-estimates before any format change. The campaign has no playable build yet.
+**WQ01 playable.** Choose **Winter Quarters (first shift, WIP)** in
+`./BtechPort`. [The Long Walk](WINTER_QUARTERS_PLAY.md) has one paid job,
+a loaner, a route-dependent invoice, return visits and a paid reservation.
+**Open editor** creates or reopens a personal v5 project.
+[Verification](TESTING.md#wq01--the-long-walk) covers Linux, the Windows
+player tools under Wine and a private test of the linked winter approach.
+The [six-act design](WINTER_QUARTERS.md) and [production plan](WINTER_QUARTERS_PRODUCTION.md)
+describe the rest of the game. WQ02 tests the fortress, hangar and
+[four projected v5 overages](winter-quarters-budget.json) separately.
 
 ## Direction for new games
 

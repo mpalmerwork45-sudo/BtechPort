@@ -1,19 +1,20 @@
 # Winter Quarters · Production plan
 
-**Proposed build order · 2 January 2027**<br>
+**WQ01 playable · 2 January 2027**<br>
+[Play or edit The Long Walk](WINTER_QUARTERS_PLAY.md) · [Verification](TESTING.md#wq01--the-long-walk)<br>
 [Read the campaign, including the ending](WINTER_QUARTERS.md) · [Estimated content budget](winter-quarters-budget.json)
 
-**Start with WQ01, The Long Walk.** Build one finished street, one small social encounter, one machine that costs money to mistreat and one pay slip. Put the game down, start it again and see what Bryan remembers. Then try to break the hardest encounter in the script while changing the design is still inexpensive.
+**Next up is WQ02, the fortress and hangar trial.** Try to break the hardest encounter in the script while changing the design is still inexpensive. Keep the playable first shift available throughout the trial.
 
-This plan starts from BtechPort commit `2861b24`, runtime 0.7.0 and the owner's *Winter Quarters* draft 02. It is a production proposal. No Winter Quarters game, format upgrade or playtest is implied by this document. The existing [M6 roadmap](M6_CAMPAIGN_ROADMAP.md) records the prior tool work. The Bell Run and The Cinder Line remain playable examples. Start Winter Quarters as a separate source project, package, launcher entry and save family.
+This plan starts from BtechPort commit `2861b24`, runtime 0.7.0 and the owner's *Winter Quarters* draft 02. The [M6 roadmap](M6_CAMPAIGN_ROADMAP.md) records the prior tool work. The Bell Run and The Cinder Line remain playable examples. Winter Quarters has a separate source project, package, launcher entry and save family. The first shift uses the existing v5 format.
 
 ## Who does what, and when
 
-Use the model settings below as recommendations for the owner. No change of model, remote service or autonomous author is required by the product. Every row starts **planned**. Return a playable build or a reproducible test of the named risk at each handoff. Supply the current table and recommend the next row. Split a row into small commits whenever engine, editor, data and art can be tested independently.
+Use the model settings below as recommendations for the owner. No change of model, remote service or autonomous author is required by the product. Rows 02–14 remain planned. Return a playable build or a reproducible test of the named risk at each handoff. Supply the current table and recommend the next row. Split a row into small commits whenever engine, editor, data and art can be tested independently.
 
 | Batch | What to deliver | Lead | Effort | Depends on |
 | --- | --- | --- | --- | --- |
-| WQ01 | The Long Walk, first paid shift, first save | Astra 6.3 | Max | Current kit |
+| WQ01 | **Delivered** · [The Long Walk](WINTER_QUARTERS_PLAY.md), first paid shift, first save | Astra 6.3 | Max | Current kit |
 | WQ02 | Fortress and hangar trial, all four recovered machines costed | Astra 6.3 | Max | 01 |
 | WQ03 | Measured campaign capacity, versioned saves, safe storage and tactical state | Sol 6.2 | XHigh | 02 |
 | WQ04 | Two worlds, two yards, title, music and first visual review | Astra 6.3 | Max | 01, 03 |
@@ -28,7 +29,7 @@ Use the model settings below as recommendations for the owner. No change of mode
 | WQ13 | Cold play, art, controls, audio, accessibility and route audit | Terra 6.1 | XHigh | 12 |
 | WQ14 | Resolve findings, compatibility, editable release and player guide | Astra 6.3 | Max | 13 |
 
-**Recommended first commission** — WQ01 alone, with the real player and an editable copy. **Second commission** — WQ02 and WQ03, with a decision on capacity between them. Then group 04–05, 06–08, 09–11 and 12–14 for production. Review the actual street at 01, the technical trial at 02, the familiarity of the town at 05, the first unaided arrival at 07 and the complete ending at 11. Start a private copy of the winter street early. Keep its first surprise for a fresh observer.
+**Recommended sequence** — WQ02 followed by WQ03, with a decision on capacity between them. Then group 04–05, 06–08, 09–11 and 12–14 for production. Review the actual street at 01, the technical trial at 02, the familiarity of the town at 05, the first unaided arrival at 07 and the complete ending at 11. Keep the private winter street out of the public chapter to preserve the surprise for a fresh observer.
 
 There is useful independent work. While testing 02–03, sketch the two worlds and title, draft conversations and define the art sheets. During 05–08, prepare the four unit illustrations, rival crews, siege sounds and test saves from regular gameplay. During 09–11, finish optional contracts away from the mountain. Work on separate source modules. Rebuild from a shared revision before accepting any change. Keep one owner for the save codec and one for campaign continuity.
 
@@ -74,6 +75,13 @@ The art allowance covers four 320 × 200 plates, 48 single 88 × 88 frames, 384 
 ## The first three batches in detail
 
 ### WQ01 · Put a pay slip in the player's hand
+
+**Delivered in the current player.** The [first-shift checks](TESTING.md#wq01--the-long-walk)
+cover the opening, 16 routes, the isolated winter corner, six slots, editing,
+and resuming after payroll. A fresh player's judgement of the directions
+is still open. The Saturday purchase is a paid reservation for WQ05.
+The first shift uses 125 events, six objectives, four contracts and 98,240
+art pixels. The whole-game estimate still exceeds the four limits above.
 
 1. **Make the real project.** Use the stable package ID `winter-quarters`, with a versioned modular source, CHI presentation, explicit Enhanced default and one-step starting pace. Keep speed, outtakes and walking preferences. Build against the locally supplied data through the existing launcher preparation. Put the chapter on the launcher as a clearly identified work in progress with **New**, **Continue** and **Open editor**.
 2. **Draw one complete approach.** Use real local ground references, the two tanks, north gate, paired roads, four sheds, dish, infirmary, Recovery, mess and a readable shortcut. Keep the longer world under it. Build an unadvertised test of the winter variant now. Do not populate kilometres of scenery before the corner works.

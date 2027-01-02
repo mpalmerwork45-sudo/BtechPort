@@ -2,6 +2,8 @@
 
 **Campaign design · 3025 · Full story spoilers**<br>
 Based on the owner's eight-page *Winter Quarters*, draft 02. Planned 2 January 2027.
+[Play the first shift](WINTER_QUARTERS_PLAY.md) for the current build.
+The six acts below describe the intended full campaign.
 
 > Every payday, Dry Creek deducts four per cent of your earnings for repatriation.<br>
 > You assume it's for you.
