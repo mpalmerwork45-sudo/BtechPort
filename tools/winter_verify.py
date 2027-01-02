@@ -2,6 +2,7 @@
 
 import argparse
 import copy
+import subprocess
 from pathlib import Path
 
 from app_runtime import binary, default_settings, ROOT
@@ -65,11 +66,29 @@ def trial(output, runner, settings):
                     output / "private-street", runner, settings)
 
 
+def shoreline(output, settings, windows=False):
+    """Check shoreline movement and a reloadable warning on the actual planet."""
+    from windows_check import WINE, arguments, environment
+    folder = output / ("shore-windows" if windows else "shore-linux")
+    folder.mkdir()
+    paths = [settings[k] for k in ("data", "dialogue-data", "combat-data", "world-data")]
+    args = [*paths, output / "game", "--v6-water"]
+    command = ([WINE, *arguments([ROOT / "build-windows/btp-winter-probe.exe", *args])]
+               if windows else [binary("btp-winter-probe"), *args])
+    env = environment()
+    env.pop("DISPLAY", None)
+    env.pop("WAYLAND_DISPLAY", None)
+    subprocess.run(command, cwd=folder, env=env, check=True, timeout=60)
+    if windows:
+        assert (folder / "water-warning.btp").read_bytes() == (output / "shore-linux/water-warning.btp").read_bytes()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True, help="New private directory")
     parser.add_argument("--sdl", action="store_true", help="Replay recorded keys through SDL")
     parser.add_argument("--windows", action="store_true", help="Compare both route modes in Wine")
+    parser.add_argument("--shoreline", action="store_true", help="Exercise shallow and deep water with btp-winter-probe")
     parser.add_argument("--local-joins", action="store_true", help="Test the private launcher landscape")
     args = parser.parse_args()
     validator = binary("btp-project")
@@ -101,6 +120,10 @@ def main():
     if proof["status"] != "passed":
         raise SystemExit(f"Winter street failed. See {proof['report']}")
     print("Winter turn and independent doorway passed", flush=True)
+    if args.shoreline:
+        shoreline(output, settings)
+        if args.windows:
+            shoreline(output, settings, windows=True)
     if args.sdl:
         compare_sdl(routes, output / "sdl", settings)
     if args.windows:

@@ -211,8 +211,18 @@ def maps(art, *, terrain_seed=3025, joins_source=None):
     yard = dict(id=key("dry-creek"), name="Dry Creek", origin=list(ORIGIN),
                 rows=grid, entrances=doors, overlays=[])
     # Match the local rock, water and forest edges to the regional terrain.
+    for index in (71, 78):
+        b.road[index] = land(index)
     landscape, pieces = country(b, key, grid, ORIGIN, paint, terrain_seed, joins_source)
-    world = dict(id=key("antias"), name="Antias", pieces=landscape, patches=[], cities=[yard["id"]])
+    from winter_pump_country import settlements
+    # Raised pipe and red handwheel mark the low-road bend at walking scale.
+    valve = paint("valve", "Intake valve", [
+        "2222222222222222", "2222222000222222", "2222220444022222", "222220c040c02222",
+        "2222204040402222", "222220c040c02222", "2222220444022222", "2222222080222222",
+        "2220000770000222", "2207777ff7777022", "2208888778888022", "2200000880000022",
+        "2222208778022222", "2222220880222222", "2222222000022222", "2222222222222222"], "wall", 4)
+    districts = [yard, *settlements(b, key, ORIGIN, pieces, landscape, lamp, valve)]
+    world = dict(id=key("antias"), name="Antias", wading_tiles=2, pieces=landscape, patches=[], cities=[d["id"] for d in districts])
 
     def area(name, title, rect, event):
         return dict(id=key(name), name=title, rect=rect, map=yard["id"],
@@ -223,7 +233,7 @@ def maps(art, *, terrain_seed=3025, joins_source=None):
                    kind="vehicle", tile=west, period=2,
                    stop_tiles=[east, west, west, west, east, east],
                    stops=[[ORIGIN[0]+x, ORIGIN[1]+45] for x in (33, 32, 31, 30, 31, 32)])
-    return dict(maps=[yard], tiles=b.tiles, worlds=[world], jigsaws=pieces,
+    return dict(maps=districts, tiles=b.tiles, worlds=[world], jigsaws=pieces,
                 world_actors=[shuttle], regions=[
         area("fork", "Cribbing stack", [22, 15, 5, 2], "fork-rules"),
         area("warning", "North span", [22, 20, 5, 3], "lip-rules"),

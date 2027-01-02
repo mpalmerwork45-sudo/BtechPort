@@ -222,6 +222,8 @@ def district(grid, b, salt, sand, playa, origin):
     cells[ox + 19, oy + 69] = b.tank
     cells[ox + 18, oy + 69] = b.tank
     cells[ox + 20, oy + 68] = b.dish
+    from winter_pump_country import pipe_roads
+    pipe_roads(b, cells, origin)
     return cells
 
 

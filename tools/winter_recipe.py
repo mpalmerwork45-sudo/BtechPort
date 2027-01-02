@@ -45,7 +45,7 @@ def prepare(content):
 
 RECIPE = CampaignRecipe(
     DEFAULT, SCHEMA, (ROOT / "examples/authoring/units/shadow-hawk.json",),
-    (), ("winter_maps.py", "winter_country.py", "winter_basins.py", "winter_span.py", "winter_story.py", "winter_routes.py", "winter_recipe.py"),
+    (), ("winter_maps.py", "winter_country.py", "winter_pump_country.py", "winter_basins.py", "winter_span.py", "winter_story.py", "winter_routes.py", "winter_recipe.py"),
     CREDITS, key, plan, story, maps, NOTES, prepare,
     inputs=tuple(INPUTS / f for f in ("opening.png", "orbit.png", "flats.png",
                                      "licence.png", "form.png", "mara.png", "bryan.png",

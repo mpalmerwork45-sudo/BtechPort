@@ -26,7 +26,7 @@ SCHEMA = obj(dict(
                           ['id', 'steps']), 1, 16),
     cases=array(obj(dict(id=CHECKPOINT_NAME, checkpoint=CHECKPOINT_NAME, event=ID,
                          name=dict(type='string', minLength=1, maxLength=120), steps=STEPS),
-                    ['id', 'checkpoint', 'steps']), 1, 16),
+                    ['id', 'checkpoint', 'steps']), 1, 32),
 ), ['format', 'checkpoints', 'cases'])
 
 

@@ -159,6 +159,21 @@ def plan(p):
           pick("Ask about the job"), READ, see(event=key("desk")),
           pick("Leave"), *visit("clinic"), pick("Take the stamped chit"), READ,
           *visit("clinic"), see(event=key("signed"), credits=base), READ])
+    # Walk the high road to another settlement, return along the low road
+    # and read the float. Keep the result in a real remote save slot.
+    save("water-office", [press("right", 8), press("down", 50), here(24, 71),
+         press("right", 176), here(112, 71), PIC, press("up", 6), ENTER,
+         see(event=key("water-desk")), pick("Ask about the line"), READ], "street")
+    save("gauge", [press("down", 5), press("right", 12), press("down", 32), here(118, 87), PIC,
+         press("left", 100), here(68, 87), press("up", 6), ENTER, READ,
+         see(variable=key("gauge-read"), value=1), PIC], "water-office")
+    case("reading", "Carry a reading back to Pipe End", "gauge", "water-thanks",
+         [press("down", 5), press("left", 12), press("up", 32), here(62, 71),
+          press("right", 100), press("up", 6), ENTER, pick("Give a gauge reading"),
+          see(event=key("water-thanks"), credits=base+30, earnings=0), PIC, READ,
+          press("down"), press("up", 2), ENTER, pick("Give a gauge reading"),
+          see(event=key("water-again"), credits=base+30), READ,
+          press("down", 5), press("left", 176), press("up", 50), here(24,46), PIC])
     # Actual menu and movement keys, with no route planner. Cross both
     # sector edges and hit a doorway partway through the four-step stride.
     for index, stride in enumerate((1, 2, 4)):

@@ -51,7 +51,7 @@ class FirstShift(unittest.TestCase):
         self.assertEqual(self.doc.manifest["gameplay"], dict(format="btp-gameplay-v1",
                          combat_default="enhanced", movement_steps=1, combat_speed=1, outtakes=1))
         self.assertEqual([w["id"] for w in a["worlds"]], [key("antias")])
-        self.assertEqual([m["id"] for m in a["maps"]], [key("dry-creek")])
+        self.assertEqual([m["id"] for m in a["maps"]], [key("dry-creek"), key("pipe-end"), key("chain-nine")])
         self.assertEqual([m["id"] for m in self.doc.content["mechs"]], [HAWK])
         self.assertFalse(self.evidence["dependencies"]["original_assets_included"])
         graph = graph_checks(self.doc)
@@ -163,7 +163,7 @@ class FirstShift(unittest.TestCase):
 
     def test_span_banks_gate_and_workshop_frontage(self):
         a = self.doc.adventure
-        yard, = a["maps"]
+        yard = a["maps"][0]
         grid = yard["rows"]
         tiles = {t["id"]: t for t in a["tiles"]}
         self.assertIn("tools/winter_span.py", self.evidence["inputs"])
@@ -210,7 +210,7 @@ class FirstShift(unittest.TestCase):
 
     def test_linked_variant_preserves_only_local_behaviour(self):
         doc = winter_street(ProjectDocument(self.output / "game", TOOL))
-        home, other = doc.adventure["maps"]
+        home, other = doc.adventure["maps"][0], doc.adventure["maps"][-1]
         link = layout_for(doc, other["id"])
         self.assertEqual(link["source"], home["id"])
         expected = [[link["tiles"].get(cell, cell) for cell in row] for row in home["rows"]]

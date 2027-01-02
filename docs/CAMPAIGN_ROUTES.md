@@ -82,7 +82,7 @@ Omit `--case` to run the whole plan. Use the normal `--data`, `--dialogue-data`,
 `--combat-data` and `--world-data` paths for a project that uses local CHI art.
 An optional `seed` sets the new-game RNG. Continuations keep the saved RNG.
 `expected_revision` pins the whole authoring revision. Omit it in a working
-plan you intend to use during edits. Plans allow up to 16 checkpoints and 16
+plan you intend to use during edits. Plans allow up to 16 checkpoints and 32
 cases, with 256 steps per uninterrupted route and 120,000 logical ticks per
 native scenario. The default wall-clock budget is 180 seconds for the run, with
 up to 45 seconds per native scenario. Stops and failures retain existing evidence.

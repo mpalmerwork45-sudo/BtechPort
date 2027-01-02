@@ -251,9 +251,23 @@ def story(p):
     ask("stores", 'A clerk scrapes old colours from a shoulder plate. "Need a rack? I keep the yard book here."',
         ("Read the yard book", "racks"), ("Leave him to it", "end"))
     node("racks", "hangar", next=key("stores"))
-    say("fuel", '"Mara? West of here, round the end of Three. Red cross. Don\'t give her your good pen."')
+    say("fuel", '"Mara? West of here, round the end of Three. Red cross. For water work, take the south lane past the sheds. Turn east at the two tanks. The pipe road runs to the water office."')
     say("gate-post", '"North over the bridge for the salt camp. Follow the road south into town for Recovery. Single tank, striped door."')
 
+    # Either direction round the loop is legitimate. A reading taken before
+    # meeting the clerk is still good when the player reaches the office.
+    ask("water-desk", 'A woman keeps the water ledger under a brick. A gust rattles the tin roof. "Dry Creek drinks what we send. Lately it drinks more than we send."',
+        ("Ask about the line", "water-line"), ("Give a gauge reading", "water-check"), ("Leave", "end"))
+    say("water-line", '"Go east to the bend, south to the low road, then west. Chain Nine has a little dish beside the gauge house. Bring me the reading off the brass float. I pay thirty."')
+    test("water-check", "gauge-paid", "water-again", "water-slip")
+    test("water-slip", "gauge-read", "water-pay", "water-empty")
+    say("water-empty", 'She looks at the blank space in her book. "I can already tell them what I think. I need the number."')
+    act("water-pay", "reward", "water-mark", credits=30)
+    mark("water-mark", "gauge-paid", "water-thanks")
+    say("water-thanks", 'She writes SIX against the nine she had pencilled in. "Three feet lost between here and the intake. That narrows it down." She counts thirty C-bills into your hand.')
+    say("water-again", 'Your entry is still there, in ink now. She puts a thumb beside it. "The ditch crew went out at dawn."')
+    mark("read-gauge", "gauge-read", "gauge-float")
+    say("gauge-float", 'Wind hisses over the overflow. Inside the gauge house a brass float knocks against the six-foot mark. The last reading on the board was nine. Someone has chalked below it: PIPE END WATER OFFICE, HIGH ROAD.')
     def job(name, title, text, initial="inactive"):
         return dict(id=key(name), title=title, text=text, initial=initial)
 
@@ -272,6 +286,7 @@ def story(p):
         events=events,
         variables=[dict(id=key(name), name=label, type="boolean", initial=int(name=="crack"))
                    for name, label in [
+                       ("gauge-read", "Read the Chain Nine float"), ("gauge-paid", "Reading entered in the water ledger"),
                        ("chit", "Accident chit stamped"), ("crack", "Left sole split at issue"),
                        ("camera", "Gun camera read"), ("braced", "Timber lashed on"),
                        ("split", "Fresh damage"), ("crossed", "Bridge crossed"),
