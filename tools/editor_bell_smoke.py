@@ -12,7 +12,7 @@ from authoring_service import revision
 from campaign_source import build
 from editor_model import ProjectDocument, encoded
 from editor_sources import open_sources
-from launcher import Launcher, BELL_RUN, CINDER_LINE, WINTER_QUARTERS, PREVIOUS_WINTER, PREVIOUS_DRY_CREEK, PREVIOUS_YARD, PREVIOUS_ANTIAS, PREVIOUS_SALT, PREVIOUS_COUNTRY, PREVIOUS_DUNES
+from launcher import Launcher, BELL_RUN, CINDER_LINE, WINTER_QUARTERS, PREVIOUS_WINTER, PREVIOUS_DRY_CREEK, PREVIOUS_YARD, PREVIOUS_ANTIAS, PREVIOUS_SALT, PREVIOUS_COUNTRY, PREVIOUS_DUNES, PREVIOUS_DEPOT, PREVIOUS_PORTABLE_DEPOT
 from reference_session import WindowKeys
 
 
@@ -129,7 +129,9 @@ def run(env, work, source=None, *, cinder=False, winter=False):
                                       (PREVIOUS_ANTIAS, "winter-quarters-antias"),
                                       (PREVIOUS_SALT, "winter-quarters-salt"),
                                       (PREVIOUS_COUNTRY, "winter-quarters-country"),
-                                      (PREVIOUS_DUNES, "winter-quarters-dunes")):
+                                      (PREVIOUS_DUNES, "winter-quarters-dunes"),
+                                      (PREVIOUS_DEPOT, "winter-quarters-v6-antias"),
+                                      (PREVIOUS_PORTABLE_DEPOT, "winter-quarters-v6-portable")):
                     assert label not in desktop.game["values"]
                     previous = desktop.state_dir / "campaigns" / older_folder / "source"
                     previous.mkdir(parents=True)
