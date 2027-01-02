@@ -1,0 +1,20 @@
+{
+  "generator": "OpenAI imagegen (built-in)",
+  "conversion": "FFmpeg area scale and palettegen, no dithering. Imported as editable RGBA screens.",
+  "opening": {
+    "prompt": "An original 1989 science fiction computer RPG title card, landscape 8:5 aspect ratio. Bold authentic low-resolution pixel art in a limited 16-colour EGA palette. Designed to read at 320x200. Top third of image mostly black, the exact main title \"WINTER QUARTERS\" in very prominent angular industrial ivory bevelled block capitals, a thin vermilion underline, and the smaller word \"BATTLETECH\" above it in gold simple uppercase with letter spacing. No other text, no numbers or emblems. The illustration below looks out from the deep shadows of a mechanical repair hangar into brilliant yellow late afternoon light by a salt lake and distant jagged dark mountains. Right half a monumental worn gunmetal teal armoured bipedal industrial walking machine in a service cradle, a tiny amber glass cockpit, squat rugged asymmetrical shoulders and heavy hydraulic legs, a huge mechanic's gantry and bold dark trusses and hook. A veteran mechanic and his young pilot in silhouette on the left gantry examine a huge fractured metal plate by holding it up against the setting sun. A fierce diagonal shaft of sunlight shines through a narrow crack in the plate. Late 1980s anime adventure game cover composition, sharp contours, crisp dramatic light, indigo black shadows, cyan metal edge lighting, amber sunset, purposeful chunky pixel clusters. Black edges. No photorealism, no modern texture, no fine text, clean simple composition like an actual DOS game screen.",
+    "size": [
+      320,
+      200
+    ],
+    "colors": 32
+  },
+  "mara": {
+    "prompt": "Original square game art, an interior scene for a late 1980s illustrated science fiction RPG in a frontier machine repair town. Pixel art designed to reduce perfectly to an 88 x 88 pixel square in a hand-placed 16-color DOS EGA palette with dark blue-black outlines, turquoise accents, warm peach, vermilion, pale cream, deep blue and white. Close cropped composition, very clear shapes, charming late-80s Japanese adventure-game cel drawing. An adult woman mechanic of about 24 in a rolled-sleeve teal yard jumpsuit with a rust red bandanna on her short dark messy hair, grimacing in wry embarrassment, attempting to sign a form with her left hand holding a yellow pencil while her other hand is freshly wrapped in white gauze. Both hands visible in the foreground on the clinic counter, her face is prominent. Very simple shaded blue clinic cabinets in the background with a single bold red medical cross on an ivory square. A few black shadow masses, small bright highlight catches the eye, clean silhouette. Emphasise the hand and the pencil. No text or readable letters, no frame, no interface, no gradients. Pixel clusters and hints of ordered dithering, a truly low-resolution in-game room illustration.",
+    "size": [
+      88,
+      88
+    ],
+    "colors": 24
+  }
+}
