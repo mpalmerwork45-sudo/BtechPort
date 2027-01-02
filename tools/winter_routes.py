@@ -47,7 +47,8 @@ def plan(p):
         cases.append(dict(id=name, name=title, checkpoint=start, event=key(event), steps=steps))
 
     def receipt(damage):
-        return [press("accept"), PIC, see(event=key("print-charge" if damage else "print-sound"),
+        return [press("accept"), see(event=key("audit")), press("accept"), PIC,
+                see(event=key("print-charge" if damage else "print-sound"),
                 credits=base + (445 if damage else 480), earnings=500, deductions=55 if damage else 20,
                 contract=key("loan"), contract_status="paid", owned_mechs=0),
                 READ, see(event=key("office"))]
@@ -57,7 +58,11 @@ def plan(p):
                 READ, here(24, 35), PIC, press("down", 22), here(24, 46), PIC,
                 *visit("shop"), see(event=key("hand-in"))]
 
-    save("street", [PIC, press("accept"), PIC, READ, here(*START), PIC])
+    def recall(other):
+        return [pick("Talk to Bryan"), see(event=key("remember-"+other)), PIC,
+                READ, see(event=key("office"))]
+
+    save("street", [PIC, press("accept"), PIC, press("accept"), PIC, READ, here(*START), PIC])
     save("desk", [*turn_to_clinic(), see(event=key("clinic")), PIC, pick("Take the stamped chit"), READ,
                   *visit("shop"), see(event=key("offer")), PIC], "street")
     save("fork", [pick("Ride out with Bryan"), READ, pick("Wind back the camera"), READ,
@@ -82,16 +87,18 @@ def plan(p):
           pick("Start the Shadow Hawk"), READ, see(owned_mechs=1, variable=key("camera"), value=1)])
     case("tow", "Recover by tractor", "fork", "fork",
          [pick("Call the tractor"), READ, *visit("shop"), pick("Hand over the keys"),
-          *receipt(False), see(variable=key("towed"), value=1)])
+          *receipt(False), see(variable=key("towed"), value=1), *recall("tow")])
     case("haul", "Walk the eastern haul road", "fork", "fork",
          [pick("Take my chances"), press("down", 4), press("right", 20), here(34, 17), PIC,
           press("down", 14), see(event=key("oreg")), READ, here(34, 24), PIC,
           press("down", 12), press("left", 20), here(24, 30), *back_to_shop(10),
-          pick("Hand over the keys"), *receipt(False), see(variable=key("detour"), value=1)])
+          pick("Hand over the keys"), *receipt(False), see(variable=key("detour"), value=1),
+          *recall("haul")])
     case("damage", "Collect a reduced wage after a split", "lip", "risk",
          [pick("Force it across"), pick("Walk it home"), *back_to_shop(22),
           pick("Check the invoice"), see(event=key("costly")), READ,
-          pick("Hand over the keys"), *receipt(True), see(variable=key("split"), value=1)])
+          pick("Hand over the keys"), *receipt(True), see(variable=key("split"), value=1),
+          *recall("split")])
     case("damaged-tow", "A tow keeps an existing charge", "lip", "risk",
          [pick("Force it across"), pick("Signal for a tow"), READ, *visit("shop"),
           pick("Hand over the keys"), *receipt(True), see(variable=key("towed"), value=1)])
@@ -105,10 +112,11 @@ def plan(p):
          [pick("Keep the keys for now"), *visit("shop"), pick("Hand over the keys"), *receipt(False)])
     case("repeat", "Read the slip after reloading and revisit Mara", "paid", "office",
          [pick("Why four per cent?"), READ, pick("Go outside"), *visit("shop"),
-          pick("Read the pay slip"), READ, pick("Go outside"), *visit("clinic"),
+          *recall("brace"), pick("Read the pay slip"), READ, pick("Go outside"), *visit("clinic"),
           see(event=key("better"), credits=base+480, earnings=500, owned_mechs=0), PIC])
     case("ticket", "Reserve a heavy exactly once", "paid", "mess",
          [pick("Go outside"), *visit("mess"), PIC, pick("Ask about the Colonel"), READ,
+          pick("Keep my money"), see(credits=base+480), *visit("mess"),
           pick("Buy ticket for 100"), READ, *visit("mess"),
           see(event=key("holder"), credits=base+380, deductions=120,
               contract=key("ticket"), contract_status="paid"), READ, PIC])
@@ -122,7 +130,9 @@ def plan(p):
           *visit("pump"), see(event=key("fuel")), READ,
           *visit("gate"), see(event=key("gate-post")), READ])
     case("town", "Early visits and an unsigned chit", "street", "clinic",
-         [*visit("shop"), see(event=key("missing")), READ, *visit("mess"), READ,
+         [press("right", 18), here(29, 46), PIC, press("up", 6), see(phase="entry"),
+          press("cancel"), see(phase="exploration", credits=base), PIC, press("down", 4),
+          *visit("shop"), see(event=key("missing")), READ, *visit("mess"), READ,
           *visit("clinic"), pick("Ask about the hand"), READ, pick("Ask about the job"), READ,
           pick("Leave"), *visit("clinic"), pick("Take the stamped chit"), READ,
           *visit("clinic"), see(event=key("signed"), credits=base), READ])

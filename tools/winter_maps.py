@@ -40,7 +40,8 @@ TIMBER = [
 
 def maps(art):
     for name, label in (("opening", "Winter Quarters"), ("mara", "Mara signs the chit"),
-                        ("bryan", "Bryan checks the film")):
+                        ("bryan", "Bryan checks the film"), ("pike", "Pike checks the slip"),
+                        ("teo", "Teo explains the battle")):
         screen = import_image(INPUTS / (name + ".png"), "wq", art["images"])
         screen.update(id=key(name), name=label)
         art["images"].append(screen)

@@ -17,6 +17,22 @@
     ],
     "colors": 24
   },
+  "pike": {
+    "prompt": "Original square pixel art, interior insert for a late 1980s illustrated science fiction adventure RPG set in a frontier industrial town. Designed to reduce perfectly to an 88 by 88 pixel square in a hand-placed 16-color DOS EGA palette, dark blue-black outlines, warm peach, muted vermilion, cream, teal and steel blue. Close cropped bust view, very clear shapes, charming 1980s Japanese computer adventure-game cel drawing. Major Owen Pike, a slender, dapper, stern-looking 47-year-old man with a broad forehead, dark greying swept back hair, a neat grey moustache and narrow glasses, wears a high-collared dark blue military officer's jacket with a tiny red shoulder tab and rolled sleeves. He is checking an ivory pay slip at his cluttered cashier's desk. A single sharpened red pencil paused above the paper, he looks up at the player over the glasses with one arched eyebrow and the hint of a private smile. Hanging striped slats cast sunlight on the dark turquoise office wall and a small row of brown ledgers behind him, no distractions. Big legible simple clusters of pixels, hard flat edges. One man only. No writing, no letters, no numbers, no border, no UI, no soft gradients, no photorealism.",
+    "size": [
+      88,
+      88
+    ],
+    "colors": 24
+  },
+  "teo": {
+    "prompt": "Original square pixel art for a late 1980s illustrated science fiction RPG in a frontier machine repair town. Designed to reduce perfectly to an 88 x 88 pixel square, limited 16-color DOS EGA palette, dark blue-black outlines, turquoise accents, warm dark copper-brown skin, vermilion, pale cream and dark green. Chest-up, close cropped composition, charming Japanese 1989 adventure-game cel drawing. A cheerful young adult gunnery sergeant, Teo Costa, short black curls shaved close at the sides, clean-shaven, dark warm brown skin, broad grin, rolled sleeves and unbuttoned olive fatigue shirt over an orange singlet. He leans towards the pilot across a canteen table, holding up one white paper napkin with a few short pen strokes, a red cross mark and a large coffee stain, eagerly pointing at it with a pencil as if explaining tactics. A single white enamel coffee mug on the table. Evening workers' mess behind him, softly lit deep dark teal interior, receding benches and a round clock and amber light on the wall. Strong edge highlights, legible simple clusters of pixels, angular and full of character. One man only. No readable writing, no numbers, no emblems, no border, no UI, no photorealism.",
+    "size": [
+      88,
+      88
+    ],
+    "colors": 24
+  },
   "mara": {
     "prompt": "Original square game art, an interior scene for a late 1980s illustrated science fiction RPG in a frontier machine repair town. Pixel art designed to reduce perfectly to an 88 x 88 pixel square in a hand-placed 16-color DOS EGA palette with dark blue-black outlines, turquoise accents, warm peach, vermilion, pale cream, deep blue and white. Close cropped composition, very clear shapes, charming late-80s Japanese adventure-game cel drawing. An adult woman mechanic of about 24 in a rolled-sleeve teal yard jumpsuit with a rust red bandanna on her short dark messy hair, grimacing in wry embarrassment, attempting to sign a form with her left hand holding a yellow pencil while her other hand is freshly wrapped in white gauze. Both hands visible in the foreground on the clinic counter, her face is prominent. Very simple shaded blue clinic cabinets in the background with a single bold red medical cross on an ivory square. A few black shadow masses, small bright highlight catches the eye, clean silhouette. Emphasise the hand and the pencil. No text or readable letters, no frame, no interface, no gradients. Pixel clusters and hints of ordered dithering, a truly low-resolution in-game room illustration.",
     "size": [

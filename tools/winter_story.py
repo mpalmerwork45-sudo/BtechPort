@@ -19,6 +19,7 @@ NOTES = {
     "hand-in": "Check the invoice, then give back the borrowed machine.",
     "unload": "Close custody before either payroll contract can be accepted.",
     "invoice": "Select one of two mutually exclusive wages. Re-entry is safe.",
+    "recall": "Bryan remembers the first shift even after a reload. A tow takes precedence.",
     "mess-door": "Pay once for a future test ticket. The rest of the cash stays yours.",
 }
 
@@ -29,16 +30,17 @@ def story(p):
     def node(name, op, **fields):
         events.append(dict(id=key(name), op=op, **fields))
 
-    # Keep the illustration through questions, answers and return visits.
-    # The receipt itself stays clear of character art.
+    # Keep a speaker in view through questions, answers and return visits.
     bryan = {"summer", "chit", "missing", "offer", "terms", "decline", "camp", "inspect",
              "actuator", "camera", "diagnosis", "wrong", "plate", "hand-in", "costly",
              "clean", "walked-home", "towed-home"}
 
     def face(name, art):
         if name in bryan:
-            return dict(image=key("bryan"))
-        return dict(image=key(art)) if art == "mara" else dict(portrait=art)
+            art = "bryan"
+        if name in {"office", "levy", "teo", "print-sound", "print-charge"}:
+            art = "pike"
+        return dict(image=key(art)) if art != "none" else dict(portrait="none")
 
     def say(name, text, nxt="end", art="none"):
         node(name, "say", text=text, next=key(nxt), **face(name, art))
@@ -70,8 +72,8 @@ def story(p):
     node("end", "end")
     say("busy", "The foreman waves you clear. Give him some room and try again.")
     node("opening", "picture", image=key("opening"), next=key("summer"))
-    say("summer", 'Dry Creek, Antias. Summer, 3025. A ratchet slips. Bryan Sayer sucks his thumb. "Can you walk a Hawk?" "Yes, sir." "Good. I have one out on the salt that can\'t."', "chit")
-    say("chit", '"Five hundred to walk it home. First, take this accident chit to Mara. Mind the blood." Go west past the two tanks. Turn north round Shed Three to the red cross. Recovery is east, by the lone tank.')
+    say("summer", 'Dry Creek, Antias. Summer, 3025. A ratchet slips. Bryan Sayer looks down from the gantry. "Can you walk a Hawk?" "Yes, sir." "Good. I have one out on the salt that can\'t."', "chit")
+    say("chit", '"Five hundred to walk it home. My apprentice cut her hand. Take Mara this chit and bring it back stamped." West past two tanks. Turn north round Shed Three to the red cross. Recovery is east, by the lone tank.')
     test("clinic-door", "paid", "better", "check-chit")
     test("check-chit", "chit", "signed", "clinic")
     ask("clinic", 'The nurse takes the chit. "Mara, which hand did you sign this with?" "The good one." "That\'s a relief. I was going to send you back to the college."',
@@ -129,7 +131,7 @@ def story(p):
         test(name, "loan", target, "end", "active", "contract")
 
     on_road("fork-rules", "fork-test")
-    test("fork-test", "split", "bill", "check-brace")
+    test("fork-test", "split", "tractor", "check-brace")
     test("check-brace", "braced", "end", "fork")
     ask("fork", "A stack of timber lies by the fork. The bridge straight south has a raised joint. The longer haul road loops east and rejoins below the water.",
         ("Brace the foot", "lash"), ("Take my chances", "end"), ("Call the tractor", "tow"))
@@ -188,8 +190,9 @@ def story(p):
         deal(wage+"-pay", wage, "settle", "paid")
     mark("paid", "paid", "welcome-back")
     test("welcome-back", "towed", "towed-home", "walked-home")
-    say("towed-home", '"I sent you to walk it," says Bryan. The tractor driver looks away. "Still, I did tell you to bring it back in one piece."', "print")
-    say("walked-home", 'Bryan lays the film beside your ticket. "Keep a copy. One day somebody will tell you it never happened."', "print")
+    say("towed-home", '"I sent you to walk it," says Bryan. The driver looks away. "You did get it home." He slips a copy of the film into your hand.', "audit")
+    say("walked-home", 'Bryan lays the film beside your ticket. "Keep a copy. One day somebody will tell you it never happened."', "audit")
+    say("audit", 'Major Pike pulls the pencil out from behind his ear. "Hold on. They charged you for the old crack." He strikes out a line. "The yard can pay for its own mistakes."', "print", "pike")
     test("print", "split", "print-charge", "print-sound")
     for wage, plate in (("sound", 0), ("charge", 35)):
         # Pad to a whole 25-character row at a time. Authored strings are
@@ -200,24 +203,33 @@ def story(p):
         say("print-"+wage, "".join(text.ljust(25) for text in lines).rstrip(), "office")
     ask("office", 'Pike hands you the counterfoil. "Teo Costa is in the night mess. South of here. Go round the fourth shed to the light."',
         ("Why four per cent?", "levy"), ("Read the pay slip", "print"),
-        ("Ask about the test", "teo"), ("Go outside", "end"))
+        ("Ask about the test", "teo"), ("Talk to Bryan", "recall"), ("Go outside", "end"))
     say("levy", '"Somebody carries you off in a crate, that fund buys you back." Pike folds the ledger shut. "It was here before I was."', "office")
     say("teo", '"Teo runs the guns at Limekiln. A test ticket gets you a Saturday in somebody else\'s heavy. I\'d wait till after he eats."', "office")
+    test("recall", "towed", "remember-tow", "remember-heel")
+    test("remember-heel", "split", "remember-split", "remember-road")
+    test("remember-road", "detour", "remember-haul", "remember-boot")
+    test("remember-boot", "braced", "remember-brace", "remember-film")
+    say("remember-tow", 'Bryan nods at the tractor. "Between ourselves, the first time I called him out, he had to pull me out of the cab as well."', "office", "bryan")
+    say("remember-split", 'Bryan hands you half a sole. "Expensive paperweight. Next time, put a sleeper under it."', "office", "bryan")
+    say("remember-haul", '"Saw your tracks out by the ore trucks," says Bryan. "Took me a month to find that road."', "office", "bryan")
+    say("remember-brace", 'Your timber boot is on his bench. Bryan has put a price tag on it. "Already had two offers."', "office", "bryan")
+    say("remember-film", 'Bryan is threading the film back through the reader. "Never cut till you have the camera. Remember that."', "office", "bryan")
 
     test("mess-door", "paid", "mess-check", "dinner")
-    say("dinner", "A shot from up at Limekiln rattles the cutlery. Somebody catches a salt cellar in mid-air without looking up.", art="lounge")
+    say("dinner", "A shot from up at Limekiln rattles the cutlery. A sergeant catches a salt cellar in mid-air without looking up from his napkin.", art="teo")
     test("mess-check", "ticket", "holder", "mess", "paid", "contract")
     ask("mess", 'Teo Costa is drawing a battle on a napkin. "See this stain? That\'s where the Colonel got me. Want a Saturday test ticket? One hundred. You can pick a heavy."',
         ("Buy ticket for 100", "buy"), ("Ask about the Colonel", "vondra"),
-        ("Keep my money", "end"), art="lounge")
-    say("vondra", '"Vondra eats with the night shift. He fixed our clock last week." Teo looks at the clock. "I think it\'s last week."', "mess", "lounge")
+        ("Keep my money", "end"), art="teo")
+    say("vondra", '"Vondra eats with the night shift. He fixed our clock last week." Teo looks at the clock. "I think it\'s last week."', "mess", "teo")
     # Booking is an ordinary entry fee, charged once. The paid contract
     # is the stub the range can honour when it opens in WQ05.
     deal("buy", "ticket", "accept", "reserve", "short")
     task("reserve", "saturday", "stamp")
     deal("stamp", "ticket", "settle", "holder")
-    say("holder", 'Teo taps your ticket. "One heavy, Saturday. Keep it dry." He puts the napkin in his pocket and calls for the clock to be put back.', art="lounge")
-    say("short", '"Come back with a hundred. You can keep the napkin."', art="lounge")
+    say("holder", 'Teo taps your ticket. "One heavy, Saturday. Keep it dry." He puts the napkin in his pocket and calls for the clock to be put back.', art="teo")
+    say("short", '"Come back with a hundred. You can keep the napkin."', art="teo")
     say("clock", "There is a clock over the bench in Shed Three. It strikes two. A moment later it strikes two again. The apprentices keep working.")
     say("stores", 'Half the bins are empty. A clerk is scraping old colours from a shoulder plate. "Cash job," he says, and turns it over.')
     say("fuel", '"Mara? West of here, round the end of Three. Red cross. Don\'t give her your good pen."')
