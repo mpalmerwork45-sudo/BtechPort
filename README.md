@@ -12,14 +12,12 @@ The [campaign skills guide](docs/CHI_SKILLS.md) explains how to use the
 twelve project skills, browse original tile examples and check a map with
 **Project → Check CHI tiles** in the Construction Kit.
 
-**[Winter Quarters · The Long Walk](docs/WINTER_QUARTERS_PLAY.md) is playable.**
-Run the launcher, select **Winter Quarters (The Long Walk - Antias)** and choose
-**New game**. Press Space at the title to see Antias from orbit and meet
-the foreman. Walk a borrowed Shadow Hawk home on a bad foot, collect
-your first pay slip or follow the south lane to the pipe road. Pipe End and
-the Chain Nine intake are reachable on foot across the same surface.
-**Open editor** opens your
-personal copy. First use needs Pillow and your CHI DOS 1.03 files.
+**[Winter Quarters · Two Worlds](docs/WINTER_QUARTERS_PLAY.md) is playable.**
+Run the launcher, select **Winter Quarters (Two Worlds)** and choose
+**New game**. Advance the maker's card and title, then start Renn's shift on
+Antias. Walk a borrowed Shadow Hawk home, follow the pipe road to a water
+office, or try the college's Leden postal survey at stores in Shed 02.
+**Open editor** opens your personal copy. First use needs Pillow and your CHI DOS 1.03 files.
 [Compare planet layouts](docs/WINTER_QUARTERS_PLAY.md#generate-an-atlas)
 from four seeds or generate fresh ones offline.
 The [campaign design](docs/WINTER_QUARTERS.md) and

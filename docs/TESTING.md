@@ -1,5 +1,9 @@
 # Build, verification and original oracle — 2027-01-02
 
+## WQ04 · Two worlds
+
+The local release and portable recipe each passed 27 two-way route and story checks from 13 checkpoints. The installed edition also passed 27 SDL keyboard replays and matched 767 captured frames on Windows under Wine. The medical probe tested treatment at skills 2 and 3. The Mapper route measured discovery before and after issue. The private launcher test made a new save, populated all six slots, resumed from the title, walked another step and saved the new position. The protected reference inventory matched all 1,287 entries. [Evidence and reproduction commands](WQ04_TWO_WORLDS.md#verification)
+
 ## WQ03 · Antias and the field trials
 
 The playable first shift used terrain seed 3025 and the local CHI joins. Its compiled fingerprint was `14a29df1b4d381ec760bcaf17ec91327c9db5ddb656c4da995ade95fe368628f`. Evidence for this checkout is under `work/wq03/`. Use fresh directories for a repeat. [Reproduction commands and measured limits](WQ03_ENGINE.md#reproduce)

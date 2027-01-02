@@ -1,23 +1,23 @@
 # Winter Quarters · Production plan
 
-**WQ01–03 complete · Antias is playable · 2 January 2027**<br>
-[Play or edit The Long Walk](WINTER_QUARTERS_PLAY.md) · [Current verification](TESTING.md#wq03--antias-and-the-field-trials)<br>
+**WQ01–04 complete · Antias and Leden are playable · 2 January 2027**<br>
+[Play or edit Two Worlds](WINTER_QUARTERS_PLAY.md) · [Current verification](WQ04_TWO_WORLDS.md#verification)<br>
 [Read the campaign, including the ending](WINTER_QUARTERS.md) · [Estimated content budget](winter-quarters-budget.json)
 
-**Next is WQ04.** Antias has a playable journey from Dry Creek to two outlying destinations. The engine can carry two full planetary surfaces, store the lance and resume interrupted encounters. WQ04 gives each planet its own first journey, landmarks and visual identity. [WQ03 results](WQ03_ENGINE.md)
+**Next is WQ05, Several paydays.** Antias and Leden now have playable two-way journeys, working destinations and separate discovery. The first shift, postal survey, title and field equipment are available from the launcher. [WQ04 results](WQ04_TWO_WORLDS.md)
 
-This plan starts from BtechPort commit `2861b24`, runtime 0.7.0 and the owner's *Winter Quarters* draft 02. The [M6 roadmap](M6_CAMPAIGN_ROADMAP.md) records the prior tool work. The Bell Run and The Cinder Line remain playable examples. Winter Quarters has a separate source project, package, launcher entry and save family. The archived first shift uses v5. The current Antias project uses v6.
+This plan starts from BtechPort commit `2861b24`, runtime 0.7.0 and the owner's *Winter Quarters* draft 02. The [M6 roadmap](M6_CAMPAIGN_ROADMAP.md) records the prior tool work. The Bell Run and The Cinder Line remain playable examples. Winter Quarters has a separate source project, package, launcher entry and save family. The archived first shift uses v5. The current two-world project uses v6.
 
 ## Who does what, and when
 
-Use the model settings below as recommendations for the owner. No change of model, remote service or autonomous author is required by the product. Rows 04–14 remain planned. Return a playable build or a reproducible test of the named risk at each handoff. Supply the current table and recommend the next row. Split a row into small commits whenever engine, editor, data and art can be tested independently.
+Use the model settings below as recommendations for the owner. No change of model, remote service or autonomous author is required by the product. Rows 05–14 remain planned. Return a playable build or a reproducible test of the named risk at each handoff. Supply the current table and recommend the next row. Split a row into small commits whenever engine, editor, data and art can be tested independently.
 
 | Batch | What to deliver | Lead | Effort | Depends on |
 | --- | --- | --- | --- | --- |
 | WQ01 | **Delivered** · [The Long Walk](WINTER_QUARTERS_PLAY.md), first paid shift, first save | Astra 6.3 | Max | Current kit |
 | WQ02 | **Delivered** · [Range Six](WQ02_TRIAL.md), seven experiments, four machines costed and Antias terrain | Astra 6.3 | Max | 01 |
 | WQ03 | **Delivered** · [Engine, ownership, range rules and the first Antias circuit](WQ03_ENGINE.md) | Sol 6.2 | XHigh | 02 |
-| WQ04 | Two worlds, two yards, title, music and first visual review | Astra 6.3 | Max | 01, 03 |
+| WQ04 | **Delivered** · [Two worlds, two yards, title, music and first visual review](WQ04_TWO_WORLDS.md) | Astra 6.3 | Max | 01, 03 |
 | WQ05 | Several paydays, crew, ownership, range and open Antias | Sol 6.2 | XHigh | 03, 04 |
 | WQ06 | The north gate, aftermath, pursuit and simulator | Astra 6.3 | Max | 05 |
 | WQ07 | Leden, evidence, grave and confrontation | Astra 6.3 | Max | 04, 06 |
@@ -29,9 +29,9 @@ Use the model settings below as recommendations for the owner. No change of mode
 | WQ13 | Cold play, art, controls, audio, accessibility and route audit | Terra 6.1 | XHigh | 12 |
 | WQ14 | Resolve findings, compatibility, editable release and player guide | Astra 6.3 | Max | 13 |
 
-**Recommended sequence** — begin WQ04 with a playable expedition on each planet. Group 04–05, 06–08, 09–11 and 12–14 for production. Review the familiarity of the town at 05, the first unaided arrival at 07 and the complete ending at 11. Keep the private winter street out of the public chapter to preserve the surprise for a fresh observer.
+**Recommended sequence** — begin WQ05 with a second payday and the first recruit who changes what Renn can do. Group 04–05, 06–08, 09–11 and 12–14 for production. Review the familiarity of the town at 05, the first unaided arrival at 07 and the complete ending at 11. The postal survey is an optional college exercise. A player can keep the winter landscape unfamiliar until the main journey by walking past the trainer.
 
-During WQ04, sketch the two worlds and title, draft conversations and define the art sheets. During 05–08, prepare the four unit illustrations, rival crews, siege sounds and test saves from regular gameplay. During 09–11, finish optional contracts away from the mountain. Work on separate source modules. Rebuild from a shared revision before accepting any change. Keep one owner for the save codec and one for campaign continuity.
+During 05–08, prepare the four unit illustrations, rival crews, siege sounds and test saves from regular gameplay. During 09–11, finish optional contracts away from the mountain. Work on separate source modules. Rebuild from a shared revision before accepting any change. Keep one owner for the save codec and one for campaign continuity.
 
 ## What we have and where it stops
 
@@ -65,7 +65,7 @@ During WQ04, sketch the two worlds and title, draft conversations and define the
 | Objectives / flags / variables | 53 / 52 / 102 | 128 / 64 / 128 | Keep typed facts. Reserve late recovery and ending states. |
 | Regions / terrain changes | 26 / 92 | 32 / 128 | Budget the first salvo and persistent siege damage up front. |
 | Moving world actors / one-off events / links | 24 / 28 / 6 | 32 / 64 / 64 | Reserve an explicit trip back, and verify every destination. |
-| Tile definitions / jigsaws | 960 / 480 | 4,096 / 1,024 | Cost world patches separately at 4,096 per planet. |
+| Tile definitions / jigsaws | 960 / 928 | 4,096 / 1,024 | Cost world patches separately at 4,096 per planet. |
 | Authored pixels | 891,904 | 1,048,576 | Count every animation frame. Retain 156,672 pixels in reserve. |
 
 **Measured against v5.** The projected campaign exceeds v5 by 340 events, 35 groups, 74 hooks and 13 tactical units. The [WQ02 trial](WQ02_TRIAL.md#capacity-and-storage) reproduced each overflow in a separate load. Carry the four proposed ceilings into WQ03a and measure again with the new encoder. Keep 12 non-party tactical slots per encounter including all reserve slots, and at most 16 waypoints per routed actor unless a measured scenario requires more.
@@ -145,6 +145,8 @@ Use the planned 24 placed districts and eight interior maps as a shared budget. 
 
 ### WQ04 · Two worlds and the title
 
+**Delivered.** The playable routes, equipment, two full-surface atlases, save comparisons and remaining human playtest are recorded in the [WQ04 handoff](WQ04_TWO_WORLDS.md).
+
 Set down the major catchments, long roads, rail, secondary crossings, impassable ridges and planned settlements on both full surfaces. Give each continent a distinctive outline in the overhead map. Test a road on either side of a 64-tile sector line and a town spanning it. World and local-map origins are whole tiles. Entrances and tactical positions use half-tiles. Pin the shared corner and approach with coordinates in tests.
 
 Create a winter town with `city.variant` and approved tile substitutions. Use the explicit `city.refresh` workflow for shared streets, with different local events, survivors and overlays. Review each inherited entrance. Run a deliberate edit, undo, rebuild and compare both planet routes. A town variant is an editor relationship. Make Dry Creek's raid damage a separate set of runtime changes within the same town. Keep changed rectangles, actor stops and doors disjoint.
@@ -154,6 +156,8 @@ Finish the title, integrate the owned track through an optional package binding 
 ### WQ05 · Several paydays
 
 Complete 02–04, Teo's tractor, two pubs, the college, water works, broker, range, medical and repair visits, and the first group of optional jobs. Give the player at least two ways to qualify, one cheap hire and a machine worth wanting. A Saturday bout uses declared entry, stake, loan, return and repeat rules. Close every attempt exactly once. Keep a free shift available when broke. Show the stakes before accepting.
+
+Let the player recruit a medic with medical skill 3 or higher and use the purchased Field Surgery Kit on an actual injury. Give the Mapper a legible use on an optional Antias expedition. Keep ordinary map reading and early wages accessible before buying equipment.
 
 Use the existing clock for movement, timed transport and background traffic. Author major shifts as choices. Skipping ahead samples schedules, so process critical decisions explicitly. A long walk, a lost bout and a player reading slowly must all leave the raid unstarted. **Accept** after the three-payday route, a heavily indebted route and a player spending most of a session off the main road. Ask which machine and which person they would go back for.
 

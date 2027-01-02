@@ -2,7 +2,7 @@
 
 ![Winter Quarters title painting](../examples/authoring/winter-quarters/opening.png)
 
-## WQ01 · The Long Walk
+## The Long Walk
 
 Dry Creek, Antias. Summer, 3025. Your first job pays five hundred C-bills.
 The Shadow Hawk is eight kilometres out on the salt. Bryan would like
@@ -18,21 +18,23 @@ settlement even before signing for the job. The shift has no combat or timer.
 
 1. From this checkout run `./BtechPort` on Linux or `BtechPort.cmd` on
    Windows. Restart the launcher if it was open during the update.
-2. Under **Game or project** select **Winter Quarters (The Long Walk - Antias)**.
+2. Under **Game or project** select **Winter Quarters (Two Worlds)**.
    Choose **New game**. If necessary use **Player setup** to select your
    own DOS 1.03 folder containing `BTECH.EXE`. First launch prepares the
    local resources and makes a personal editable copy.
-3. Press **Space** or **Enter** at the title. Three illustrated pages
-   introduce Antias, the repair yards and your first day as a pilot.
-   Each waits for you. **Esc** during the title or prologue takes you
-   straight to Bryan's offer and the directions to your first errand.
+3. Press **Space** or **Enter** on the maker's card. The title holds while
+   *Steel at Dawn* plays once. Advance again for **New game** or **Continue**.
+   Continue opens this edition's six slots. New game opens three illustrated
+   pages about Antias and your first shift. Esc during those pages takes
+   you straight to Bryan's offer and the directions for your first errand.
    Walk with the arrows. Outside, press **Space** for the Objective journal.
-4. To stop, press **F5** and then **Ctrl+Shift+Esc**. Select the same game
-   and choose **Continue quicksave** next time.
+4. To stop, press **F5** and then **Ctrl+Shift+Esc**. The launcher’s
+   **Continue quicksave** resumes slot one. To pick any of the six,
+   start at the title and choose **Continue**.
 
-Already played the first shift? **The Long Walk - Antias** opens a separate editable
+Already played the first shift? **Two Worlds** opens a separate editable
 project with fresh slots. To resume a previous version, choose its old entry
-in the launcher. **The Long Walk**, **Antias, 3025**, **Dry Creek, working yard**, **Dry Creek, revised** and
+in the launcher. **The Long Walk - Antias**, **The Long Walk**, **Antias, 3025**, **Dry Creek, working yard**, **Dry Creek, revised** and
 **first shift, WIP** appear only if you have those copies. All cover the
 same first job.
 
@@ -43,7 +45,7 @@ advances with your steps.
 
 On a fresh checkout [build the application](../README.md#build-and-run-on-linux)
 first. The launcher uses Python 3 with Tk. Install Pillow in the same
-interpreter for the first import of the nine original images. On Ubuntu
+interpreter for the first import of the campaign illustrations. On Ubuntu
 the packages are `python3-tk` and `python3-pil`. All preparation runs
 locally. The game uses your installation for the terrain, sprites, font
 and other CHI resources. No DOS data is supplied.
@@ -54,7 +56,7 @@ and other CHI resources. No DOS data is supplied.
 | Space or Enter | Advance text, confirm a choice or answer the door. |
 | Esc | Skip the prologue, or back out of a question or menu. |
 | Space outdoors | Inspect, change movement rate, read the objective journal, show the overhead map or use the six save slots. |
-| F5 / F9 | Save / reload the first slot for this version. |
+| F5 / F9 | Save / reload the selected slot. A new game starts on slot one. |
 | Ctrl+Shift+Esc | Quit the player. |
 
 The first shift starts at one step per key with Enhanced rules. Try a
@@ -99,7 +101,7 @@ make sense to a person who has never seen the map.
 ## What you can edit
 
 Choose the same game and **Open editor**. On first use the launcher
-creates `work/roster-editor/campaigns/winter-quarters-pipe-road/source/`.
+creates `work/roster-editor/campaigns/winter-quarters-two-worlds/source/`.
 Later launches reopen that copy and preserve your changes. You can select
 an earlier personal copy by its previous launcher entry, including **Antias
 before the pipe road** and **Antias before the yard book**. The compiled versions and saves are under
@@ -111,9 +113,10 @@ If you edit the game, use the matching revision to resume an old save.
   the heading, caption, picture, next page or Esc destination. See
   [picture events](M5_WORLD_ART_EDITOR.md#illustrated-pages) for the limits.
   The title is `wq:opening`. Bryan gives directions in `wq:first-steps`.
-* **Worlds / planets** opens the 1,024 × 1,024 Antias surface. **Maps**
-  contains Dry Creek, Pipe End and Chain Nine. Their entrances, events and
-  local streets can be edited individually. In **Worlds / planets** choose
+* **Worlds / planets** lets you select Antias or Leden. Both are
+  1,024 × 1,024 tiles. **Maps** opens Dry Creek, Pipe End and Chain Nine
+  on Antias, and Postal Yard, Switch House and Wind Post on Leden.
+  Edit a settlement's entrances, events and local streets there. Use
   **Planet settings** to edit the wading distance.
 * In **Project → Narrative → Route checks → Open plan…**, choose the
   `routes.json` beside `source/`. Select `wq:risk` in **Story and links**,
@@ -132,8 +135,8 @@ python3 tools/author.py recipe build \
 ```
 
 Choose an unused output name each time. Open `work/my-first-shift/source/`
-to edit or `work/my-first-shift/game/` to play. The [test notes](TESTING.md#wq01--the-long-walk)
-explain the additional checks. The [recipe inputs](../examples/authoring/winter-quarters/)
+to edit or `work/my-first-shift/game/` to play. The [WQ04 checks](WQ04_TWO_WORLDS.md#verification)
+cover both worlds. The [recipe inputs](../examples/authoring/winter-quarters/)
 include the [image generation prompts and conversion settings](../examples/authoring/winter-quarters/art-prompts.json).
 
 ## Scope of this build
@@ -141,11 +144,38 @@ include the [image generation prompts and conversion settings](../examples/autho
 The shift records the Shadow Hawk's condition when you take the keys.
 Fresh damage lives on the machine and affects the invoice. The clerk in
 Shed 02 keeps the yard book for storing and exchanging owned machines.
-The maker's card, music playback and second planetary surface come in WQ04.
-Saturday at the range and the next main jobs follow in WQ05.
+WQ04 adds the title, two continuous planetary surfaces and a playable winter
+postal survey. Saturday at the range, further paid jobs and hiring follow in WQ05.
 
 [Full production plan and model recommendations](WINTER_QUARTERS_PRODUCTION.md)
 and [story design](WINTER_QUARTERS.md) contain spoilers.
+
+## Visit the winter country
+
+Find stores in **Shed 02**, on the back lane south of the main Dry Creek
+crossroads. Enter **Try the survey trainer**. This is a college exercise set
+on Leden. The clerk keeps your place in Dry Creek. Return a borrowed work
+machine to Recovery before sitting at the viewer. The trainer is free.
+
+The postmistress at Switch House and the instrument at Wind Post each have
+part of the morning dispatch. Visit them in either order. Your route card
+and the people you meet give bearings for both the high and low roads.
+You can save at either stop. Return to **winter stores, Shed 02** to file
+your card or stop the reel early. You can pick up a partial card later.
+
+| Field gear | How to get it | What it does |
+| --- | --- | --- |
+| MedKit | Dry Creek infirmary, 75 C-bills | Improves field treatment through **Heal Characters** in the Space menu. |
+| Field Surgery Kit | Dry Creek infirmary, 375 C-bills | Gives a medic with medical skill 3 or higher access to the advanced treatment table. The basic kit still helps a less experienced crew. |
+| Mapper | After filing the signed postal card, ask the Dry Creek stores clerk | Charts the current 64 × 64 sector of the planet as you travel. The map is also usable before earning it. |
+
+The kits are permanent party equipment. The nurse charges once per kit.
+Renn starts with medical skill 1. The first recovery job and postal survey
+are playable without buying either roll. You can leave the main road and
+visit the water office on Antias before taking the first job.
+
+For separate title and effects levels the player accepts `--music-volume 0..100`
+and `--effects-volume 0..100`. `--mute` silences both.
 
 ## Take the pipe road
 
